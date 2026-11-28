@@ -46,6 +46,11 @@ type DarkDialogProps = {
     className?: string;
     /** Without its own padding: the body scrolls (DarkDialogBody + DarkDialogFooter). */
     scrolling?: boolean;
+    /**
+     * A big image over the title (e.g. the app icon): title and description
+     * in the middle, the X alone in the top corner, no logo.
+     */
+    hero?: ReactNode;
     children: ReactNode;
 };
 
@@ -63,6 +68,7 @@ export default function DarkDialog({
     closeLabel = 'Chiudi',
     className,
     scrolling = false,
+    hero,
     children,
 }: DarkDialogProps) {
     const close = (
@@ -105,31 +111,48 @@ export default function DarkDialog({
                 >
                     <SheetHandle />
 
-                    <div
-                        className={cn(
-                            'flex flex-col gap-1 md:gap-2',
-                            scrolling &&
-                                'px-6 pt-3 pb-3 md:px-10 md:pt-0 md:pb-4',
-                        )}
-                    >
-                        {logo && (
-                            <div className="hidden items-center justify-between gap-3 md:mb-4 md:flex">
-                                <BrandMark className="h-10 w-16.25" />
+                    {hero ? (
+                        <div className="flex flex-col items-center gap-2 pt-4 text-center md:pt-3">
+                            <div className="absolute top-3 right-4.5 md:top-5 md:right-6">
                                 {close}
                             </div>
-                        )}
-                        <div className="flex items-center justify-between gap-3">
-                            {heading}
-                            <div className={cn(logo && 'md:hidden')}>
-                                {close}
-                            </div>
+                            <div className="mb-3">{hero}</div>
+                            <DialogPrimitive.Title className="text-[28px] leading-8.5 font-bold tracking-[-0.6px] text-balance md:text-[32px] md:leading-9.5">
+                                {title}
+                            </DialogPrimitive.Title>
+                            {description && (
+                                <DialogPrimitive.Description className="max-w-80 text-[15px] leading-5 tracking-[-0.23px] text-balance text-muted-foreground">
+                                    {description}
+                                </DialogPrimitive.Description>
+                            )}
                         </div>
-                        {description && (
-                            <DialogPrimitive.Description className="text-[15px] leading-5 tracking-[-0.23px] text-muted-foreground md:tracking-normal">
-                                {description}
-                            </DialogPrimitive.Description>
-                        )}
-                    </div>
+                    ) : (
+                        <div
+                            className={cn(
+                                'flex flex-col gap-1 md:gap-2',
+                                scrolling &&
+                                    'px-6 pt-3 pb-3 md:px-10 md:pt-0 md:pb-4',
+                            )}
+                        >
+                            {logo && (
+                                <div className="hidden items-center justify-between gap-3 md:mb-4 md:flex">
+                                    <BrandMark className="h-10 w-16.25" />
+                                    {close}
+                                </div>
+                            )}
+                            <div className="flex items-center justify-between gap-3">
+                                {heading}
+                                <div className={cn(logo && 'md:hidden')}>
+                                    {close}
+                                </div>
+                            </div>
+                            {description && (
+                                <DialogPrimitive.Description className="text-[15px] leading-5 tracking-[-0.23px] text-muted-foreground md:tracking-normal">
+                                    {description}
+                                </DialogPrimitive.Description>
+                            )}
+                        </div>
+                    )}
 
                     {children}
                 </DialogPrimitive.Content>

@@ -1,13 +1,13 @@
 import type { Page, SharedPageProps } from '@inertiajs/core';
 import { router } from '@inertiajs/react';
-import { Bell, Download, Monitor, Smartphone, Zap } from 'lucide-react';
+import { Bell, Download } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import type { ReactNode } from 'react';
-import DarkDialog, {
-    darkSecondaryButtonClassName,
-} from '@/components/mp/dark-dialog';
+import DarkDialog from '@/components/mp/dark-dialog';
+import {
+    brandFilledClassName,
+    brandOutlineClassName,
+} from '@/components/mp/page-bits';
 import InstallSteps from '@/components/pwa/install-steps';
-import { useIsMobile } from '@/hooks/use-mobile';
 import { enablePush, pushState } from '@/lib/push';
 import type { PushState } from '@/lib/push';
 import { installApp, onOpenAppPrompt, useInstallMethod } from '@/lib/pwa';
@@ -71,7 +71,6 @@ export default function AppPrompt({
     const [processing, setProcessing] = useState(false);
     const [failed, setFailed] = useState(false);
     const method = useInstallMethod();
-    const isMobile = useIsMobile();
 
     useEffect(
         () => router.on('navigate', (event) => setPage(event.detail.page)),
@@ -164,31 +163,14 @@ export default function AppPrompt({
     }
 
     const installing = method !== null;
-    const title = installing ? (
-        isMobile ? (
-            'Installa l’app'
-        ) : (
-            <>
-                Installa <strong className="font-bold">MioPersonal</strong> sul
-                computer
-            </>
-        )
-    ) : (
-        <>
-            Attiva le <strong className="font-bold">notifiche</strong>
-        </>
-    );
+    const title = installing ? 'Scarica l’app' : 'Attiva le notifiche';
     const description = installing
-        ? // Phones: said in the "App" card instead.
-          isMobile
-            ? undefined
-            : 'Un’app vera e propria, senza passare dallo store.'
+        ? undefined
         : role === 'client'
           ? 'Conferme, cambi di orario e promemoria appena succedono.'
           : 'Nuove richieste e messaggi importanti appena arrivano.';
 
-    const primaryClassName =
-        'btn-brand h-12.5 w-full text-[17px] tracking-[-0.43px]';
+    const primaryClassName = cn(brandFilledClassName, 'w-full gap-2');
 
     return (
         <DarkDialog
@@ -196,59 +178,21 @@ export default function AppPrompt({
             onOpenChange={(next) => (next ? setOpen(true) : close())}
             title={title}
             description={description}
-            logo
+            hero={installing ? <AppIcon /> : <BellIcon />}
         >
-            {installing && isMobile && (
-                <Section title="App">
-                    <div className="flex items-center gap-3 rounded-[20px] bg-[#141414] px-4 py-3.5 shadow-[inset_0_0_0_1.5px_var(--brand)]">
-                        <img
-                            src="/icons/icon-192.png"
-                            alt=""
-                            width={48}
-                            height={48}
-                            className="size-12 shrink-0 rounded-xl"
-                        />
-                        <div className="flex min-w-0 flex-col gap-0.5">
-                            <span className="text-[17px] leading-5.5 font-semibold tracking-[-0.43px]">
-                                MioPersonal sul telefono
-                            </span>
-                            <span className="text-[13px] leading-4.5 tracking-[-0.08px] text-muted-foreground">
-                                Un’app vera e propria, senza passare dallo store
-                            </span>
-                        </div>
-                    </div>
-                </Section>
-            )}
-
-            {installing && (
-                <Section title="Cosa ottieni" titleClassName="md:sr-only">
-                    <ul className="flex flex-col gap-2 md:gap-3">
-                        <Benefit icon={<Zap />}>
-                            {isMobile
-                                ? 'Si apre con un tocco, a schermo intero'
-                                : 'Si apre con un clic, in una finestra tutta sua'}
-                        </Benefit>
-                        <Benefit icon={<Bell />}>
-                            {loggedIn
-                                ? 'Notifiche di prenotazioni e promemoria'
-                                : 'Notifiche quando ti confermano una seduta'}
-                        </Benefit>
-                        <Benefit icon={isMobile ? <Smartphone /> : <Monitor />}>
-                            Leggera: niente da scaricare dallo store
-                        </Benefit>
-                    </ul>
-                </Section>
-            )}
-
             {(method === 'ios' || method === 'mac-safari') && (
-                <Section title="Ci vogliono 10 secondi">
-                    <div className="text-[15px] leading-5 text-muted-foreground [&_strong]:text-foreground">
+                <section className="flex flex-col gap-2">
+                    <h3 className="text-[15px] leading-5 font-semibold tracking-[-0.23px]">
+                        Ci vogliono 10 secondi
+                    </h3>
+                    <div className="text-[15px] leading-5 tracking-[-0.23px] text-muted-foreground [&_strong]:text-foreground">
                         <InstallSteps
                             method={method}
                             withNotifications={loggedIn && method === 'ios'}
+                            numbered
                         />
                     </div>
-                </Section>
+                </section>
             )}
 
             {failed && (
@@ -257,7 +201,7 @@ export default function AppPrompt({
                 </p>
             )}
 
-            <div className="flex flex-col gap-3 pt-2 md:gap-2.5 md:pt-1">
+            <div className="flex flex-col gap-3 md:gap-2.5">
                 {method === 'prompt' && (
                     <button
                         type="button"
@@ -284,7 +228,7 @@ export default function AppPrompt({
                         onClick={() => void turnOnPush()}
                         className={
                             installing
-                                ? 'flex h-12.5 w-full items-center justify-center gap-2 rounded-full text-[17px] font-semibold tracking-[-0.43px] shadow-[inset_0_0_0_1px_var(--field)] outline-none hover:bg-foreground/5 focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-60'
+                                ? cn(brandOutlineClassName, 'h-14 w-full gap-2')
                                 : primaryClassName
                         }
                     >
@@ -297,51 +241,36 @@ export default function AppPrompt({
                 <button
                     type="button"
                     onClick={() => close()}
-                    className={darkSecondaryButtonClassName}
+                    className="flex h-12 items-center justify-center self-center rounded-full px-5 text-[17px] font-semibold tracking-[-0.43px] text-foreground outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
                 >
-                    Non ora
+                    Magari più tardi
                 </button>
             </div>
         </DarkDialog>
     );
 }
 
-/** "App", "Cosa ottieni": a small title over its content. */
-function Section({
-    title,
-    titleClassName,
-    children,
-}: {
-    title: string;
-    titleClassName?: string;
-    children: ReactNode;
-}) {
+/** The icon of the app, big, over the title (as on the home screen). */
+function AppIcon() {
     return (
-        <section className="flex flex-col gap-3">
-            <h3
-                className={cn(
-                    'text-[15px] leading-5 font-semibold tracking-[-0.23px]',
-                    titleClassName,
-                )}
-            >
-                {title}
-            </h3>
-            {children}
-        </section>
+        <img
+            src="/icons/icon-192.png"
+            alt=""
+            width={96}
+            height={96}
+            className="size-22 rounded-[24px] shadow-[0_0_0_1px_rgba(255,255,255,0.08),0_12px_40px_-8px_color-mix(in_oklab,var(--brand)_45%,transparent)]"
+        />
     );
 }
 
-/** A row of "Cosa ottieni": grey card on phones, turquoise outline on desktop. */
-function Benefit({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+/** Only "Attiva le notifiche": a turquoise bell in place of the app icon. */
+function BellIcon() {
     return (
-        <li className="flex items-center gap-3 rounded-[20px] bg-[#141414] px-4 py-3 text-[15px] leading-5 tracking-[-0.23px] shadow-[inset_0_0_0_1px_var(--border)] md:min-h-16 md:rounded-[14px] md:bg-transparent md:px-4.5 md:py-2 md:font-semibold md:shadow-[inset_0_0_0_1px_var(--brand)]">
-            <span
-                aria-hidden="true"
-                className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#1f1f1f] text-foreground md:size-5 md:bg-transparent md:text-brand [&_svg]:size-5"
-            >
-                {icon}
-            </span>
-            {children}
-        </li>
+        <span
+            aria-hidden="true"
+            className="flex size-22 items-center justify-center rounded-[24px] bg-brand/14 text-brand shadow-[inset_0_0_0_1.5px_var(--brand)]"
+        >
+            <Bell className="size-11" strokeWidth={1.75} />
+        </span>
     );
 }
