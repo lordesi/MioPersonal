@@ -140,7 +140,7 @@ export function useInstallMethod(): InstallMethod {
 
 /**
  * "Installa l'app" from a menu or the settings: opens the popup of
- * components/pwa/app-prompt.tsx, also when "Non ora" was pressed lately.
+ * components/pwa/app-prompt.tsx, also when "Magari più tardi" was pressed lately.
  */
 const openListeners = new Set<() => void>();
 
