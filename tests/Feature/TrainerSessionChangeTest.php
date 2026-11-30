@@ -176,14 +176,22 @@ class TrainerSessionChangeTest extends TestCase
         $this->assertNull($this->booking->fresh()->proposed_starts_at);
     }
 
-    public function test_the_emails_render(): void
+    public function test_the_texts_of_the_changes(): void
     {
         $this->propose('2026-11-11 19:00');
         $booking = $this->booking->fresh();
+        $trainer = $booking->trainerProfile->user->name;
+        $client = $booking->client->name;
+        $push = fn (string $kind) => (new BookingChanged($booking, $kind))->toWebPush($this->client)->toArray();
 
-        foreach (['cancelled-by-trainer', 'cancelled-by-client', 'proposed', 'accepted', 'declined'] as $kind) {
-            $html = (new BookingChanged($booking, $kind))->toMail($this->client)->render();
-            $this->assertStringContainsString('MioPersonal', (string) $html);
-        }
+        $this->assertSame("{$trainer} ti propone un nuovo orario", $push('proposed')['title']);
+        $this->assertSame('mer 11 nov alle 19:00. Accetta o rifiuta dall’app.', $push('proposed')['body']);
+        $this->assertSame("{$trainer} ha annullato la seduta", $push('cancelled-by-trainer')['title']);
+        $this->assertStringEndsWith('. Puoi prenotare un altro orario dall’app.', $push('cancelled-by-trainer')['body']);
+        $this->assertSame("{$client} ha annullato la seduta", $push('cancelled-by-client')['title']);
+        $this->assertStringEndsWith('. Lo slot torna disponibile.', $push('cancelled-by-client')['body']);
+        $this->assertSame("{$client} ha accettato", $push('accepted')['title']);
+        $this->assertSame("{$client} resta all’orario originale", $push('declined')['title']);
+        $this->assertSame("{$client} ha rifiutato", $push('proposal-declined')['title']);
     }
 }

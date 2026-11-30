@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Enums\SocialProvider;
 use App\Http\Middleware\EnsureSessionCurrent;
 use App\Models\User;
+use App\Notifications\Welcome;
 use App\Support\Socialite\FacebookProfileProvider;
 use App\Support\Socialite\GoogleCalendarProvider;
 use App\Support\Socialite\InstagramProvider;
@@ -15,6 +16,7 @@ use App\Support\Stats;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Registered;
+use Illuminate\Auth\Events\Verified;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -120,7 +122,8 @@ class AppServiceProvider extends ServiceProvider
 
     /**
      * "Conferma la tua email" and "Reimposta la password" with the design of
-     * our emails (resources/views/mail/auth) instead of Laravel's.
+     * our emails (resources/views/mail/auth) instead of Laravel's, and the
+     * welcome email: the only emails sent to the users.
      */
     protected function configureAuthEmails(): void
     {
@@ -138,6 +141,19 @@ class AppServiceProvider extends ServiceProvider
                 'url' => route('password.reset', ['token' => $token, 'email' => $user->getEmailForPasswordReset()]),
                 'validity' => self::validity((int) config('auth.passwords.users.expire', 60)),
             ]));
+
+        // "Benvenuto su MioPersonal": once the address is confirmed, or at once
+        // when it already is (Google confirms it).
+        Event::listen(Verified::class, function (Verified $event) {
+            if ($event->user instanceof User) {
+                $event->user->notify(new Welcome);
+            }
+        });
+        Event::listen(Registered::class, function (Registered $event) {
+            if ($event->user instanceof User && $event->user->hasVerifiedEmail()) {
+                $event->user->notify(new Welcome);
+            }
+        });
     }
 
     /** "Il link è valido per…": 60 → "60 minuti", 1440 → "24 ore". */

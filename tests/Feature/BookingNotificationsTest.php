@@ -58,8 +58,8 @@ class BookingNotificationsTest extends TestCase
 
             // Saved in UTC, written in Rome time; the same text of the push (first name and initial only).
             $this->assertSame([
-                'title' => 'Nuova richiesta da confermare',
-                'body' => 'Luca M. · lun 19 ott alle 18:00',
+                'title' => 'Nuova richiesta da Luca M.',
+                'body' => 'lun 19 ott alle 18:00. Conferma o rifiuta dall’app.',
                 'url' => parse_url(route('trainer.requests'), PHP_URL_PATH),
             ], $notification->toArray($trainer->user));
 
@@ -72,14 +72,15 @@ class BookingNotificationsTest extends TestCase
     public function test_with_automatic_confirmation_both_get_the_confirmed_booking()
     {
         $trainer = $this->trainer(['auto_confirm' => true]);
-        $client = User::factory()->create();
+        $client = User::factory()->create(['first_name' => 'Luca', 'last_name' => 'Moretti']);
 
         $this->book($trainer, $client);
 
         Notification::assertSentTo($trainer->user, BookingRequested::class, function (BookingRequested $notification) use ($trainer) {
             $data = $notification->toArray($trainer->user);
 
-            $this->assertSame('Nuova prenotazione', $data['title']);
+            $this->assertSame('Nuova prenotazione: Luca M.', $data['title']);
+            $this->assertSame('lun 19 ott alle 18:00', $data['body']);
             $this->assertSame(parse_url(route('trainer.today'), PHP_URL_PATH), $data['url']);
 
             return true;
@@ -103,7 +104,7 @@ class BookingNotificationsTest extends TestCase
             // The factory's booking: tomorrow at 10:00 in Rome.
             $this->assertSame([
                 'title' => 'Seduta confermata',
-                'body' => "Con {$booking->trainerProfile->user->name} · mar 20 ott alle 10:00",
+                'body' => "mar 20 ott alle 10:00 con {$booking->trainerProfile->user->name} · Online",
                 'url' => parse_url(route('client.bookings'), PHP_URL_PATH),
             ], $notification->toArray($client));
 

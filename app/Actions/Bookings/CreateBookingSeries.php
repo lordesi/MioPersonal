@@ -8,7 +8,6 @@ use App\Models\ClientPackage;
 use App\Models\Service;
 use App\Models\TrainerProfile;
 use App\Models\User;
-use App\Notifications\BookingSeriesNotice;
 use App\Support\TrainerSlots;
 use Carbon\CarbonImmutable;
 use Illuminate\Validation\ValidationException;
@@ -71,8 +70,6 @@ class CreateBookingSeries
 
             throw ValidationException::withMessages(['series' => 'Nessuna di queste date è libera: scegli un altro giorno o un altro orario.']);
         }
-
-        $client->notify(new BookingSeriesNotice($series, BookingSeriesNotice::CREATED, $created));
 
         return ['series' => $series, 'created' => $created, 'skipped' => $result['skipped']];
     }

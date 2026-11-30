@@ -100,8 +100,8 @@ class PushNotificationsTest extends TestCase
 
         $push = (new BookingRequested($booking))->toWebPush($booking->trainerProfile->user)->toArray();
 
-        $this->assertSame('Nuova richiesta da confermare', $push['title']);
-        $this->assertStringStartsWith('Luca M. · ', $push['body']);
+        $this->assertSame('Nuova richiesta da Luca M.', $push['title']);
+        $this->assertStringEndsWith('. Conferma o rifiuta dall’app.', $push['body']);
         $this->assertStringNotContainsString('Nota privata', json_encode($push, JSON_THROW_ON_ERROR));
         $this->assertSame(route('trainer.requests'), $push['data']['url']);
     }
@@ -149,8 +149,8 @@ class PushNotificationsTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $client = $client->fresh();
-        // A cancellation: only the email and the bell.
-        $this->assertSame(['mail', 'database'], (new BookingChanged($booking, 'cancelled-by-trainer'))->via($client));
+        // A cancellation: only the bell.
+        $this->assertSame(['database'], (new BookingChanged($booking, 'cancelled-by-trainer'))->via($client));
         // The other changes still reach the phone.
         $this->assertContains(WebPushChannel::class, (new BookingChanged($booking, 'proposed'))->via($client));
     }

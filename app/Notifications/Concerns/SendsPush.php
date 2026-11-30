@@ -8,34 +8,33 @@ use NotificationChannels\WebPush\WebPushChannel;
 use NotificationChannels\WebPush\WebPushMessage;
 
 /**
- * Push notifications next to the emails: they reach the devices where the user
- * pressed "Attiva le notifiche" (public/sw.js shows them and opens `url`).
+ * Push notifications and the bell inside the site: the push reaches the devices
+ * where the user pressed "Attiva le notifiche" (public/sw.js shows it and opens `url`).
  * Short texts, no notes of the client: they pass through Apple's and Google's
  * push services (encrypted, but still the least we can send).
  */
 trait SendsPush
 {
     /**
-     * The email and the bell inside the site always, the push too when the user
-     * has a device. The email is kept for what the person must read even without
-     * opening the site (the free plan of the mail provider has a daily limit:
-     * use it sparingly, the others go through inAppAndPush()).
-     *
-     * @return list<string>
-     */
-    protected function mailAndPush(object $notifiable): array
-    {
-        return $this->withPush($notifiable, ['mail', 'database']);
-    }
-
-    /**
-     * No email: the bell inside the site (always) and the push (with a device).
+     * The bell inside the site (always) and the push (with a device). No
+     * notification sends an email: the only emails are the ones of the account
+     * (verify the address, reset the password, welcome).
      *
      * @return list<string>
      */
     protected function inAppAndPush(object $notifiable): array
     {
         return $this->withPush($notifiable, ['database']);
+    }
+
+    /**
+     * Only the push, on the devices: reminders and messages, read too late in the bell.
+     *
+     * @return list<string>
+     */
+    protected function pushOnly(object $notifiable): array
+    {
+        return $this->withPush($notifiable, []);
     }
 
     /**

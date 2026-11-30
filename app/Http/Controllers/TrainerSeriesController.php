@@ -10,7 +10,6 @@ use App\Models\Booking;
 use App\Models\BookingSeries;
 use App\Models\TrainerClient;
 use App\Models\User;
-use App\Notifications\BookingSeriesNotice;
 use App\Support\TrainerSlots;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
@@ -120,10 +119,8 @@ class TrainerSeriesController extends Controller
             TrainerSlots::refresh($profile);
         }
 
-        $series->setRelation('trainerProfile', $profile)->client->notify(new BookingSeriesNotice($series, BookingSeriesNotice::ENDED, $cancelled));
-
         Inertia::flash('toast', ['type' => 'success', 'message' => $cancelled > 0
-            ? 'Sedute fisse terminate: le sedute in programma sono annullate e il cliente è stato avvisato.'
+            ? 'Sedute fisse terminate: le sedute in programma sono annullate.'
             : 'Sedute fisse terminate: quelle già in calendario restano.']);
 
         return back();

@@ -197,7 +197,7 @@ export default function BookingSent({ booking }: BookingSentProps) {
                     }
                     description={
                         confirmed
-                            ? 'Una notifica il giorno prima e 2 ore prima della seduta.'
+                            ? 'Una notifica 2 ore prima della seduta.'
                             : 'Una notifica sul telefono appena risponde, e i promemoria prima della seduta.'
                     }
                     dismissKey="booking-sent"

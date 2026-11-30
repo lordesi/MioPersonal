@@ -4,15 +4,20 @@ namespace Tests\Feature;
 
 use App\Enums\BookingActor;
 use App\Models\Booking;
+use App\Models\TrainerProfile;
 use App\Models\User;
 use App\Notifications\SessionReminder;
+use App\Notifications\TrainerDailySummary;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use NotificationChannels\WebPush\WebPushChannel;
 use Tests\TestCase;
 
-/** "bookings:remind": the day before and 2 hours before a confirmed session. */
+/**
+ * "bookings:remind": 2 hours before a confirmed session, to the client.
+ * "bookings:summary": in the evening, to the trainer, the sessions of tomorrow.
+ */
 class SessionRemindersTest extends TestCase
 {
     use RefreshDatabase;
@@ -43,120 +48,144 @@ class SessionRemindersTest extends TestCase
         $this->artisan('bookings:remind')->assertSuccessful();
     }
 
-    public function test_the_day_before_both_client_and_trainer_are_reminded_once()
+    public function test_two_hours_before_only_the_client_is_reminded_once()
     {
-        // Tomorrow at 9:55: inside the 24 hours.
-        $booking = $this->confirmedSession(23 * 60 + 55);
+        $booking = $this->confirmedSession(90);
+        // Only a push: without a device there is nothing to send.
+        $booking->client?->updatePushSubscription('https://fcm.googleapis.com/fcm/send/abc', 'key', 'token', 'aes128gcm');
 
         $this->remind();
         $this->remind();
 
         Notification::assertSentToTimes($booking->client, SessionReminder::class, 1);
-        Notification::assertSentToTimes($booking->trainerProfile->user, SessionReminder::class, 1);
-        Notification::assertSentTo($booking->client, SessionReminder::class, fn (SessionReminder $reminder) => $reminder->kind === SessionReminder::DAY_BEFORE);
-        $this->assertNotNull($booking->fresh()->reminded_day_before_at);
+        Notification::assertNotSentTo($booking->trainerProfile->user, SessionReminder::class);
+        $this->assertNotNull($booking->fresh()->reminded_soon_at);
     }
 
-    public function test_nothing_before_the_24_hours()
+    public function test_nothing_the_day_before()
     {
-        $this->confirmedSession(24 * 60 + 10);
+        $this->confirmedSession(23 * 60);
 
         $this->remind();
 
         Notification::assertNothingSent();
     }
 
-    public function test_two_hours_before_only_the_client_is_reminded()
-    {
-        $booking = $this->confirmedSession(90, ['reminded_day_before_at' => $this->now->subDay()]);
-        // Push only: without a device the client gets nothing (no email 2 hours before).
-        $booking->client?->updatePushSubscription('https://fcm.googleapis.com/fcm/send/abc', 'key', 'token', 'aes128gcm');
-
-        $this->remind();
-
-        Notification::assertSentTo($booking->client, SessionReminder::class, fn (SessionReminder $reminder) => $reminder->kind === SessionReminder::SOON);
-        Notification::assertNotSentTo($booking->trainerProfile->user, SessionReminder::class);
-    }
-
     public function test_a_session_confirmed_inside_the_window_gets_no_reminder()
     {
-        // Booked this morning for tonight: the confirmation just arrived.
-        $booking = $this->confirmedSession(10 * 60, ['confirmed_at' => $this->now->subHour()]);
+        // Booked half an hour ago for an hour from now: the confirmation just arrived.
+        $booking = $this->confirmedSession(60, ['confirmed_at' => $this->now->subMinutes(30)]);
 
         $this->remind();
 
         Notification::assertNothingSent();
         // Handled, so it's not looked at again.
-        $this->assertNotNull($booking->fresh()->reminded_day_before_at);
+        $this->assertNotNull($booking->fresh()->reminded_soon_at);
     }
 
     public function test_requests_and_cancelled_sessions_get_no_reminder()
     {
-        Booking::factory()->at($this->now->addHours(20))->create();
-        $this->confirmedSession(20 * 60)->cancel(BookingActor::Client);
+        Booking::factory()->at($this->now->addHour())->create();
+        $this->confirmedSession(60)->cancel(BookingActor::Client);
 
         $this->remind();
 
         Notification::assertNothingSent();
     }
 
-    public function test_moving_the_session_brings_the_reminders_back()
+    public function test_moving_the_session_brings_the_reminder_back()
     {
-        $booking = $this->confirmedSession(20 * 60);
+        $booking = $this->confirmedSession(90);
         $this->remind();
 
         // As "Sposta" does: the end and the blocked time move with the start.
         $booking->refresh()->update(['starts_at' => $this->now->addHours(22), 'ends_at' => $this->now->addHours(23), 'blocked_until' => $this->now->addHours(23)]);
 
-        $this->assertNull($booking->fresh()->reminded_day_before_at);
+        $this->assertNull($booking->fresh()->reminded_soon_at);
     }
 
-    public function test_the_bell_for_everyone_and_the_push_with_a_device_never_an_email()
+    public function test_only_the_push_never_the_bell_nor_an_email()
     {
-        $booking = $this->confirmedSession(20 * 60);
+        $booking = $this->confirmedSession(90);
         /** @var User $client */
         $client = $booking->client;
-        $trainer = $booking->trainerProfile->user;
+        $reminder = new SessionReminder($booking);
+
+        // Without a device: nothing (in the bell it would be read too late).
+        $this->assertSame([], $reminder->via($client));
+
         $client->updatePushSubscription('https://fcm.googleapis.com/fcm/send/abc', 'key', 'token', 'aes128gcm');
+        $this->assertSame([WebPushChannel::class], $reminder->via($client->fresh()));
 
-        $dayBefore = new SessionReminder($booking, SessionReminder::DAY_BEFORE);
-        $soon = new SessionReminder($booking, SessionReminder::SOON);
-
-        // The free plan of the mail provider has a daily limit: never an email, the bell for everyone.
-        $this->assertSame(['database', WebPushChannel::class], $dayBefore->via($client->fresh()));
-        $this->assertSame(['database'], $dayBefore->via($trainer));
-        // Two hours before: push or nothing (in the bell it would be read too late).
-        $this->assertSame([WebPushChannel::class], $soon->via($client->fresh()));
-        $this->assertSame([], $soon->via($trainer));
-    }
-
-    public function test_nothing_to_who_turned_the_reminders_off()
-    {
-        $booking = $this->confirmedSession(20 * 60);
-        /** @var User $client */
-        $client = $booking->client;
         $client->forceFill(['notification_settings' => ['reminders' => false]])->save();
-
-        $this->assertSame([], (new SessionReminder($booking, SessionReminder::DAY_BEFORE))->via($client->fresh()));
+        $this->assertSame([], $reminder->via($client->fresh()));
     }
 
-    public function test_the_reminder_texts()
+    public function test_the_reminder_text()
     {
-        $booking = $this->confirmedSession(23 * 60, ['place_label' => 'Studio · Milano']);
+        $booking = $this->confirmedSession(90, ['place_label' => 'Studio · Milano']);
         /** @var User $client */
         $client = $booking->client;
         $trainer = $booking->trainerProfile->user;
-        $reminder = new SessionReminder($booking, SessionReminder::DAY_BEFORE);
 
-        $this->assertSame([
-            'title' => "Domani ti alleni con {$trainer->name}",
-            'body' => 'Alle 09:00 · Studio · Milano',
-            'url' => parse_url(route('client.bookings'), PHP_URL_PATH),
-        ], $reminder->toArray($client));
+        $push = (new SessionReminder($booking))->toWebPush($client)->toArray();
 
-        $push = $reminder->toWebPush($trainer)->toArray();
-        $this->assertSame("Domani: seduta con {$client->publicName()}", $push['title']);
-        $this->assertSame('Alle 09:00 · Seduta singola', $push['body']);
-        $this->assertSame(route('trainer.today'), $push['data']['url']);
+        $this->assertSame('Ti alleni tra 2 ore', $push['title']);
+        $this->assertSame("Alle 11:30 con {$trainer->name} · Studio · Milano", $push['body']);
+        $this->assertSame(route('client.bookings'), $push['data']['url']);
+    }
+
+    public function test_the_evening_summary_tells_the_trainer_the_sessions_of_tomorrow()
+    {
+        $profile = TrainerProfile::factory()->create();
+        $tomorrow = $this->now->addDay()->startOfDay();
+        $first = Booking::factory()->for($profile)->confirmed()->at($tomorrow->setTime(9, 0))->create();
+        Booking::factory()->for($profile)->confirmed()->at($tomorrow->setTime(18, 30))->create();
+        // Not counted: a request, a session of today, one of the day after tomorrow.
+        Booking::factory()->for($profile)->at($tomorrow->setTime(12, 0))->create();
+        Booking::factory()->for($profile)->confirmed()->at($this->now->addHours(3))->create();
+        Booking::factory()->for($profile)->confirmed()->at($tomorrow->addDay()->setTime(9, 0))->create();
+        $profile->user->updatePushSubscription('https://fcm.googleapis.com/fcm/send/abc', 'key', 'token', 'aes128gcm');
+
+        $this->artisan('bookings:summary')->assertSuccessful();
+
+        Notification::assertSentToTimes($profile->user, TrainerDailySummary::class, 1);
+        Notification::assertSentTo($profile->user, TrainerDailySummary::class, function (TrainerDailySummary $summary) use ($profile, $first) {
+            $push = $summary->toWebPush($profile->user)->toArray();
+
+            return $push['title'] === 'Domani hai 2 sedute'
+                && $push['body'] === "Prima alle 09:00 con {$first->client?->publicName()}. Ultima alle 18:30.";
+        });
+    }
+
+    public function test_one_session_tomorrow_says_who_and_what()
+    {
+        $booking = $this->confirmedSession(24 * 60, ['service_name' => 'Seduta singola']);
+        $trainer = $booking->trainerProfile->user;
+        $trainer->updatePushSubscription('https://fcm.googleapis.com/fcm/send/abc', 'key', 'token', 'aes128gcm');
+
+        $this->artisan('bookings:summary')->assertSuccessful();
+
+        Notification::assertSentTo($trainer, TrainerDailySummary::class, function (TrainerDailySummary $summary) use ($trainer, $booking) {
+            $push = $summary->toWebPush($trainer)->toArray();
+
+            return $push['title'] === 'Domani hai una seduta'
+                && $push['body'] === "10:00 con {$booking->client?->publicName()} · Seduta singola";
+        });
+    }
+
+    public function test_the_summary_is_only_a_push_and_has_the_reminders_switch()
+    {
+        $booking = $this->confirmedSession(24 * 60);
+        $trainer = $booking->trainerProfile->user;
+        $summary = new TrainerDailySummary(Booking::query()->whereKey($booking->id)->get());
+
+        $this->assertSame([], $summary->via($trainer));
+
+        $trainer->updatePushSubscription('https://fcm.googleapis.com/fcm/send/abc', 'key', 'token', 'aes128gcm');
+        $this->assertSame([WebPushChannel::class], $summary->via($trainer->fresh()));
+
+        $trainer->forceFill(['notification_settings' => ['reminders' => false]])->save();
+        $this->assertSame([], $summary->via($trainer->fresh()));
     }
 }

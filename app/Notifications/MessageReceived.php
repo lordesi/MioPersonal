@@ -38,7 +38,7 @@ class MessageReceived extends Notification implements ShouldQueue
      */
     public function via(object $notifiable): array
     {
-        return $this->withPush($notifiable, []);
+        return $this->pushOnly($notifiable);
     }
 
     public function toWebPush(User $notifiable): WebPushMessage
@@ -47,15 +47,9 @@ class MessageReceived extends Notification implements ShouldQueue
         $sender = $this->message->sender;
         $trainer = $notifiable->id === $this->record->trainerProfile->user_id;
 
-        $body = match (true) {
-            $this->message->isPhoto() => 'Ti ha mandato una foto.',
-            $this->message->attachment_kind !== null => 'Ti ha mandato un PDF.',
-            default => 'Ti ha scritto un messaggio.',
-        };
-
         return $this->pushMessage(
             $sender->first_name ?: $sender->name,
-            $body,
+            'Nuovo messaggio',
             $trainer
                 ? route('trainer.clients', ['con' => $this->record->id, 'chat' => 1])
                 : route('client.messages', ['con' => $this->record->id]),

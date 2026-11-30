@@ -25,17 +25,18 @@ class WaitlistOpened extends Notification implements ShouldQueue
 {
     use Queueable, SendsPush;
 
+    /**
+     * @param  string|null  $date  Y-m-d, for a trainer's day
+     * @param  string|null  $time  "18:00", when the slot freed is known (a booking cancelled or moved)
+     */
+    public function __construct(public GroupSession|TrainerProfile $subject, public ?string $date = null, public ?string $time = null)
+    {
+        $this->afterCommit();
+    }
+
     protected function pushCategory(): PushCategory
     {
         return PushCategory::Waitlist;
-    }
-
-    /**
-     * @param  string|null  $date  Y-m-d, for a trainer's day
-     */
-    public function __construct(public GroupSession|TrainerProfile $subject, public ?string $date = null)
-    {
-        $this->afterCommit();
     }
 
     /**
@@ -48,38 +49,24 @@ class WaitlistOpened extends Notification implements ShouldQueue
 
     public function toWebPush(User $notifiable): WebPushMessage
     {
-        return $this->pushMessage($this->title(), $this->body(), $this->url(), $this->tag());
-    }
-
-    private function title(): string
-    {
-        return $this->subject instanceof GroupSession ? 'Si è liberato un posto' : 'Si è liberato uno slot';
-    }
-
-    private function body(): string
-    {
         $hold = WaitlistEntry::HOLD_HOURS;
 
         if ($this->subject instanceof GroupSession) {
-            return "{$this->subject->title}, ".BookingMailData::when($this->subject->starts_at).": c’è un posto libero. Hai {$hold} ore di precedenza.";
+            return $this->pushMessage(
+                "Si è liberato un posto a {$this->subject->title}",
+                BookingMailData::when($this->subject->starts_at).". Hai {$hold} ore per iscriverti prima degli altri.",
+                route('events.show', $this->subject->slug),
+                "waitlist-event-{$this->subject->id}",
+            );
         }
 
-        $day = CarbonImmutable::parse((string) $this->date, TrainerSlots::TIMEZONE)->settings(['locale' => 'it'])->isoFormat('dddd D MMMM');
+        $day = CarbonImmutable::parse((string) $this->date, TrainerSlots::TIMEZONE)->settings(['locale' => 'it'])->isoFormat('ddd D MMM');
 
-        return "{$this->subject->user->name} ha uno slot libero {$day}. Hai {$hold} ore di precedenza.";
-    }
-
-    private function url(): string
-    {
-        return $this->subject instanceof GroupSession
-            ? route('events.show', $this->subject->slug)
-            : route('trainers.show', ['slug' => $this->subject->slug]).'#prenota';
-    }
-
-    private function tag(): string
-    {
-        return $this->subject instanceof GroupSession
-            ? "waitlist-event-{$this->subject->id}"
-            : "waitlist-trainer-{$this->subject->id}-{$this->date}";
+        return $this->pushMessage(
+            "{$this->subject->user->name} ha uno slot libero",
+            $day.($this->time !== null ? " alle {$this->time}" : '').". Hai {$hold} ore per prenotarlo prima degli altri.",
+            route('trainers.show', ['slug' => $this->subject->slug]).'#prenota',
+            "waitlist-trainer-{$this->subject->id}-{$this->date}",
+        );
     }
 }

@@ -14,7 +14,6 @@ use App\Models\TrainerProfile;
 use App\Models\User;
 use App\Notifications\BookingConfirmed;
 use App\Notifications\BookingRequested;
-use App\Notifications\BookingSeriesNotice;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
@@ -62,7 +61,7 @@ class TrainerSeriesTest extends TestCase
         ]);
     }
 
-    public function test_a_series_makes_confirmed_sessions_for_the_next_weeks_and_tells_the_client_once()
+    public function test_a_series_makes_confirmed_sessions_for_the_next_weeks_without_notifications()
     {
         $this->make()->assertSessionHasNoErrors();
 
@@ -76,7 +75,7 @@ class TrainerSeriesTest extends TestCase
         $this->assertSame($this->client->id, $bookings->first()->client_id);
         $this->assertSame(4000, $bookings->first()->price_cents);
 
-        Notification::assertSentToTimes($this->client, BookingSeriesNotice::class, 1);
+        Notification::assertNothingSentTo($this->client);
         Notification::assertNothingSentTo($this->trainer->user);
         Notification::assertNotSentTo($this->client, BookingConfirmed::class);
         Notification::assertNotSentTo($this->trainer->user, BookingRequested::class);
@@ -251,7 +250,7 @@ class TrainerSeriesTest extends TestCase
         $this->post(route('trainer.clients.series.end', $series), ['cancel_future' => false])->assertSessionHasNoErrors();
         $this->assertSame(BookingSeries::ENDED, $series->fresh()->status);
         $this->assertSame(9, $series->bookings()->where('status', BookingStatus::Confirmed)->count());
-        Notification::assertSentToTimes($this->client, BookingSeriesNotice::class, 1);
+        Notification::assertNothingSentTo($this->client);
 
         // And it does not make more.
         $this->artisan('bookings:extend-series');

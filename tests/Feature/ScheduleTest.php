@@ -18,6 +18,7 @@ class ScheduleTest extends TestCase
         return [
             'bookings:expire' => ['bookings:expire'],
             'bookings:remind' => ['bookings:remind'],
+            'bookings:summary' => ['bookings:summary'],
             'waitlist:notify' => ['waitlist:notify'],
         ];
     }
@@ -30,6 +31,16 @@ class ScheduleTest extends TestCase
 
         $this->assertCount(1, $events);
         $this->assertTrue($events->first()->withoutOverlapping);
+    }
+
+    /** "Domani hai 3 sedute": at 19:00 in Rome, summer and winter. */
+    public function test_the_trainer_summary_leaves_in_the_evening_in_rome()
+    {
+        $summary = collect(app(Schedule::class)->events())
+            ->first(fn (Event $event) => str_contains((string) $event->command, 'bookings:summary'));
+
+        $this->assertSame('0 19 * * *', $summary?->expression);
+        $this->assertSame('Europe/Rome', $summary->timezone);
     }
 
     /** scripts/backup.sh: only on the server, before the 03:15 reboot, without holding up the minute tasks. */

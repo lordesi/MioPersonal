@@ -253,7 +253,7 @@ class OrganizerEventsController extends Controller
 
         $places->remove($registration);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Iscrizione annullata: il cliente è stato avvisato.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Iscrizione annullata.']);
 
         return back();
     }

@@ -36,7 +36,7 @@ export default function ProfileStatusNotice({
         review: {
             icon: Clock,
             title: 'Il tuo profilo è in revisione',
-            text: 'Non compare ancora nella ricerca. Ti scriviamo appena è online.',
+            text: 'Non compare ancora nella ricerca. Ti avvisiamo appena è online.',
         },
         changes: {
             icon: CircleAlert,

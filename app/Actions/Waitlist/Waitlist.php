@@ -11,13 +11,14 @@ use App\Models\WaitlistEntry;
 use App\Notifications\WaitlistOpened;
 use App\Support\TrainerSlots;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\ValidationException;
 
 /**
  * "Avvisami se si libera": the lines for a full event and for a day a trainer
  * is full. Nobody is booked automatically: when a place or a slot is free, the
- * first ones in line are told (push and email) and the first to book gets it.
+ * first ones in line are told (bell and push) and the first to book gets it.
  * Who is told keeps the turn for WaitlistEntry::HOLD_HOURS; after that the next
  * one in line is told instead.
  */
@@ -117,8 +118,13 @@ class Waitlist
         );
     }
 
-    /** The same for a day of a trainer: told when a slot is free on it. */
-    public function notifyDay(TrainerProfile $profile, string $date): void
+    /**
+     * The same for a day of a trainer: told when a slot is free on it.
+     *
+     * @param  CarbonInterface|null  $freed  the start of the session cancelled or moved, when there is one:
+     *                                       told too, if it can be booked again
+     */
+    public function notifyDay(TrainerProfile $profile, string $date, ?CarbonInterface $freed = null): void
     {
         $entries = WaitlistEntry::query()->where('trainer_profile_id', $profile->id)->whereDate('day', $date);
 
@@ -147,10 +153,15 @@ class Waitlist
             ->pluck('client_id');
         WaitlistEntry::query()->where('trainer_profile_id', $profile->id)->whereDate('day', $date)->whereIn('user_id', $booked)->delete();
 
+        $freedStart = $freed?->copy()->utc()->format('Y-m-d\TH:i:s\Z');
+        $time = $freedStart !== null && in_array($freedStart, array_column($day['slots'], 'start'), true)
+            ? $freed->copy()->setTimezone(TrainerSlots::TIMEZONE)->format('H:i')
+            : null;
+
         $this->tell(
             WaitlistEntry::query()->where('trainer_profile_id', $profile->id)->whereDate('day', $date),
             min(count($day['slots']), self::MAX_PER_DAY),
-            fn (WaitlistEntry $entry) => $entry->user->notify(new WaitlistOpened($profile, $date)),
+            fn (WaitlistEntry $entry) => $entry->user->notify(new WaitlistOpened($profile, $date, $time)),
         );
     }
 

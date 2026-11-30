@@ -8,7 +8,6 @@ use App\Models\City;
 use App\Models\TrainerClient;
 use App\Models\TrainerProfile;
 use App\Models\User;
-use App\Notifications\TrainerNoteShared;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
@@ -107,7 +106,7 @@ class ProgressSharingTest extends TestCase
         $this->assertNull($row->refresh()->progress_shared_at);
     }
 
-    public function test_the_note_for_the_client_reaches_the_bell()
+    public function test_the_note_for_the_client_is_saved_without_a_notification()
     {
         Notification::fake();
         $trainer = $this->trainer();
@@ -117,12 +116,9 @@ class ProgressSharingTest extends TestCase
             ->patch(route('trainer.clients.update', $record), ['shared_note' => 'Ottima settimana!'])
             ->assertSessionHasNoErrors();
 
-        Notification::assertSentTo($record->user, TrainerNoteShared::class);
         $this->assertSame('Ottima settimana!', $record->refresh()->shared_note);
-
-        // Saving the private notes doesn't send it again.
-        $this->patch(route('trainer.clients.update', $record), ['notes' => 'Ginocchio sinistro', 'shared_note' => 'Ottima settimana!']);
-        Notification::assertSentToTimes($record->user, TrainerNoteShared::class, 1);
+        // The client finds it in the Panoramica.
+        Notification::assertNothingSent();
     }
 
     public function test_no_note_for_who_has_no_account()

@@ -7,7 +7,7 @@ use App\Support\Features;
 /**
  * "Cosa ricevere sul dispositivo" in the settings: the kinds of push
  * notifications a user can turn off. Off stops only the push: the bell inside
- * the site and the emails stay (SendsPush::withPush()). Saved in
+ * the site stays (SendsPush::withPush()). Saved in
  * `users.notification_settings.push`, on until turned off.
  */
 enum PushCategory: string
@@ -15,7 +15,6 @@ enum PushCategory: string
     case Requests = 'requests';
     case Bookings = 'bookings';
     case Cancellations = 'cancellations';
-    case Notes = 'notes';
     case Events = 'events';
     case Waitlist = 'waitlist';
     case GymLinks = 'gym_links';
@@ -30,7 +29,7 @@ enum PushCategory: string
     public static function forRole(UserRole $role): array
     {
         $categories = match ($role) {
-            UserRole::Client => [self::Bookings, self::Cancellations, self::Messages, self::Notes, self::Events, self::Waitlist],
+            UserRole::Client => [self::Bookings, self::Cancellations, self::Messages, self::Events, self::Waitlist],
             UserRole::Trainer => [self::Requests, self::Cancellations, self::Bookings, self::Messages, self::Events, self::GymLinks],
             UserRole::Gym => [self::GymLinks, self::Events],
             UserRole::Admin => [],
@@ -49,7 +48,6 @@ enum PushCategory: string
             self::Requests => 'Nuove richieste',
             self::Bookings => 'Prenotazioni',
             self::Cancellations => 'Cancellazioni',
-            self::Notes => 'Note del trainer',
             self::Events => 'Eventi',
             self::Waitlist => 'Posti liberati',
             self::GymLinks => 'Collaborazioni',
@@ -63,13 +61,12 @@ enum PushCategory: string
             self::Requests => 'Quando un cliente prenota una seduta.',
             self::Bookings => $role === UserRole::Trainer
                 ? 'Risposte dei clienti ai cambi di orario e alle sedute proposte.'
-                : 'Conferme, cambi di orario, sedute fisse e amici che si uniscono.',
+                : 'Conferme e orari proposti dal trainer.',
             self::Cancellations => $role === UserRole::Trainer
                 ? 'Quando un cliente annulla una seduta confermata.'
                 : 'Quando una seduta a cui partecipi viene annullata.',
-            self::Notes => 'Quando il trainer scrive o cambia una nota per te.',
             self::Events => match ($role) {
-                UserRole::Client => 'Posto confermato, eventi spostati o annullati.',
+                UserRole::Client => 'Iscrizioni confermate, eventi spostati o annullati.',
                 default => 'Inviti a organizzare un evento insieme.',
             },
             self::Messages => $role === UserRole::Trainer

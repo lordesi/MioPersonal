@@ -293,8 +293,11 @@ class GroupSessionsTest extends TestCase
 
     public function test_the_reminders_go_out_once()
     {
-        $event = GroupSession::factory()->by($this->trainer())->startingAt(now()->addHours(20))->create();
+        // 2 hours before: only then the reminder leaves.
+        $event = GroupSession::factory()->by($this->trainer())->startingAt(now()->addMinutes(90))->create();
         $client = User::factory()->create();
+        // Only a push: a phone with "Attiva le notifiche".
+        $client->updatePushSubscription('https://fcm.googleapis.com/fcm/send/abc', 'key', 'token', 'aes128gcm');
         $this->travelTo(now()->subDays(2));
         $event->registrations()->create(['user_id' => $client->id, 'status' => RegistrationStatus::Registered]);
         $this->travelBack();

@@ -39,8 +39,8 @@ class GroupSessionHostInvited extends Notification implements ShouldQueue
     public function toWebPush(User $notifiable): WebPushMessage
     {
         return $this->pushMessage(
-            "{$this->from} ti invita a organizzare",
-            $this->session->title.', '.BookingMailData::when($this->session->starts_at),
+            "{$this->from} ti invita a organizzare {$this->session->title}",
+            BookingMailData::when($this->session->starts_at),
             route($this->route),
             "event-{$this->session->id}-host",
         );

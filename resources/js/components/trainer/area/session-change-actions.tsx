@@ -170,7 +170,7 @@ function CancelSessionDialog({
                     <DialogDescription>
                         {offApp
                             ? `${clientName} non è su Miopersonal: la seduta viene solo tolta dal calendario, avvisalo tu.`
-                            : `Avvisiamo ${clientName} via email. Se la seduta fa parte di un pacchetto, torna disponibile.`}
+                            : `Avvisiamo ${clientName} con una notifica. Se la seduta fa parte di un pacchetto, torna disponibile.`}
                     </DialogDescription>
                 </DialogHeader>
                 <div
@@ -294,7 +294,7 @@ function RescheduleDialog({
                         Ora è {formatDateMedium(start)}, {formatTime(start)}.{' '}
                         {offApp
                             ? `${clientName} non è su Miopersonal: la seduta si sposta subito, avvisalo tu.`
-                            : `${clientName} riceve la proposta via email: la seduta si sposta solo se accetta, altrimenti resta com’è.`}
+                            : `${clientName} riceve la proposta con una notifica: la seduta si sposta solo se accetta, altrimenti resta com’è.`}
                     </DialogDescription>
                 </DialogHeader>
 
