@@ -21,6 +21,8 @@ trait BuildsAccountSettings
             'lastName' => $user->last_name,
             'phone' => $user->phone,
             'email' => $user->email,
+            // "Cambia email": the new address waiting for its link to be opened.
+            'pendingEmail' => $user->pending_email,
             // False for who signed up with Google: "Imposta una password", without the current one.
             'hasPassword' => $user->password !== null,
             // ISO UTC, for «Cambiata l'ultima volta il…»; null = never changed here.

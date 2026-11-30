@@ -197,6 +197,8 @@ class TrainerDashboardController extends Controller
         return [
             ...TrainerSessions::row($booking),
             'package' => TrainerPastSessions::packageProgress($booking),
+            // The client's profile photo; null = the initials.
+            'clientAvatar' => $booking->client?->avatar,
             'phone' => $booking->client->phone ?? $booking->trainerClient?->phone,
             'over' => $booking->status === BookingStatus::Confirmed && $booking->ends_at->lessThanOrEqualTo(now()),
             'canChangeNoShow' => $booking->canChangeNoShow(),

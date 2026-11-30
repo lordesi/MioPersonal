@@ -137,6 +137,8 @@ type AreaRowProps = {
     href?: string;
     external?: boolean;
     onClick?: () => void;
+    /** The page open next to the list ("Impostazioni" on wide screens). */
+    active?: boolean;
     className?: string;
 };
 
@@ -152,6 +154,7 @@ export function AreaRow({
     href,
     external = false,
     onClick,
+    active = false,
     className,
 }: AreaRowProps) {
     const Arrow = external ? ArrowUpRight : ChevronRight;
@@ -161,11 +164,23 @@ export function AreaRow({
     );
     const content = (
         <>
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-foreground">
+            <span
+                className={cn(
+                    'flex size-10 shrink-0 items-center justify-center rounded-xl',
+                    active
+                        ? 'bg-brand-soft text-brand'
+                        : 'bg-secondary text-foreground',
+                )}
+            >
                 <Icon aria-hidden="true" className="size-5" />
             </span>
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="text-[17px] leading-5.5 font-semibold">
+                <span
+                    className={cn(
+                        'text-[17px] leading-5.5 font-semibold',
+                        active && 'text-brand',
+                    )}
+                >
                     {title}
                 </span>
                 {subtitle && (
@@ -188,7 +203,12 @@ export function AreaRow({
 
     if (href === undefined) {
         return (
-            <button type="button" onClick={onClick} className={rowClassName}>
+            <button
+                type="button"
+                onClick={onClick}
+                aria-current={active ? 'page' : undefined}
+                className={rowClassName}
+            >
                 {content}
             </button>
         );

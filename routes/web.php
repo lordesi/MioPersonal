@@ -387,6 +387,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::patch('dati-personali', 'updatePersonal')->name('personal.update');
         Route::put('password', 'updatePassword')->middleware('throttle:6,1')->name('password.update');
         Route::patch('notifiche', 'updateNotifications')->name('notifications.update');
+        // "Cambia email": the link goes to the new address, the email changes when it's opened.
+        Route::post('email', 'requestEmailChange')->middleware('throttle:6,1')->name('email.request');
+        Route::delete('email', 'cancelEmailChange')->name('email.cancel');
+        Route::get('email/conferma/{user}/{hash}', 'confirmEmailChange')
+            ->whereNumber('user')->middleware(['signed', 'throttle:6,1'])->name('email.confirm');
     });
     // "Collega" / "Scollega" Google in "Accesso e sicurezza".
     Route::prefix('impostazioni/google')->name('account.google.')->controller(GoogleAuthController::class)->group(function () {

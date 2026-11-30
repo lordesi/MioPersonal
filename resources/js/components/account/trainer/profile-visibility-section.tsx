@@ -1,17 +1,20 @@
 import { router } from '@inertiajs/react';
-import { Eye } from 'lucide-react';
+import { Check, Eye, Pause, Search, UserPlus } from 'lucide-react';
 import { useId, useState } from 'react';
 import TrainerProfileSettingsController from '@/actions/App/Http/Controllers/TrainerProfileSettingsController';
-import SettingSwitch from '@/components/account/setting-switch';
+import SettingSwitch, {
+    SettingInfoRow,
+} from '@/components/account/setting-switch';
 import SettingsSection from '@/components/account/settings-section';
-import { Button } from '@/components/ui/button';
+import { AreaRowGroup, areaButtonClassName } from '@/components/mp/area-bits';
 import { Input } from '@/components/ui/input';
 import { addDays, romeParts } from '@/lib/calendar';
 import { formatUntilDayShort } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { TrainerVisibility } from '@/types';
 
-type Pause = '1w' | '2w' | '1m';
+type PauseLength = '1w' | '2w' | '1m';
+type PauseChoice = PauseLength | 'custom' | 'none';
 
 /** "2026-10-22" + 1 month → "2026-11-22", like Carbon's addMonths() on the server. */
 function addMonths(date: string, months: number): string {
@@ -22,7 +25,7 @@ function addMonths(date: string, months: number): string {
 }
 
 /** The first day bookable again for each duration, from today in Rome. */
-function pauseEnds(today: string): Record<Pause, string> {
+function pauseEnds(today: string): Record<PauseLength, string> {
     return {
         '1w': addDays(today, 7),
         '2w': addDays(today, 14),
@@ -30,41 +33,54 @@ function pauseEnds(today: string): Record<Pause, string> {
     };
 }
 
-const pauseLabels: Record<Pause, string> = {
+const pauseLabels: Record<PauseLength, string> = {
     '1w': '1 settimana',
     '2w': '2 settimane',
     '1m': '1 mese',
 };
 
+function isPaused(visibility: TrainerVisibility): boolean {
+    return visibility.pausedUntil !== null || visibility.paused;
+}
+
+/** The value of "Visibilità del profilo" in the list. */
+export function visibilityValue(visibility: TrainerVisibility): string {
+    if (isPaused(visibility)) {
+        return 'In pausa';
+    }
+
+    if (!visibility.visibleInSearch) {
+        return 'Nascosto';
+    }
+
+    return visibility.acceptsNewClients ? 'Online' : 'Solo già seguiti';
+}
+
+/** The value of "Metti in pausa" in the list. */
+export function pauseValue(visibility: TrainerVisibility): string {
+    if (visibility.pausedUntil !== null) {
+        return `Fino ${formatUntilDayShort(visibility.pausedUntil)}`;
+    }
+
+    return visibility.paused ? 'Attiva' : 'Spenta';
+}
+
 /**
- * Whether the trainer shows up in the search and takes new clients, and the
- * pause for holidays. Every change is saved right away.
+ * Saves the visibility (TrainerProfileSettingsController::updateVisibility):
+ * the switches and the pause go together. The switches move at once and go
+ * back if the server says no.
  */
-export default function ProfileVisibilitySection({
-    visibleInSearch,
-    acceptsNewClients,
-    pausedUntil,
-    paused: pausedWithoutEnd,
-}: TrainerVisibility) {
-    const [visible, setVisible] = useState(visibleInSearch);
-    const [newClients, setNewClients] = useState(acceptsNewClients);
-    const [customOpen, setCustomOpen] = useState(false);
-    const [until, setUntil] = useState('');
+function useVisibilitySave(visibility: TrainerVisibility) {
+    const [visible, setVisible] = useState(visibility.visibleInSearch);
+    const [newClients, setNewClients] = useState(visibility.acceptsNewClients);
     const [error, setError] = useState<string | undefined>();
     const [processing, setProcessing] = useState(false);
-    const pauseTitleId = useId();
-    const untilId = useId();
-
-    const today = romeParts(new Date()).date;
-    const ends = pauseEnds(today);
-    const tomorrow = addDays(today, 1);
-    // The server accepts a pause of at most one year.
-    const lastDay = addMonths(today, 12);
-    const untilValid = until >= tomorrow && until <= lastDay;
 
     const save = (
         changes: { visible?: boolean; newClients?: boolean },
-        pause?: Pause | 'custom' | 'none',
+        pause?: PauseChoice,
+        until?: string,
+        onSuccess?: () => void,
     ) => {
         const next = {
             visible: changes.visible ?? visible,
@@ -72,7 +88,6 @@ export default function ProfileVisibilitySection({
         };
         const previous = { visible, newClients };
 
-        // The switch moves at once; it goes back if the server says no.
         setVisible(next.visible);
         setNewClients(next.newClients);
         router.patch(
@@ -81,7 +96,7 @@ export default function ProfileVisibilitySection({
                 visible_in_search: next.visible,
                 accepts_new_clients: next.newClients,
                 pause: pause ?? null,
-                pause_until: pause === 'custom' ? until : null,
+                pause_until: pause === 'custom' ? (until ?? null) : null,
             },
             {
                 preserveScroll: true,
@@ -90,10 +105,7 @@ export default function ProfileVisibilitySection({
                 onFinish: () => setProcessing(false),
                 onSuccess: () => {
                     setError(undefined);
-
-                    if (pause === 'custom') {
-                        setCustomOpen(false);
-                    }
+                    onSuccess?.();
                 },
                 onError: (errors) => {
                     setVisible(previous.visible);
@@ -104,216 +116,261 @@ export default function ProfileVisibilitySection({
         );
     };
 
-    const paused = pausedUntil !== null;
-    // A chip is black when the current pause ends on its day.
-    const activePause = (Object.keys(ends) as Pause[]).find(
-        (pause) => ends[pause] === pausedUntil,
+    return { visible, newClients, error, processing, save };
+}
+
+/** The dot of the state: full when online, a ring in pause, grey when off. */
+function StatusDot({ tone }: { tone: 'on' | 'pause' | 'off' }) {
+    return (
+        <span
+            aria-hidden="true"
+            className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-secondary"
+        >
+            <span
+                className={cn(
+                    'size-3 rounded-full',
+                    tone === 'on' && 'bg-brand ring-4 ring-brand/20',
+                    tone === 'pause' && 'border-2 border-brand',
+                    tone === 'off' && 'bg-muted-foreground/60',
+                )}
+            />
+        </span>
     );
-    const customActive = customOpen || (paused && activePause === undefined);
+}
 
-    const status = pausedWithoutEnd
+/** "Visibilità del profilo": in the search, and open to new clients. Saved at once. */
+export default function ProfileVisibilitySection(
+    visibility: TrainerVisibility,
+) {
+    const { visible, newClients, processing, save } =
+        useVisibilitySave(visibility);
+    const paused = isPaused(visibility);
+
+    const status = paused
         ? {
-              tone: 'pause',
+              tone: 'pause' as const,
               title: 'In pausa',
-              hint: 'Non compari nella ricerca e nessuno può prenotare finché non riprendi.',
+              hint: 'Nessuno può prenotare finché non riprendi',
           }
-        : paused
+        : !visible && !newClients
           ? {
-                tone: 'pause',
-                title: `In pausa fino ${formatUntilDayShort(pausedUntil)}`,
-                hint: 'Il profilo resta visibile ma non si può prenotare.',
+                tone: 'off' as const,
+                title: 'Nascosto e chiuso ai nuovi',
+                hint: 'Solo con il link, prenotano i clienti già seguiti',
             }
-          : !visible && !newClients
+          : !visible
             ? {
-                  tone: 'off',
-                  title: 'Nascosto e chiuso ai nuovi',
-                  hint: 'Raggiungibile solo con il link diretto, prenotano solo i clienti già seguiti.',
+                  tone: 'off' as const,
+                  title: 'Nascosto dalla ricerca',
+                  hint: 'Raggiungibile solo con il link diretto',
               }
-            : !visible
+            : !newClients
               ? {
-                    tone: 'off',
-                    title: 'Nascosto dalla ricerca',
-                    hint: 'Raggiungibile solo con il link diretto.',
+                    tone: 'off' as const,
+                    title: 'Solo clienti già seguiti',
+                    hint: 'Compari nella ricerca, i nuovi non prenotano',
                 }
-              : !newClients
-                ? {
-                      tone: 'off',
-                      title: 'Solo clienti già seguiti',
-                      hint: 'Compari nella ricerca, ma i nuovi clienti non possono prenotare.',
-                  }
-                : {
-                      tone: 'on',
-                      title: 'Online e prenotabile',
-                      hint: 'I clienti ti trovano e possono prenotare.',
-                  };
-
-    const chipClass = (active: boolean) =>
-        cn(
-            'inline-flex h-10 items-center gap-2 rounded-full border px-3.5 text-sm font-medium',
-            active
-                ? 'border-foreground bg-foreground text-background in-[.trainer-area]:border-brand in-[.trainer-area]:bg-transparent in-[.trainer-area]:text-brand'
-                : 'bg-background hover:bg-accent in-[.trainer-area]:border-field in-[.trainer-area]:bg-transparent',
-        );
+              : {
+                    tone: 'on' as const,
+                    title: 'Online e prenotabile',
+                    hint: 'I clienti ti trovano e prenotano',
+                };
 
     return (
         <SettingsSection
             id="visibilita"
             title="Visibilità del profilo"
             icon={Eye}
-            description="Decidi se comparire nella ricerca e se accettare nuovi clienti."
         >
-            <div
-                role="status"
-                className="flex flex-wrap items-center gap-3.5 rounded-[20px] bg-sidebar px-5 py-4.5 text-sidebar-foreground"
-            >
-                <span
-                    aria-hidden="true"
-                    className="flex size-10 flex-none items-center justify-center rounded-full bg-sidebar-accent"
-                >
-                    <span
-                        className={cn(
-                            'size-3 rounded-full',
-                            status.tone === 'on' &&
-                                'bg-sidebar-primary ring-4 ring-sidebar-primary/20',
-                            status.tone === 'pause' &&
-                                'border-2 border-sidebar-primary',
-                            status.tone === 'off' &&
-                                'bg-sidebar-muted-foreground/60',
-                        )}
-                    />
-                </span>
-                <span className="flex min-w-50 flex-1 flex-col gap-0.5">
-                    <span className="text-[17px] leading-6 font-bold tracking-tight">
-                        {status.title}
-                    </span>
-                    <span className="text-[13px] leading-4.5 text-sidebar-muted-foreground">
-                        {status.hint}
-                    </span>
-                </span>
-                {(paused || pausedWithoutEnd) && (
-                    <Button
-                        type="button"
-                        disabled={processing}
-                        onClick={() => save({}, 'none')}
-                        className="h-10 bg-sidebar-primary font-semibold text-sidebar-primary-foreground hover:bg-sidebar-primary/90"
-                    >
-                        Riprendi ora
-                    </Button>
-                )}
+            <div role="status">
+                <SettingInfoRow
+                    leading={<StatusDot tone={status.tone} />}
+                    label={status.title}
+                    value={status.hint}
+                />
             </div>
 
-            <SettingSwitch
-                label="Visibile nella ricerca"
-                description="Se lo deselezioni, il profilo resta raggiungibile solo con il link diretto."
-                checked={visible}
-                onCheckedChange={(checked) => save({ visible: checked })}
-            />
-            <SettingSwitch
-                label="Accetto nuovi clienti"
-                description="Se lo deselezioni, possono prenotare solo i clienti che hai già seguito."
-                checked={newClients}
-                onCheckedChange={(checked) => save({ newClients: checked })}
-            />
+            <AreaRowGroup title="Ricerca e clienti">
+                <SettingSwitch
+                    icon={Search}
+                    label="Visibile nella ricerca"
+                    description="Spento: solo con il link diretto"
+                    checked={visible}
+                    disabled={processing}
+                    onCheckedChange={(checked) => save({ visible: checked })}
+                />
+                <SettingSwitch
+                    icon={UserPlus}
+                    label="Accetto nuovi clienti"
+                    description="Spento: prenotano solo i clienti già seguiti"
+                    checked={newClients}
+                    disabled={processing}
+                    onCheckedChange={(checked) => save({ newClients: checked })}
+                />
+            </AreaRowGroup>
+        </SettingsSection>
+    );
+}
 
-            <div className="flex flex-col gap-2.5 rounded-2xl border bg-muted/50 p-4">
-                <span
-                    id={pauseTitleId}
-                    className="text-[15px] leading-5.5 font-semibold"
-                >
-                    Metti in pausa per un periodo
-                </span>
-                <span className="text-[13px] leading-4.5 text-muted-foreground">
-                    Il profilo resta online ma non è possibile ricevere
-                    prenotazioni.
-                </span>
-                <div
-                    role="group"
-                    aria-labelledby={pauseTitleId}
-                    className="flex flex-wrap gap-2"
-                >
-                    {(Object.keys(pauseLabels) as Pause[]).map((pause) => {
-                        const active =
-                            !customOpen && paused && activePause === pause;
+/**
+ * "Metti in pausa": holidays. The profile stays online but can't be booked
+ * until the day chosen. Saved at once.
+ */
+export function ProfilePauseSection(visibility: TrainerVisibility) {
+    const { error, processing, save } = useVisibilitySave(visibility);
+    const [customOpen, setCustomOpen] = useState(false);
+    const [until, setUntil] = useState('');
+    const untilId = useId();
 
-                        return (
+    const today = romeParts(new Date()).date;
+    const ends = pauseEnds(today);
+    const tomorrow = addDays(today, 1);
+    // The server accepts a pause of at most one year.
+    const lastDay = addMonths(today, 12);
+    const untilValid = until >= tomorrow && until <= lastDay;
+
+    const { pausedUntil, paused: pausedWithoutEnd } = visibility;
+    const paused = pausedUntil !== null || pausedWithoutEnd;
+    // The option of the current pause; none: a day chosen by hand.
+    const activePause = (Object.keys(ends) as PauseLength[]).find(
+        (pause) => ends[pause] === pausedUntil,
+    );
+    const customActive = pausedUntil !== null && activePause === undefined;
+
+    const optionClassName =
+        'flex min-h-14 w-full items-center gap-3.5 border-b border-separator py-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:opacity-60 [@media(hover:hover)]:hover:bg-white/3';
+
+    const mark = (active: boolean) =>
+        active ? (
+            <Check aria-hidden="true" className="size-5 shrink-0 text-brand" />
+        ) : (
+            <span aria-hidden="true" className="size-5 shrink-0" />
+        );
+
+    return (
+        <SettingsSection
+            id="pausa"
+            title="Metti in pausa"
+            icon={Pause}
+            description="Il profilo resta online, ma nessuno può prenotare fino al giorno scelto."
+        >
+            {paused && (
+                <div role="status">
+                    <SettingInfoRow
+                        leading={<StatusDot tone="pause" />}
+                        label={
+                            pausedUntil
+                                ? `In pausa fino ${formatUntilDayShort(pausedUntil)}`
+                                : 'In pausa'
+                        }
+                        value="Le sedute già confermate restano"
+                        action={
                             <button
-                                key={pause}
                                 type="button"
-                                aria-pressed={active}
                                 disabled={processing}
-                                onClick={() => {
-                                    setCustomOpen(false);
-                                    save({}, active ? 'none' : pause);
-                                }}
-                                className={chipClass(active)}
+                                onClick={() => save({}, 'none')}
+                                className={areaButtonClassName('primary', 'sm')}
+                            >
+                                Riprendi ora
+                            </button>
+                        }
+                    />
+                </div>
+            )}
+
+            <AreaRowGroup title={paused ? 'Cambia la durata' : 'Per quanto'}>
+                {(Object.keys(pauseLabels) as PauseLength[]).map((pause) => {
+                    const active = activePause === pause;
+
+                    return (
+                        <button
+                            key={pause}
+                            type="button"
+                            aria-pressed={active}
+                            disabled={processing}
+                            onClick={() => {
+                                setCustomOpen(false);
+                                save({}, active ? 'none' : pause);
+                            }}
+                            className={optionClassName}
+                        >
+                            {mark(active)}
+                            <span
+                                className={cn(
+                                    'flex-1 text-[17px] leading-5.5 font-semibold',
+                                    active && 'text-brand',
+                                )}
                             >
                                 {pauseLabels[pause]}
-                                <span
-                                    className={cn(
-                                        'text-xs tabular-nums',
-                                        active
-                                            ? 'text-background/70'
-                                            : 'text-muted-foreground',
-                                    )}
-                                >
-                                    fino {formatUntilDayShort(ends[pause])}
-                                </span>
-                            </button>
-                        );
-                    })}
-                    <button
-                        type="button"
-                        aria-pressed={customActive}
-                        aria-expanded={customOpen}
-                        onClick={() => setCustomOpen(!customOpen)}
-                        className={chipClass(customActive)}
-                    >
-                        Scegli le date
-                        {paused && activePause === undefined && !customOpen && (
-                            <span className="text-xs text-background/70 tabular-nums">
-                                fino {formatUntilDayShort(pausedUntil)}
                             </span>
+                            <span className="text-[15px] text-muted-foreground tabular-nums">
+                                fino {formatUntilDayShort(ends[pause])}
+                            </span>
+                        </button>
+                    );
+                })}
+                <button
+                    type="button"
+                    aria-pressed={customActive}
+                    aria-expanded={customOpen}
+                    onClick={() => setCustomOpen(!customOpen)}
+                    className={optionClassName}
+                >
+                    {mark(customActive)}
+                    <span
+                        className={cn(
+                            'flex-1 text-[17px] leading-5.5 font-semibold',
+                            customActive && 'text-brand',
                         )}
-                    </button>
-                </div>
+                    >
+                        Scegli la data
+                    </span>
+                    {customActive && pausedUntil && (
+                        <span className="text-[15px] text-muted-foreground tabular-nums">
+                            fino {formatUntilDayShort(pausedUntil)}
+                        </span>
+                    )}
+                </button>
                 {customOpen && (
-                    <div className="flex flex-col gap-1.5">
-                        <div className="flex flex-wrap items-end gap-2.5">
-                            <div className="flex flex-col gap-1.5">
-                                <label
-                                    htmlFor={untilId}
-                                    className="text-[13px] leading-4.5 font-semibold"
-                                >
-                                    Fino al
-                                </label>
-                                <Input
-                                    id={untilId}
-                                    type="date"
-                                    min={tomorrow}
-                                    max={lastDay}
-                                    value={until}
-                                    onChange={(event) =>
-                                        setUntil(event.target.value)
-                                    }
-                                    aria-invalid={!!error}
-                                    className="h-11 w-auto rounded-[10px] bg-background text-[17px] md:text-[15px]"
-                                />
-                            </div>
-                            <Button
+                    <div className="flex flex-col gap-1.5 border-b border-separator py-3.5">
+                        <label
+                            htmlFor={untilId}
+                            className="text-[13px] leading-4.5 font-semibold text-muted-foreground"
+                        >
+                            Fino al
+                        </label>
+                        <div className="flex flex-wrap items-center gap-2.5">
+                            <Input
+                                id={untilId}
+                                type="date"
+                                min={tomorrow}
+                                max={lastDay}
+                                value={until}
+                                onChange={(event) =>
+                                    setUntil(event.target.value)
+                                }
+                                aria-invalid={!!error}
+                                className="h-11 w-auto rounded-xl text-[17px] md:text-[15px]"
+                            />
+                            <button
                                 type="button"
                                 disabled={!untilValid || processing}
-                                onClick={() => save({}, 'custom')}
-                                className="h-11 font-semibold"
+                                onClick={() =>
+                                    save({}, 'custom', until, () =>
+                                        setCustomOpen(false),
+                                    )
+                                }
+                                className={areaButtonClassName('primary', 'md')}
                             >
                                 Metti in pausa
-                            </Button>
+                            </button>
                         </div>
                         {error && (
                             <p className="text-sm text-destructive">{error}</p>
                         )}
                     </div>
                 )}
-            </div>
+            </AreaRowGroup>
         </SettingsSection>
     );
 }

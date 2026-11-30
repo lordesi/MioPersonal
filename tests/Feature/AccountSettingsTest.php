@@ -6,10 +6,14 @@ use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Models\TrainerProfile;
 use App\Models\User;
+use App\Notifications\ConfirmNewEmail;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -128,17 +132,119 @@ class AccountSettingsTest extends TestCase
             ->assertSessionHasErrors(['first_name', 'last_name', 'phone']);
     }
 
-    public function test_email_and_the_old_notification_switches_can_not_be_changed_anymore()
+    public function test_the_old_notification_switches_can_not_be_changed_anymore()
     {
         $user = User::factory()->create();
 
-        $this->actingAs($user)
-            ->patch('/impostazioni/email', ['email' => 'nuovo@esempio.it'])
-            ->assertNotFound();
-
         // "Notifiche" is back with the reminders only: the old switches are not saved.
-        $this->patch('/impostazioni/notifiche', ['news' => true])->assertSessionHasErrors('reminders');
+        $this->actingAs($user)->patch('/impostazioni/notifiche', ['news' => true])->assertSessionHasErrors('reminders');
         $this->assertNull($user->fresh()->notification_settings);
+    }
+
+    public function test_email_change_sends_the_link_to_the_new_address_and_waits()
+    {
+        Notification::fake();
+        $user = User::factory()->create(['email' => 'vecchia@esempio.it']);
+
+        $this->actingAs($user)
+            ->from(route('account.settings'))
+            ->post(route('account.email.request'), ['email' => ' Nuova@Esempio.it ', 'current_password' => 'password'])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('account.settings'));
+
+        $user->refresh();
+        $this->assertSame('vecchia@esempio.it', $user->email);
+        $this->assertSame('nuova@esempio.it', $user->pending_email);
+        Notification::assertSentOnDemand(
+            ConfirmNewEmail::class,
+            fn (ConfirmNewEmail $notification, array $channels, AnonymousNotifiable $notifiable) => $notifiable->routes['mail'] === 'nuova@esempio.it',
+        );
+
+        $this->get(route('account.settings'))
+            ->assertInertia(fn (Assert $page) => $page->where('account.pendingEmail', 'nuova@esempio.it'));
+    }
+
+    public function test_email_change_needs_the_password_and_a_free_different_address()
+    {
+        Notification::fake();
+        User::factory()->create(['email' => 'presa@esempio.it']);
+        $user = User::factory()->create(['email' => 'mia@esempio.it']);
+
+        $this->actingAs($user)
+            ->post(route('account.email.request'), ['email' => 'nuova@esempio.it', 'current_password' => 'sbagliata'])
+            ->assertSessionHasErrors('current_password');
+        $this->post(route('account.email.request'), ['email' => 'presa@esempio.it', 'current_password' => 'password'])
+            ->assertSessionHasErrors('email');
+        $this->post(route('account.email.request'), ['email' => 'mia@esempio.it', 'current_password' => 'password'])
+            ->assertSessionHasErrors('email');
+
+        $this->assertNull($user->fresh()->pending_email);
+        Notification::assertNothingSent();
+    }
+
+    public function test_who_signed_up_with_google_changes_email_without_a_password()
+    {
+        Notification::fake();
+        $user = User::factory()->create(['password' => null]);
+
+        $this->actingAs($user)
+            ->post(route('account.email.request'), ['email' => 'nuova@esempio.it'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('nuova@esempio.it', $user->fresh()->pending_email);
+    }
+
+    public function test_the_link_changes_the_email()
+    {
+        $user = User::factory()->create(['email' => 'vecchia@esempio.it']);
+        $user->forceFill(['pending_email' => 'nuova@esempio.it', 'email_verified_at' => now()->subYear()])->save();
+
+        $this->actingAs($user)
+            ->get($this->confirmLink($user, 'nuova@esempio.it'))
+            ->assertRedirect(route('account.settings').'#email');
+
+        $user->refresh();
+        $this->assertSame('nuova@esempio.it', $user->email);
+        $this->assertNull($user->pending_email);
+        $this->assertTrue($user->email_verified_at->isToday());
+    }
+
+    public function test_an_old_or_cancelled_link_changes_nothing()
+    {
+        $user = User::factory()->create(['email' => 'vecchia@esempio.it']);
+        $user->forceFill(['pending_email' => 'seconda@esempio.it'])->save();
+
+        // The link of the first address asked, replaced by the second.
+        $this->actingAs($user)->get($this->confirmLink($user, 'prima@esempio.it'))->assertRedirect();
+        $this->assertSame('vecchia@esempio.it', $user->fresh()->email);
+
+        $this->delete(route('account.email.cancel'))->assertRedirect();
+        $this->assertNull($user->fresh()->pending_email);
+
+        $this->get($this->confirmLink($user, 'seconda@esempio.it'))->assertRedirect();
+        $this->assertSame('vecchia@esempio.it', $user->fresh()->email);
+    }
+
+    public function test_the_link_works_only_signed_and_for_its_account()
+    {
+        $user = User::factory()->create();
+        $user->forceFill(['pending_email' => 'nuova@esempio.it'])->save();
+        $other = User::factory()->create();
+
+        $this->actingAs($user)
+            ->get(route('account.email.confirm', ['user' => $user->id, 'hash' => sha1('nuova@esempio.it')]))
+            ->assertForbidden();
+
+        $this->actingAs($other)->get($this->confirmLink($user, 'nuova@esempio.it'))->assertForbidden();
+        $this->assertSame('nuova@esempio.it', $user->fresh()->pending_email);
+    }
+
+    private function confirmLink(User $user, string $email): string
+    {
+        return URL::temporarySignedRoute('account.email.confirm', now()->addHour(), [
+            'user' => $user->id,
+            'hash' => sha1($email),
+        ]);
     }
 
     public function test_password_changes_with_the_current_one()

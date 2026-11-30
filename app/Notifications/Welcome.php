@@ -11,8 +11,9 @@ use Illuminate\Notifications\Notification;
 
 /**
  * "Benvenuto su MioPersonal": the email once the address is confirmed (or at
- * once with Google, which confirms it). With the email to confirm the address
- * and the one to reset the password, the only emails the site sends.
+ * once with Google, which confirms it). With the emails to confirm the address
+ * (also a new one, ConfirmNewEmail) and to reset the password, the only emails
+ * the site sends.
  */
 class Welcome extends Notification implements ShouldQueue
 {

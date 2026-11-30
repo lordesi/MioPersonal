@@ -40,6 +40,8 @@ export default function DaySessionCard({
     showStart = false,
 }: DaySessionCardProps) {
     const panelId = useId();
+    // The next session never shows the time next to the photo: it is in the line below the name.
+    const withStart = showStart && !next;
     const service = session.serviceName.split(' · ')[0];
     const chip = chipOf(session, next, now);
     const clientHref =
@@ -77,13 +79,14 @@ export default function DaySessionCard({
                 aria-controls={panelId}
                 className="flex w-full items-center gap-3 rounded-2xl text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
             >
-                {showStart && (
+                {withStart && (
                     <span className="w-14 shrink-0 text-[17px] font-bold text-foreground tabular-nums">
                         {formatTime(session.start)}
                     </span>
                 )}
                 <Initials
                     name={session.clientName}
+                    src={session.clientAvatar}
                     size={showStart ? 40 : 36}
                     tone={next ? 'next' : session.over ? 'muted' : undefined}
                 />
@@ -92,7 +95,7 @@ export default function DaySessionCard({
                         {session.clientName}
                     </span>
                     <span className="truncate text-xs text-muted-foreground tabular-nums md:text-[13px]">
-                        {showStart
+                        {withStart
                             ? `${service} · ${packageLabel(session) ?? session.placeLabel}`
                             : `${formatTimeSpan(session.start, session.hours)} · ${service}`}
                     </span>

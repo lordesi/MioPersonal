@@ -1,7 +1,7 @@
-import { Button } from '@/components/ui/button';
+import { areaButtonClassName } from '@/components/mp/area-bits';
 
 type SectionFooterProps = {
-    /** Something changed: the button turns black. */
+    /** Something changed: the button lights up. */
     dirty: boolean;
     processing?: boolean;
     /** The form is not inside a <form> (e.g. saved with router): called on click. */
@@ -9,8 +9,8 @@ type SectionFooterProps = {
 };
 
 /**
- * Bottom row of a section of "Impostazioni account": "Salva modifiche" on
- * the right, grey until something changes. Inside a <form> it submits it.
+ * Bottom row of a page of "Impostazioni": "Salva modifiche" on the right,
+ * grey until something changes. Inside a <form> it submits it.
  */
 export default function SectionFooter({
     dirty,
@@ -18,15 +18,15 @@ export default function SectionFooter({
     onSave,
 }: SectionFooterProps) {
     return (
-        <div className="flex justify-end border-t pt-4">
-            <Button
+        <div className="flex justify-end pt-2">
+            <button
                 type={onSave ? 'button' : 'submit'}
                 disabled={!dirty || processing}
                 onClick={onSave}
-                className="h-11 rounded-xl px-4.5 font-semibold"
+                className={areaButtonClassName('primary', 'md')}
             >
                 Salva modifiche
-            </Button>
+            </button>
         </div>
     );
 }

@@ -52,6 +52,7 @@ export default function GymSettings({
                     />
                     <AccessSection
                         email={account.email}
+                        pendingEmail={account.pendingEmail}
                         hasPassword={account.hasPassword}
                         passwordChangedAt={account.passwordChangedAt}
                         providers={account.providers}
@@ -76,7 +77,6 @@ export default function GymSettings({
                                         : 'Nascosta dalla ricerca.'
                                 }
                                 checked={visibleInSearch}
-                                highlightOn
                                 onCheckedChange={(checked) =>
                                     router.patch(
                                         updateVisibility.url(),
