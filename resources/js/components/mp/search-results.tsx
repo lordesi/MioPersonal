@@ -1,17 +1,6 @@
 import { ChevronDown, Search as SearchIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuRadioGroup,
-    DropdownMenuRadioItem,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import {
-    choiceMenuContentClassName,
-    choiceMenuItemClassName,
-    choiceMenuTriggerClassName,
-} from '@/components/mp/choice-menu';
+import ChoiceSelect from '@/components/mp/choice-select';
 import { cn } from '@/lib/utils';
 
 /**
@@ -54,40 +43,18 @@ export function SortMenu<T extends string>({
     const label = options.find((option) => option.value === value)?.label;
 
     return (
-        <DropdownMenu>
-            <DropdownMenuTrigger className={choiceMenuTriggerClassName}>
-                <span className="-mr-1 font-normal text-muted-foreground">
-                    Ordina:
-                </span>
-                {label}
-                <ChevronDown aria-hidden="true" className="size-4.5" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-                align="end"
-                // In a portal, out of the dark page: theme-dark for its colours,
-                // without its black background (it wins over the utilities).
-                className={cn(
-                    'theme-dark',
-                    choiceMenuContentClassName,
-                    'bg-[#1c1e21]!',
-                )}
-            >
-                <DropdownMenuRadioGroup
-                    value={value}
-                    onValueChange={(next) => onChange(next as T)}
-                >
-                    {options.map((option) => (
-                        <DropdownMenuRadioItem
-                            key={option.value}
-                            value={option.value}
-                            className={choiceMenuItemClassName}
-                        >
-                            {option.label}
-                        </DropdownMenuRadioItem>
-                    ))}
-                </DropdownMenuRadioGroup>
-            </DropdownMenuContent>
-        </DropdownMenu>
+        <ChoiceSelect
+            aria-label={`Ordina: ${label}`}
+            value={value}
+            options={[...options]}
+            onChange={(next) => next !== value && onChange(next)}
+        >
+            <span className="-mr-1 font-normal text-muted-foreground">
+                Ordina:
+            </span>
+            {label}
+            <ChevronDown aria-hidden="true" className="size-4.5" />
+        </ChoiceSelect>
     );
 }
 

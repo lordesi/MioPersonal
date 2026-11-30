@@ -4,13 +4,7 @@ import type { ClientsViewProps } from '@/components/trainer/clients/types';
 import { areaTitleClassName } from '@/components/mp/area-bits';
 import TrainerHeaderActions from '@/components/trainer/area/trainer-header-actions';
 import { Initials } from '@/components/trainer/ui/bits';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuRadioGroup,
-    DropdownMenuRadioItem,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import ChoiceSelect from '@/components/mp/choice-select';
 import { formatDayShort, formatMonthYear, formatTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { TrainerClient } from '@/types';
@@ -169,42 +163,20 @@ export default function ClientsView({
                             </button>
                         )}
                     </label>
-                    <DropdownMenu>
-                        <DropdownMenuTrigger
-                            aria-label={`Filtra clienti: ${groupLabel}`}
-                            className="flex h-12 min-w-33 shrink-0 items-center justify-between gap-2.5 rounded-[14px] bg-card px-3.5 text-[15px] font-semibold text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        >
-                            {groupLabel}
-                            <ChevronDown
-                                aria-hidden="true"
-                                className="size-4.5"
-                            />
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent
-                            align="end"
-                            className="w-52.5 rounded-2xl border-0 bg-[#1c1e21] p-1.5 shadow-[0_24px_60px_rgba(0,0,0,0.6)]"
-                        >
-                            <DropdownMenuRadioGroup
-                                value={group}
-                                onValueChange={(value) =>
-                                    onGroup(value as ClientGroup)
-                                }
-                            >
-                                {GROUPS.map((item) => (
-                                    <DropdownMenuRadioItem
-                                        key={item.value}
-                                        value={item.value}
-                                        className="h-11 justify-between rounded-xl pr-3 text-[15px] font-semibold data-[state=checked]:bg-brand/12 data-[state=checked]:text-brand [&>span:first-child]:hidden"
-                                    >
-                                        {item.label}
-                                        <span className="tabular-nums opacity-60">
-                                            {count(item.value)}
-                                        </span>
-                                    </DropdownMenuRadioItem>
-                                ))}
-                            </DropdownMenuRadioGroup>
-                        </DropdownMenuContent>
-                    </DropdownMenu>
+                    <ChoiceSelect
+                        aria-label={`Filtra clienti: ${groupLabel}`}
+                        value={group}
+                        options={GROUPS.map((item) => ({
+                            value: item.value,
+                            label: item.label,
+                            count: count(item.value),
+                        }))}
+                        onChange={onGroup}
+                        className="h-12 min-w-33 justify-between"
+                    >
+                        {groupLabel}
+                        <ChevronDown aria-hidden="true" className="size-4.5" />
+                    </ChoiceSelect>
                 </div>
 
                 {visible.length === 0 ? (

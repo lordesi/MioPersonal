@@ -3,6 +3,7 @@ import { CalendarDays } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import DayItemCard from '@/components/client/home/day-item-card';
+import { FreeDay, NextLabel } from '@/components/mp/free-day';
 import SuggestionCard from '@/components/client/home/suggestion-card';
 import {
     AreaSectionHeader,
@@ -13,6 +14,7 @@ import {
 import InboxBell from '@/components/mp/inbox-bell';
 import TrainerCard from '@/components/mp/trainer-card';
 import WeekStrip from '@/components/trainer/home/week-strip';
+import { romeParts } from '@/lib/calendar';
 import { formatDayLong } from '@/lib/format';
 import { gymSearchUrl } from '@/lib/gym';
 import { searchUrl } from '@/lib/search';
@@ -34,6 +36,8 @@ type HomeProps = {
     maxDate: string;
     week: TrainerWeekDay[];
     dayBookings: ClientDayItem[];
+    /** The one going on now, or the next one, on any day: always big. */
+    next: ClientDayItem | null;
     trainers: TrainerSummary[];
     gyms: GymSummary[];
 };
@@ -64,6 +68,7 @@ export default function Home({
     maxDate,
     week,
     dayBookings,
+    next,
     trainers,
     gyms,
 }: HomeProps) {
@@ -71,6 +76,9 @@ export default function Home({
     const [openKey, setOpenKey] = useState<string | null>(() =>
         firstOpen(dayBookings, now),
     );
+    const [nextOpen, setNextOpen] = useState(true);
+    const nextElsewhere =
+        next !== null && romeParts(next.start).date !== day ? next : null;
 
     const pickDay = (date: string) => {
         router.get(
@@ -131,6 +139,29 @@ export default function Home({
                         link={{ label: 'Vedi tutte', href: bookings.url() }}
                     />
 
+                    {dayBookings.length === 0 && nextElsewhere && (
+                        <FreeDay day={day} today={today} />
+                    )}
+                    {nextElsewhere && (
+                        <>
+                            <NextLabel
+                                label="Prossima prenotazione"
+                                start={nextElsewhere.start}
+                                onPick={pickDay}
+                            />
+                            <DayItemCard
+                                item={nextElsewhere}
+                                now={now}
+                                open={nextOpen}
+                                onToggle={() => setNextOpen(!nextOpen)}
+                            />
+                        </>
+                    )}
+                    {dayBookings.length > 0 && nextElsewhere && (
+                        <span className="mt-1 text-[15px] font-semibold text-muted-foreground">
+                            {day === today ? 'Oggi' : formatDayLong(day)}
+                        </span>
+                    )}
                     {dayBookings.length > 0 ? (
                         <div className="flex flex-col gap-2.5">
                             {dayBookings.map((item) => (
@@ -150,37 +181,41 @@ export default function Home({
                             ))}
                         </div>
                     ) : (
-                        <div
-                            className={cn(
-                                carbCardClassName,
-                                'flex flex-col items-center gap-3 p-6 text-center',
-                            )}
-                        >
-                            <span className="flex size-13 items-center justify-center rounded-full bg-[#1c1e21] text-muted-foreground">
-                                <CalendarDays
-                                    aria-hidden="true"
-                                    className="size-6"
-                                />
-                            </span>
-                            <p className="text-[17px] font-semibold">
-                                Nessuna prenotazione
-                            </p>
-                            <p className="text-[15px] leading-5 text-muted-foreground">
-                                {day === today ? 'Oggi è' : 'Questo giorno è'}{' '}
-                                libero.
-                                <br />
-                                Trova un trainer vicino a te.
-                            </p>
-                            <Link
-                                href={searchUrl()}
+                        !nextElsewhere && (
+                            <div
                                 className={cn(
-                                    areaButtonClassName('primary', 'md'),
-                                    'mt-1',
+                                    carbCardClassName,
+                                    'flex flex-col items-center gap-3 p-6 text-center',
                                 )}
                             >
-                                Cerca un trainer
-                            </Link>
-                        </div>
+                                <span className="flex size-13 items-center justify-center rounded-full bg-[#1c1e21] text-muted-foreground">
+                                    <CalendarDays
+                                        aria-hidden="true"
+                                        className="size-6"
+                                    />
+                                </span>
+                                <p className="text-[17px] font-semibold">
+                                    Nessuna prenotazione
+                                </p>
+                                <p className="text-[15px] leading-5 text-muted-foreground">
+                                    {day === today
+                                        ? 'Oggi è'
+                                        : 'Questo giorno è'}{' '}
+                                    libero.
+                                    <br />
+                                    Trova un trainer vicino a te.
+                                </p>
+                                <Link
+                                    href={searchUrl()}
+                                    className={cn(
+                                        areaButtonClassName('primary', 'md'),
+                                        'mt-1',
+                                    )}
+                                >
+                                    Cerca un trainer
+                                </Link>
+                            </div>
+                        )
                     )}
                 </section>
             </div>

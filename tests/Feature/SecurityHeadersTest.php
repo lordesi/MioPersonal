@@ -19,7 +19,7 @@ class SecurityHeadersTest extends TestCase
             ->assertHeader('Content-Security-Policy', "frame-ancestors 'none'")
             ->assertHeader('X-Content-Type-Options', 'nosniff')
             ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
-            ->assertHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self), payment=(), usb=()')
+            ->assertHeader('Permissions-Policy', 'camera=(), microphone=(self), geolocation=(self), payment=(), usb=()')
             ->assertHeaderMissing('Strict-Transport-Security');
     }
 

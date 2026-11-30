@@ -35,8 +35,10 @@ export default function TrainerLayout({
     section,
     fill = false,
 }: TrainerLayoutProps) {
-    const { auth, trainerArea } = usePage<{ trainerArea?: TrainerAreaData }>()
-        .props;
+    const { auth, trainerArea, selected } = usePage<{
+        trainerArea?: TrainerAreaData;
+        selected?: unknown;
+    }>().props;
     const isMobile = useIsMobile();
     const current = navSection(section);
     const pending = trainerArea?.pendingCount ?? 0;
@@ -64,7 +66,18 @@ export default function TrainerLayout({
     // The pages of "Profilo" (services, hours, settings…), not the list itself.
     const inProfile = current === 'profile' && section !== 'profile-hub';
 
+    // An open chat on phones: the whole screen, the box to write at the bottom.
+    const chatOpen = section === 'messages' && selected != null;
+
     if (isMobile) {
+        if (chatOpen) {
+            return (
+                <div className="theme-dark relative min-h-dvh bg-background">
+                    <main>{children}</main>
+                </div>
+            );
+        }
+
         return (
             <div className="theme-dark relative min-h-dvh bg-background">
                 <main className="relative flex flex-col gap-8 px-4 pt-6 pb-32">

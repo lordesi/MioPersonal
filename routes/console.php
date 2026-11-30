@@ -325,7 +325,7 @@ Artisan::command('problem-reports:prune', function () {
 
 Schedule::command('problem-reports:prune')->dailyAt('05:10');
 
-// "Messaggi": the photos and the PDFs last Message::ATTACHMENT_DAYS. The file
+// "Messaggi": the photos, the PDFs and the voice messages last Message::ATTACHMENT_DAYS. The file
 // is deleted and the path emptied; the text, the kind and the name stay, so
 // the chat shows "Foto non più disponibile".
 Artisan::command('messages:expire-attachments', function () {

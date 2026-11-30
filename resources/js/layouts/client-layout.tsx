@@ -35,7 +35,8 @@ export default function ClientLayout({
     section,
     fill = false,
 }: ClientLayoutProps) {
-    const { auth, clientArea } = usePage().props;
+    const { auth, clientArea, selected } = usePage<{ selected?: unknown }>()
+        .props;
     const isMobile = useIsMobile();
     const current = clientNavSection(section);
     // The pages of "Profilo" (bookings, favorites, settings…), not the list itself.
@@ -59,7 +60,18 @@ export default function ClientLayout({
         </Link>
     );
 
+    // An open chat on phones: the whole screen, the box to write at the bottom.
+    const chatOpen = section === 'messages' && selected != null;
+
     if (isMobile) {
+        if (chatOpen) {
+            return (
+                <div className="theme-dark relative min-h-dvh bg-background text-foreground">
+                    <main>{children}</main>
+                </div>
+            );
+        }
+
         return (
             <div className="theme-dark relative min-h-dvh bg-background text-foreground">
                 <main

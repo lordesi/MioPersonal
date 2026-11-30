@@ -4,7 +4,6 @@ import type {
     TrainerDashboardStats,
     TrainerDaySession,
     TrainerPackage,
-    TrainerSession,
     TrainerStatsPeriod,
     TrainerWeekDay,
 } from '@/types';
@@ -17,8 +16,8 @@ export type HomeProps = {
     day: string;
     minDate: string;
     maxDate: string;
-    /** The confirmed session going on now, or the next one. */
-    next: TrainerSession | null;
+    /** The confirmed session going on now, or the next one, on any day: always big. */
+    next: TrainerDaySession | null;
     /** "Da confermare": all of them, the ones expiring first on top. */
     requests: TrainerBookingRequest[];
     week: TrainerWeekDay[];
@@ -43,6 +42,6 @@ export type HomeViewProps = HomeProps & {
     /** The open session of the day (its id), null when all are closed. */
     openId: number | null;
     onToggle: (id: number) => void;
-    /** The first session of the chosen day not over yet, when the day is today. */
+    /** `next`, when it is on the chosen day. */
     nextId: number | null;
 };

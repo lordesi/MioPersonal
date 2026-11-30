@@ -1,6 +1,7 @@
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { Check, ChevronDown, Clock, Copy, Plus, X } from 'lucide-react';
+import { Check, Clock, Copy, Plus, X } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
+import ChoiceSelect from '@/components/mp/choice-select';
 import WheelPicker, { timeOptions } from '@/components/mp/wheel-picker';
 import { Section } from '@/components/onboarding/dark-fields';
 import {
@@ -451,49 +452,33 @@ function Rules({
                             >
                                 {rule.label}
                             </label>
-                            <div className="relative flex items-center">
-                                <select
-                                    id={`${id}-${rule.name}`}
-                                    value={value === null ? '' : String(value)}
-                                    onChange={(event) =>
-                                        update({
-                                            rules: {
-                                                ...rules,
-                                                [rule.name]:
-                                                    event.target.value === ''
-                                                        ? null
-                                                        : Number(
-                                                              event.target
-                                                                  .value,
-                                                          ),
-                                            },
-                                        })
-                                    }
-                                    className="h-11 cursor-pointer appearance-none rounded-full border-0 bg-transparent pr-9 pl-4 text-right text-[17px] font-semibold text-brand outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-[15px]"
-                                >
-                                    {rule.options.map((option) => (
-                                        <option
-                                            key={option ?? 'none'}
-                                            value={
-                                                option === null
-                                                    ? ''
-                                                    : String(option)
-                                            }
-                                        >
-                                            {option === null
-                                                ? 'Nessun limite'
-                                                : rule.name ===
-                                                    'maxSessionsPerDay'
-                                                  ? `Max ${option}`
-                                                  : rule.format(option)}
-                                        </option>
-                                    ))}
-                                </select>
-                                <ChevronDown
-                                    aria-hidden="true"
-                                    className="pointer-events-none absolute right-3 size-4.5 text-brand"
-                                />
-                            </div>
+                            <ChoiceSelect
+                                id={`${id}-${rule.name}`}
+                                aria-label={rule.label}
+                                value={value === null ? '' : String(value)}
+                                options={rule.options.map((option) => ({
+                                    value:
+                                        option === null ? '' : String(option),
+                                    label:
+                                        option === null
+                                            ? 'Nessun limite'
+                                            : rule.name === 'maxSessionsPerDay'
+                                              ? `Max ${option}`
+                                              : rule.format(option),
+                                }))}
+                                onChange={(next) =>
+                                    update({
+                                        rules: {
+                                            ...rules,
+                                            [rule.name]:
+                                                next === ''
+                                                    ? null
+                                                    : Number(next),
+                                        },
+                                    })
+                                }
+                                className="rounded-full bg-transparent pr-3 pl-4 text-[17px] text-brand md:text-[15px]"
+                            />
                         </div>
                     );
                 })}

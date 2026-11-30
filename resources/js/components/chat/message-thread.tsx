@@ -2,26 +2,52 @@ import { Link } from '@inertiajs/react';
 import {
     ArrowDown,
     ArrowLeft,
+    Ban,
     Check,
     CheckCheck,
+    ChevronDown,
     Download,
+    EllipsisVertical,
     FileText,
     ImageOff,
     ImagePlus,
     MessageCircle,
+    MicOff,
+    Reply,
+    Trash2,
 } from 'lucide-react';
-import type { DragEvent } from 'react';
+import type { DragEvent, ReactNode } from 'react';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import MessageActions from '@/components/chat/message-actions';
+import type { MessageAction } from '@/components/chat/message-actions';
 import MessageComposer from '@/components/chat/message-composer';
 import type { ComposerHandle } from '@/components/chat/message-composer';
 import PhotoViewer from '@/components/chat/photo-viewer';
+import ReplyQuote from '@/components/chat/reply-quote';
 import { useChatPolling } from '@/components/chat/use-chat-polling';
+import {
+    SWIPE_REPLY_PX,
+    useMessageGestures,
+} from '@/components/chat/use-message-gestures';
+import VoiceNote from '@/components/chat/voice-note';
+import { choiceMenuContentClassName } from '@/components/mp/choice-menu';
+import ConfirmDialog from '@/components/shared/confirm-dialog';
 import { Initials } from '@/components/trainer/ui/bits';
 import { Button } from '@/components/ui/button';
 import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
+    applyChanges,
     ATTACHMENT_DAYS,
+    ChatError,
+    clearConversation,
     dayKey,
+    deleteMessage,
     daysLeft,
     expiryLabel,
     fetchOlderMessages,
@@ -63,6 +89,16 @@ export default function MessageThread({
     // "Sta scrivendo…", from the poll.
     const [otherTyping, setOtherTyping] = useState(false);
     const [viewing, setViewing] = useState<number | null>(null);
+    // As on WhatsApp: the held message and its menu, the answer, the edit.
+    const [held, setHeld] = useState<{
+        message: ChatMessage;
+        rect: DOMRect;
+    } | null>(null);
+    const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
+    const [editing, setEditing] = useState<ChatMessage | null>(null);
+    // The message a quote brought to: it flashes.
+    const [flashId, setFlashId] = useState<number | null>(null);
+    const [clearing, setClearing] = useState(false);
     // Messages arrived while reading further up: the "Nuovi messaggi" button.
     const [unseen, setUnseen] = useState(0);
     const [awayFromBottom, setAwayFromBottom] = useState(false);
@@ -100,8 +136,19 @@ export default function MessageThread({
     useChatPolling(
         thread.recordId,
         lastId,
-        ({ messages: incoming, otherReadAt: readAt, otherTyping: typing }) => {
+        thread.now ?? null,
+        ({
+            messages: incoming,
+            changed,
+            otherReadAt: readAt,
+            otherTyping: typing,
+        }) => {
             setOtherReadAt(readAt);
+
+            if (changed.length > 0) {
+                setMessages((current) => applyChanges(current, changed));
+                onActivity();
+            }
 
             if (typing && !otherTyping && nearBottom()) {
                 anchor.current = 'bottom';
@@ -172,8 +219,114 @@ export default function MessageThread({
         }
     };
 
+    const replace = (message: ChatMessage) => {
+        setMessages((current) => applyChanges(current, [message]));
+        onActivity();
+    };
+
+    const startReply = (message: ChatMessage) => {
+        setEditing(null);
+        setReplyTo(message);
+        composer.current?.focus();
+    };
+
+    const onAction = async (action: MessageAction, message: ChatMessage) => {
+        if (action === 'reply') {
+            startReply(message);
+
+            return;
+        }
+
+        if (action === 'copy') {
+            try {
+                await navigator.clipboard.writeText(message.body ?? '');
+                toast.success('Messaggio copiato');
+            } catch {
+                toast.error('Non siamo riusciti a copiare il messaggio.');
+            }
+
+            return;
+        }
+
+        if (action === 'edit') {
+            setReplyTo(null);
+            setEditing(message);
+
+            return;
+        }
+
+        try {
+            if (action === 'delete-all') {
+                const updated = await deleteMessage(
+                    thread.recordId,
+                    message.id,
+                    'tutti',
+                );
+
+                if (updated) {
+                    replace(updated);
+                }
+            } else {
+                await deleteMessage(thread.recordId, message.id, 'me');
+                setMessages((current) =>
+                    current.filter((item) => item.id !== message.id),
+                );
+                onActivity();
+            }
+
+            if (editing?.id === message.id) {
+                setEditing(null);
+            }
+
+            if (replyTo?.id === message.id) {
+                setReplyTo(null);
+            }
+        } catch (error) {
+            toast.error(
+                error instanceof ChatError
+                    ? error.message
+                    : 'Non siamo riusciti a eliminare il messaggio.',
+            );
+        }
+    };
+
+    // "Elimina chat": empty for me only; the other person still sees it all.
+    const clearChat = async () => {
+        try {
+            await clearConversation(thread.recordId);
+            setMessages([]);
+            setHasOlder(false);
+            setReplyTo(null);
+            setEditing(null);
+            onActivity();
+            toast.success('Chat eliminata');
+        } catch {
+            toast.error('Non siamo riusciti a eliminare la chat. Riprova.');
+        }
+    };
+
+    // A tap on a quote: to the message it answers, if it is on the screen.
+    const showMessage = (id: number) => {
+        const element = document.getElementById(`messaggio-${id}`);
+
+        if (element === null) {
+            toast('Il messaggio è più in alto: carica i messaggi precedenti.');
+
+            return;
+        }
+
+        element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setFlashId(id);
+        window.setTimeout(() => setFlashId(null), 1400);
+    };
+
     const photos = useMemo(
-        () => messages.filter((message) => message.attachment?.src),
+        () =>
+            messages.filter(
+                (message) =>
+                    message.attachment?.kind === 'photo' &&
+                    message.attachment.src,
+            ),
         [messages],
     );
 
@@ -274,7 +427,50 @@ export default function MessageThread({
                         )}
                     </span>
                 </Link>
+                <DropdownMenu>
+                    <DropdownMenuTrigger
+                        aria-label="Altre azioni"
+                        className="ml-auto flex size-11 flex-none items-center justify-center rounded-full bg-[rgba(28,30,33,0.78)] text-foreground backdrop-blur-[16px] outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                        <EllipsisVertical
+                            aria-hidden="true"
+                            className="size-5"
+                        />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent
+                        align="end"
+                        className={cn(
+                            'theme-dark',
+                            choiceMenuContentClassName,
+                            'bg-[#1c1e21]!',
+                        )}
+                    >
+                        <DropdownMenuItem
+                            onSelect={() =>
+                                window.setTimeout(() => setClearing(true), 0)
+                            }
+                            className="h-11 justify-between rounded-xl px-3 text-[15px] font-semibold text-destructive focus:text-destructive"
+                        >
+                            Elimina chat
+                            <Trash2
+                                aria-hidden="true"
+                                className="size-4.5 text-destructive"
+                            />
+                        </DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
             </header>
+
+            <ConfirmDialog
+                open={clearing}
+                onOpenChange={setClearing}
+                title="Eliminare la chat?"
+                description={`I messaggi spariscono solo per te: ${firstName} continua a vederli. I nuovi messaggi arriveranno qui come sempre.`}
+                confirmLabel="Elimina chat"
+                cancelLabel="Annulla"
+                destructive
+                onConfirm={() => void clearChat()}
+            />
 
             <div
                 ref={scroller}
@@ -306,8 +502,8 @@ export default function MessageThread({
                         </p>
                         <p className="text-sm text-muted-foreground">
                             I messaggi restano qui, solo tra voi due. Puoi
-                            mandare anche foto e schede PDF: restano disponibili
-                            per {ATTACHMENT_DAYS} giorni.
+                            mandare anche foto, schede PDF e vocali: restano
+                            disponibili per {ATTACHMENT_DAYS} giorni.
                         </p>
                     </div>
                 )}
@@ -338,12 +534,21 @@ export default function MessageThread({
                                     {dayLabel(message.at)}
                                 </span>
                             )}
-                            <Bubble
+                            <BubbleRow
                                 message={message}
-                                tail={lastOfGroup}
-                                showTime={lastOfGroup}
-                                onOpenPhoto={() => setViewing(message.id)}
-                            />
+                                flash={flashId === message.id}
+                                onHold={(rect) => setHeld({ message, rect })}
+                                onReply={() => startReply(message)}
+                            >
+                                <Bubble
+                                    message={message}
+                                    otherName={firstName}
+                                    tail={lastOfGroup}
+                                    showTime={lastOfGroup}
+                                    onOpenPhoto={() => setViewing(message.id)}
+                                    onQuote={showMessage}
+                                />
+                            </BubbleRow>
                             {message.id === seenId && (
                                 <span className="mt-1 flex items-center gap-1 self-end text-[11px] text-muted-foreground">
                                     <CheckCheck
@@ -418,6 +623,25 @@ export default function MessageThread({
                     setUnseen(0);
                     add([message], true);
                 }}
+                replyTo={replyTo}
+                onCancelReply={() => setReplyTo(null)}
+                editing={editing}
+                onCancelEdit={() => setEditing(null)}
+                onEdited={replace}
+            />
+
+            <MessageActions
+                target={held}
+                onClose={() => setHeld(null)}
+                onAction={(action, message) => void onAction(action, message)}
+                renderBubble={(message) => (
+                    <Bubble
+                        message={message}
+                        otherName={firstName}
+                        tail
+                        showTime
+                    />
+                )}
             />
 
             <PhotoViewer
@@ -430,15 +654,101 @@ export default function MessageThread({
     );
 }
 
+/**
+ * A bubble with its gestures: held (or right click) for the menu, swiped
+ * right to answer; on desktop also the little arrow in its corner.
+ */
+function BubbleRow({
+    message,
+    flash,
+    onHold,
+    onReply,
+    children,
+}: {
+    message: ChatMessage;
+    flash: boolean;
+    onHold: (rect: DOMRect) => void;
+    onReply: () => void;
+    children: ReactNode;
+}) {
+    const { offset, handlers } = useMessageGestures({
+        onHold: (element) => onHold(element.getBoundingClientRect()),
+        onSwipe: message.unsent ? undefined : onReply,
+    });
+
+    return (
+        <div
+            id={`messaggio-${message.id}`}
+            className={cn(
+                'group relative flex max-w-[78%] scroll-my-24 flex-col md:max-w-[72%]',
+                message.mine ? 'self-end' : 'self-start',
+            )}
+        >
+            {offset > 0 && (
+                <Reply
+                    aria-hidden="true"
+                    className="absolute top-1/2 -left-8 size-5 -translate-y-1/2 text-muted-foreground"
+                    style={{
+                        opacity: Math.min(1, offset / SWIPE_REPLY_PX),
+                    }}
+                />
+            )}
+            <div
+                {...handlers}
+                style={
+                    offset > 0
+                        ? { transform: `translateX(${offset}px)` }
+                        : undefined
+                }
+                className={cn(
+                    // No text selection nor the menu of iOS on a hold: the menu is ours.
+                    'flex touch-pan-y flex-col rounded-[20px] transition-[box-shadow] select-none [-webkit-touch-callout:none]',
+                    offset === 0 && 'transition-transform',
+                    flash &&
+                        'ring-2 ring-brand ring-offset-2 ring-offset-background',
+                )}
+            >
+                {children}
+            </div>
+            <button
+                type="button"
+                aria-label="Azioni sul messaggio"
+                onClick={(event) =>
+                    onHold(
+                        (
+                            event.currentTarget.previousElementSibling ??
+                            event.currentTarget
+                        ).getBoundingClientRect(),
+                    )
+                }
+                className="absolute top-1.5 right-1.5 hidden size-7 items-center justify-center rounded-full bg-black/45 text-white opacity-0 backdrop-blur-sm transition-opacity outline-none group-hover:opacity-100 focus-visible:opacity-100 md:flex"
+            >
+                <ChevronDown aria-hidden="true" className="size-4" />
+            </button>
+        </div>
+    );
+}
+
 type BubbleProps = {
     message: ChatMessage;
+    /** The first name of the other person: the quotes of their messages. */
+    otherName: string;
     /** The last of a group: the pointed corner. */
     tail: boolean;
     showTime: boolean;
-    onOpenPhoto: () => void;
+    /** None in the menu: there the bubble is only a picture. */
+    onOpenPhoto?: () => void;
+    onQuote?: (id: number) => void;
 };
 
-function Bubble({ message, tail, showTime, onOpenPhoto }: BubbleProps) {
+function Bubble({
+    message,
+    otherName,
+    tail,
+    showTime,
+    onOpenPhoto,
+    onQuote,
+}: BubbleProps) {
     const attachment = message.attachment;
     const photo =
         attachment?.kind === 'photo' && attachment.src ? attachment : null;
@@ -450,18 +760,57 @@ function Bubble({ message, tail, showTime, onOpenPhoto }: BubbleProps) {
         !attachment.expired &&
         daysLeft(attachment.expiresAt) < EXPIRY_WARNING_DAYS;
 
+    if (message.unsent) {
+        return (
+            <div
+                className={cn(
+                    'flex items-center gap-2 rounded-[20px] border border-dashed border-border bg-transparent px-3.5 py-2.5 text-[15px] text-muted-foreground italic',
+                    tail &&
+                        (message.mine
+                            ? 'rounded-br-[6px]'
+                            : 'rounded-bl-[6px]'),
+                )}
+            >
+                <Ban aria-hidden="true" className="size-4 flex-none" />
+                <span>
+                    {message.mine
+                        ? 'Hai eliminato questo messaggio'
+                        : 'Questo messaggio è stato eliminato'}
+                </span>
+                {time && (
+                    <span className="ml-1 text-[11px] not-italic tabular-nums opacity-70">
+                        {time}
+                    </span>
+                )}
+            </div>
+        );
+    }
+
     return (
         <div
             className={cn(
-                'flex max-w-[78%] flex-col overflow-hidden rounded-[20px] md:max-w-[72%]',
+                'flex flex-col overflow-hidden rounded-[20px]',
                 message.mine
-                    ? 'self-end bg-primary text-primary-foreground'
-                    : 'self-start bg-[#1c1e21] text-foreground',
+                    ? 'bg-primary text-primary-foreground'
+                    : 'bg-[#1c1e21] text-foreground',
                 tail &&
                     (message.mine ? 'rounded-br-[6px]' : 'rounded-bl-[6px]'),
                 photo ? 'p-1' : 'px-3.5 py-2.5',
             )}
         >
+            {message.replyTo && (
+                <ReplyQuote
+                    reply={message.replyTo}
+                    otherName={otherName}
+                    onMine={message.mine}
+                    onClick={
+                        onQuote && message.replyTo
+                            ? () => onQuote(message.replyTo!.id)
+                            : undefined
+                    }
+                    className={photo ? 'mb-1' : '-mx-1 mb-1.5'}
+                />
+            )}
             {photo && (
                 <div className="relative">
                     <button
@@ -473,6 +822,7 @@ function Bubble({ message, tail, showTime, onOpenPhoto }: BubbleProps) {
                         <img
                             src={photo.src ?? undefined}
                             alt={message.body ?? 'Foto'}
+                            draggable={false}
                             loading="lazy"
                             decoding="async"
                             width={photo.width ?? undefined}
@@ -487,17 +837,6 @@ function Bubble({ message, tail, showTime, onOpenPhoto }: BubbleProps) {
                             className="block max-h-80 w-70 max-w-full object-cover"
                         />
                     </button>
-                    {photo.href && (
-                        <a
-                            href={photo.href}
-                            download
-                            aria-label="Scarica la foto"
-                            title="Scarica"
-                            className="absolute top-2 right-2 flex size-8 items-center justify-center rounded-full bg-foreground/55 text-background backdrop-blur-sm hover:bg-foreground/75"
-                        >
-                            <Download aria-hidden="true" className="size-4" />
-                        </a>
-                    )}
                     {photoOnly && time && (
                         <span className="absolute right-2 bottom-2 rounded-full bg-foreground/55 px-2 py-0.5 text-[11px] leading-3.5 text-background tabular-nums backdrop-blur-sm">
                             {time}
@@ -542,6 +881,14 @@ function Bubble({ message, tail, showTime, onOpenPhoto }: BubbleProps) {
                 </a>
             )}
 
+            {attachment?.kind === 'audio' && attachment.src && (
+                <VoiceNote
+                    src={attachment.src}
+                    duration={attachment.duration ?? null}
+                    mine={message.mine}
+                />
+            )}
+
             {attachment?.expired && (
                 <div
                     className={cn(
@@ -556,6 +903,11 @@ function Bubble({ message, tail, showTime, onOpenPhoto }: BubbleProps) {
                             aria-hidden="true"
                             className="size-4 flex-none"
                         />
+                    ) : attachment.kind === 'audio' ? (
+                        <MicOff
+                            aria-hidden="true"
+                            className="size-4 flex-none"
+                        />
                     ) : (
                         <FileText
                             aria-hidden="true"
@@ -565,7 +917,9 @@ function Bubble({ message, tail, showTime, onOpenPhoto }: BubbleProps) {
                     <span className="min-w-0 truncate">
                         {attachment.kind === 'photo'
                             ? 'Foto non più disponibile'
-                            : `PDF non più disponibile${attachment.name ? ` · ${attachment.name}` : ''}`}
+                            : attachment.kind === 'audio'
+                              ? 'Vocale non più disponibile'
+                              : `PDF non più disponibile${attachment.name ? ` · ${attachment.name}` : ''}`}
                     </span>
                 </div>
             )}
@@ -603,6 +957,9 @@ function Bubble({ message, tail, showTime, onOpenPhoto }: BubbleProps) {
                             )}
                             {!photoOnly && time && (
                                 <span className="flex items-center gap-0.5 tabular-nums">
+                                    {message.editedAt && (
+                                        <span className="mr-1">Modificato</span>
+                                    )}
                                     {time}
                                     {message.mine && (
                                         <Check

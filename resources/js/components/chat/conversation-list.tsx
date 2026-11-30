@@ -1,7 +1,12 @@
 import { Link } from '@inertiajs/react';
-import { CheckCheck, FileText, Image } from 'lucide-react';
+import { Ban, CheckCheck, FileText, Image, Mic } from 'lucide-react';
+import { useState } from 'react';
+import { toast } from 'sonner';
+import { useMessageGestures } from '@/components/chat/use-message-gestures';
 import { CountPill } from '@/components/mp/area-bits';
+import ConfirmDialog from '@/components/shared/confirm-dialog';
 import { Initials } from '@/components/trainer/ui/bits';
+import { clearConversation } from '@/lib/chat';
 import { formatDayShort, formatTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { ChatConversation } from '@/types';
@@ -11,6 +16,8 @@ type ConversationListProps = {
     selectedId: number | null;
     /** The address of a conversation: "?con=12" on the page. */
     hrefFor: (recordId: number) => string;
+    /** After "Elimina chat" (a hold or a right click on a row). */
+    onCleared: (recordId: number) => void;
 };
 
 /**
@@ -22,19 +29,49 @@ export default function ConversationList({
     conversations,
     selectedId,
     hrefFor,
+    onCleared,
 }: ConversationListProps) {
+    // "Elimina chat": the row held, asked before.
+    const [clearing, setClearing] = useState<ChatConversation | null>(null);
+
+    const clear = async (conversation: ChatConversation) => {
+        try {
+            await clearConversation(conversation.recordId);
+            toast.success('Chat eliminata');
+            onCleared(conversation.recordId);
+        } catch {
+            toast.error('Non siamo riusciti a eliminare la chat. Riprova.');
+        }
+    };
+
     return (
-        <ul className="-mx-4 flex flex-col py-2 md:mx-0">
-            {conversations.map((conversation) => (
-                <li key={conversation.recordId}>
-                    <Row
-                        conversation={conversation}
-                        active={conversation.recordId === selectedId}
-                        href={hrefFor(conversation.recordId)}
-                    />
-                </li>
-            ))}
-        </ul>
+        <>
+            <ul className="-mx-4 flex flex-col py-2 md:mx-0">
+                {conversations.map((conversation) => (
+                    <li key={conversation.recordId}>
+                        <Row
+                            conversation={conversation}
+                            active={conversation.recordId === selectedId}
+                            href={hrefFor(conversation.recordId)}
+                            onHold={() =>
+                                conversation.lastMessage !== null &&
+                                setClearing(conversation)
+                            }
+                        />
+                    </li>
+                ))}
+            </ul>
+            <ConfirmDialog
+                open={clearing !== null}
+                onOpenChange={(open) => !open && setClearing(null)}
+                title={`Eliminare la chat con ${clearing?.name.split(' ')[0] ?? ''}?`}
+                description="I messaggi spariscono solo per te: l’altra persona continua a vederli. I nuovi messaggi arriveranno qui come sempre."
+                confirmLabel="Elimina chat"
+                cancelLabel="Annulla"
+                destructive
+                onConfirm={() => clearing && void clear(clearing)}
+            />
+        </>
     );
 }
 
@@ -42,11 +79,14 @@ function Row({
     conversation,
     active,
     href,
+    onHold,
 }: {
     conversation: ChatConversation;
     active: boolean;
     href: string;
+    onHold: () => void;
 }) {
+    const { handlers } = useMessageGestures({ onHold });
     const last = conversation.lastMessage;
     const unread = conversation.unread;
     const count = conversation.unreadCount ?? 0;
@@ -55,15 +95,18 @@ function Row({
             ? Image
             : last?.attachment === 'pdf'
               ? FileText
-              : null;
+              : last?.attachment === 'audio'
+                ? Mic
+                : null;
 
     return (
         <Link
             href={href}
             preserveScroll
             aria-current={active ? 'page' : undefined}
+            {...handlers}
             className={cn(
-                'relative flex items-center gap-3.5 px-4 py-3 outline-none after:absolute after:right-0 after:bottom-0 after:left-18.5 after:h-px after:bg-separator focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset md:rounded-2xl md:after:hidden',
+                'relative flex items-center gap-3.5 px-4 py-3 outline-none select-none [-webkit-touch-callout:none] after:absolute after:right-0 after:bottom-0 after:left-18.5 after:h-px after:bg-separator focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset md:rounded-2xl md:after:hidden',
                 active ? 'bg-card' : 'active:bg-white/5 md:hover:bg-white/5',
             )}
         >
@@ -112,6 +155,12 @@ function Row({
                                         />
                                         <span className="flex-none">Tu:</span>
                                     </>
+                                )}
+                                {last.unsent && (
+                                    <Ban
+                                        aria-hidden="true"
+                                        className="size-3.5 flex-none"
+                                    />
                                 )}
                                 {AttachmentIcon && (
                                     <AttachmentIcon

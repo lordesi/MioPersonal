@@ -60,6 +60,8 @@ class ClientHomeController extends Controller
             'maxDate' => $today->addMonths(self::MAX_MONTHS)->toDateString(),
             'week' => $this->week($client, $monday),
             'dayBookings' => $this->dayItems($client, $day, $day->addDay()),
+            // The one going on now, or the next one, on any day: shown big.
+            'next' => $this->nextItem($client),
             'trainers' => fn () => RecommendedTrainers::for($client, $preference, self::SUGGESTIONS),
             // None while the gyms are switched off (config/features.php).
             'gyms' => fn () => Features::gyms() ? $this->gyms($client, $preference?->city_id) : [],
@@ -141,6 +143,47 @@ class ClientHomeController extends Controller
             ->concat($events->map(fn (GroupSession $event) => $this->eventItem($event)));
 
         return array_values($items->sortBy('start')->values()->all());
+    }
+
+    /**
+     * The session or event going on now, or the next one, on any day: the
+     * same ClientDayItem of dayItems().
+     *
+     * @return array<string, mixed>|null
+     */
+    private function nextItem(User $client): ?array
+    {
+        $booking = Booking::query()
+            ->where(fn (Builder $mine) => $mine
+                ->where('client_id', $client->id)
+                ->orWhere(fn (Builder $guest) => $guest->withGuest($client)))
+            ->active()
+            ->where('ends_at', '>', now())
+            ->with([...ClientBookingData::RELATIONS, 'trainerProfile.portrait'])
+            ->orderBy('starts_at')
+            ->first();
+
+        $event = ! Features::events() ? null : GroupSession::query()
+            ->whereHas('activeRegistrations', fn (Builder $registration) => $registration->where('user_id', $client->id))
+            ->where('ends_at', '>', now())
+            ->with(GroupSessionCard::RELATIONS)
+            ->orderBy('starts_at')
+            ->first();
+
+        if ($event !== null && ($booking === null || $event->starts_at->lessThan($booking->starts_at))) {
+            return $this->eventItem($event);
+        }
+
+        if ($booking === null) {
+            return null;
+        }
+
+        $recordId = TrainerClient::query()
+            ->where('user_id', $client->id)
+            ->where('trainer_profile_id', $booking->trainer_profile_id)
+            ->value('id');
+
+        return $this->bookingItem($booking, $recordId === null ? null : (int) $recordId);
     }
 
     /**

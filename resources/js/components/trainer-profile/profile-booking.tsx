@@ -1,10 +1,5 @@
-import {
-    ArrowUpRight,
-    CalendarDays,
-    Check,
-    ChevronDown,
-    Layers,
-} from 'lucide-react';
+import { ArrowUpRight, CalendarDays, Check, Layers } from 'lucide-react';
+import ChoiceSelect from '@/components/mp/choice-select';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { DumbbellIcon } from '@/components/mp/icons';
@@ -284,27 +279,18 @@ export function DayTimeSection({
                 {booking.durations.length > 1 && (
                     <label className="flex items-center gap-3 text-[15px] text-muted-foreground">
                         <span className="max-md:sr-only">Durata</span>
-                        <span className="relative flex items-center">
-                            <select
-                                value={minutes}
-                                onChange={(event) =>
-                                    booking.changeMinutes(
-                                        Number(event.target.value),
-                                    )
-                                }
-                                className="h-11 appearance-none rounded-xl bg-card pr-10 pl-3.5 text-[17px] font-semibold text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring md:pl-4 md:text-base"
-                            >
-                                {booking.durations.map((option) => (
-                                    <option key={option} value={option}>
-                                        {formatDuration(option)}
-                                    </option>
-                                ))}
-                            </select>
-                            <ChevronDown
-                                aria-hidden="true"
-                                className="pointer-events-none absolute right-3.5 size-4.5 text-muted-foreground"
-                            />
-                        </span>
+                        <ChoiceSelect
+                            aria-label="Durata"
+                            value={String(minutes)}
+                            onChange={(value) =>
+                                booking.changeMinutes(Number(value))
+                            }
+                            className="h-11 rounded-xl pr-3.5 pl-3.5 text-[17px] md:pl-4 md:text-base"
+                            options={booking.durations.map((option) => ({
+                                value: String(option),
+                                label: formatDuration(option),
+                            }))}
+                        />
                     </label>
                 )}
             </div>

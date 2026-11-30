@@ -328,6 +328,95 @@ class MessagesTest extends TestCase
                 ->where("chats.{$record->id}.lastMessage.attachment", 'photo'));
     }
 
+    public function test_a_voice_message_is_sent_played_and_listed()
+    {
+        $record = $this->pair();
+
+        $response = $this->actingAs($this->clientOf($record))
+            ->postJson(route('messages.store', $record), [
+                'audio' => UploadedFile::fake()->create('vocale.webm', 120, 'audio/webm'),
+                'duration' => 14,
+            ])
+            ->assertCreated()
+            ->assertJsonPath('message.body', null)
+            ->assertJsonPath('message.attachment.kind', 'audio')
+            ->assertJsonPath('message.attachment.duration', 14)
+            ->assertJsonPath('message.attachment.expired', false);
+
+        $message = Message::query()->sole();
+        $this->assertSame(Message::KIND_AUDIO, $message->attachment_kind);
+        $this->assertStringEndsWith('.webm', (string) $message->attachment_path);
+        Storage::disk(Message::DISK)->assertExists((string) $message->attachment_path);
+        $this->assertSame(route('messages.audio', ['record' => $record, 'message' => $message], false), $response->json('message.attachment.src'));
+
+        $this->actingAs($this->trainerOf($record))
+            ->get(route('messages.audio', ['record' => $record, 'message' => $message]))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'audio/webm')
+            ->assertHeader('Accept-Ranges', 'bytes');
+
+        $this->actingAs($this->trainerOf($record))
+            ->get(route('trainer.clients'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where("chats.{$record->id}.lastMessage.text", 'Messaggio vocale')
+                ->where("chats.{$record->id}.lastMessage.attachment", 'audio'));
+
+        $stranger = User::factory()->create();
+        $this->actingAs($stranger)->get(route('messages.audio', ['record' => $record, 'message' => $message]))->assertNotFound();
+    }
+
+    public function test_a_voice_message_from_safari_is_saved_as_m4a()
+    {
+        $record = $this->pair();
+
+        $this->actingAs($this->clientOf($record))->postJson(route('messages.store', $record), [
+            'audio' => UploadedFile::fake()->create('vocale.mp4', 80, 'audio/mp4'),
+            'duration' => 3,
+        ])->assertCreated();
+
+        $message = Message::query()->sole();
+        $this->assertStringEndsWith('.m4a', (string) $message->attachment_path);
+
+        $this->actingAs($this->trainerOf($record))
+            ->get(route('messages.audio', ['record' => $record, 'message' => $message]))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'audio/mp4');
+
+        // A photo is not played.
+        $this->actingAs($this->trainerOf($record))
+            ->get(route('messages.photo', ['record' => $record, 'message' => $message]))
+            ->assertNotFound();
+    }
+
+    public function test_a_voice_message_is_alone_short_and_really_audio()
+    {
+        $record = $this->pair();
+        $client = $this->clientOf($record);
+
+        $this->actingAs($client)->postJson(route('messages.store', $record), [
+            'audio' => UploadedFile::fake()->create('vocale.webm', 50, 'audio/webm'),
+            'duration' => 2,
+            'body' => 'Ciao',
+        ])->assertJsonValidationErrors(['audio' => 'Il vocale si manda da solo, senza testo né allegati.']);
+
+        $this->actingAs($client)->postJson(route('messages.store', $record), [
+            'audio' => UploadedFile::fake()->create('vocale.pdf', 50, 'application/pdf'),
+            'duration' => 2,
+        ])->assertJsonValidationErrors('audio');
+
+        $this->actingAs($client)->postJson(route('messages.store', $record), [
+            'audio' => UploadedFile::fake()->create('vocale.webm', Message::AUDIO_MAX_KB + 1, 'audio/webm'),
+            'duration' => 2,
+        ])->assertJsonValidationErrors('audio');
+
+        $this->actingAs($client)->postJson(route('messages.store', $record), [
+            'audio' => UploadedFile::fake()->create('vocale.webm', 50, 'audio/webm'),
+            'duration' => Message::AUDIO_MAX_SECONDS + 1,
+        ])->assertJsonValidationErrors('duration');
+
+        $this->assertSame(0, Message::query()->count());
+    }
+
     public function test_the_photo_of_another_conversation_is_not_found()
     {
         $record = $this->pair();
@@ -590,5 +679,213 @@ class MessagesTest extends TestCase
         $this->actingAs($this->trainerOf($record))
             ->getJson(route('messages.poll', ['record' => $record, 'after' => 0]))
             ->assertJsonPath('otherTyping', false);
+    }
+
+    /** Sends as `$user` and gives the message id. */
+    private function send(TrainerClient $record, User $user, array $data): int
+    {
+        return $this->actingAs($user)->postJson(route('messages.store', $record), $data)->assertCreated()->json('message.id');
+    }
+
+    public function test_a_reply_quotes_a_message_of_the_same_conversation()
+    {
+        $record = $this->pair();
+        $first = $this->send($record, $this->trainerOf($record), ['body' => 'Domani alle 18?']);
+
+        $this->actingAs($this->clientOf($record))
+            ->postJson(route('messages.store', $record), ['body' => 'Sì!', 'reply_to' => $first])
+            ->assertCreated()
+            ->assertJsonPath('message.replyTo.id', $first)
+            ->assertJsonPath('message.replyTo.mine', false)
+            ->assertJsonPath('message.replyTo.text', 'Domani alle 18?');
+
+        // A message of another conversation: refused.
+        $other = $this->pair();
+        $foreign = $this->send($other, $this->trainerOf($other), ['body' => 'Altro']);
+
+        $this->actingAs($this->clientOf($record))
+            ->postJson(route('messages.store', $record), ['body' => 'Sì!', 'reply_to' => $foreign])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('reply_to');
+    }
+
+    public function test_one_edits_the_text_of_their_message_for_15_minutes()
+    {
+        $record = $this->pair();
+        $trainer = $this->trainerOf($record);
+        $id = $this->send($record, $trainer, ['body' => 'Domani alle 18']);
+        $since = now()->getTimestamp();
+
+        $this->actingAs($trainer)
+            ->patchJson(route('messages.update', ['record' => $record, 'message' => $id]), ['body' => 'Domani alle 19'])
+            ->assertOk()
+            ->assertJsonPath('message.body', 'Domani alle 19')
+            ->assertJsonPath('message.canEdit', true)
+            ->assertJsonPath('message.editedAt', fn ($at) => $at !== null);
+
+        // The other side gets the change with the poll.
+        $this->actingAs($this->clientOf($record))
+            ->getJson(route('messages.poll', ['record' => $record, 'after' => $id, 'since' => $since]))
+            ->assertJsonCount(0, 'messages')
+            ->assertJsonPath('changed.0.body', 'Domani alle 19')
+            ->assertJsonPath('changed.0.canEdit', false);
+
+        // Not the other person's message.
+        $this->actingAs($this->clientOf($record))
+            ->patchJson(route('messages.update', ['record' => $record, 'message' => $id]), ['body' => 'No'])
+            ->assertForbidden();
+
+        $this->travel(16)->minutes();
+
+        $this->actingAs($trainer)
+            ->patchJson(route('messages.update', ['record' => $record, 'message' => $id]), ['body' => 'Troppo tardi'])
+            ->assertForbidden();
+        $this->assertSame('Domani alle 19', Message::query()->find($id)?->body);
+    }
+
+    public function test_delete_for_everyone_leaves_a_placeholder_and_deletes_the_file()
+    {
+        $record = $this->pair();
+        $trainer = $this->trainerOf($record);
+        $id = $this->send($record, $trainer, ['body' => 'La scheda', 'attachment' => UploadedFile::fake()->create('scheda.pdf', 100, 'application/pdf')]);
+        $path = (string) Message::query()->findOrFail($id)->attachment_path;
+        Storage::disk(Message::DISK)->assertExists($path);
+        $since = now()->getTimestamp();
+
+        // Only the sender.
+        $this->actingAs($this->clientOf($record))
+            ->deleteJson(route('messages.destroy', ['record' => $record, 'message' => $id, 'per' => 'tutti']))
+            ->assertForbidden();
+
+        $this->actingAs($trainer)
+            ->deleteJson(route('messages.destroy', ['record' => $record, 'message' => $id, 'per' => 'tutti']))
+            ->assertOk()
+            ->assertJsonPath('message.unsent', true)
+            ->assertJsonPath('message.body', null)
+            ->assertJsonPath('message.attachment', null);
+
+        Storage::disk(Message::DISK)->assertMissing($path);
+
+        $this->actingAs($this->clientOf($record))
+            ->getJson(route('messages.poll', ['record' => $record, 'after' => $id, 'since' => $since]))
+            ->assertJsonPath('changed.0.unsent', true);
+
+        $this->actingAs($this->clientOf($record))
+            ->get(route('client.messages'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('conversations.0.lastMessage.text', 'Messaggio eliminato')
+                ->where('conversations.0.lastMessage.unsent', true)
+            );
+    }
+
+    public function test_delete_for_everyone_only_within_48_hours()
+    {
+        $record = $this->pair();
+        $trainer = $this->trainerOf($record);
+        $id = $this->send($record, $trainer, ['body' => 'Ciao']);
+
+        $this->travel(49)->hours();
+
+        $this->actingAs($trainer)
+            ->deleteJson(route('messages.destroy', ['record' => $record, 'message' => $id, 'per' => 'tutti']))
+            ->assertForbidden();
+
+        // For me it still works.
+        $this->actingAs($trainer)
+            ->deleteJson(route('messages.destroy', ['record' => $record, 'message' => $id, 'per' => 'me']))
+            ->assertNoContent();
+    }
+
+    public function test_delete_for_me_hides_the_message_only_for_me()
+    {
+        $record = $this->pair();
+        $trainer = $this->trainerOf($record);
+        $client = $this->clientOf($record);
+        $first = $this->send($record, $trainer, ['body' => 'Primo']);
+        $second = $this->send($record, $trainer, ['body' => 'Secondo']);
+
+        $this->actingAs($client)
+            ->deleteJson(route('messages.destroy', ['record' => $record, 'message' => $second, 'per' => 'me']))
+            ->assertNoContent();
+
+        $this->actingAs($client)
+            ->getJson(route('messages.poll', ['record' => $record, 'after' => 0]))
+            ->assertJsonCount(1, 'messages')
+            ->assertJsonPath('messages.0.id', $first);
+
+        // The list shows the last one the client still sees.
+        $this->actingAs($client)
+            ->get(route('client.messages'))
+            ->assertInertia(fn (Assert $page) => $page->where('conversations.0.lastMessage.text', 'Primo'));
+
+        $this->actingAs($trainer)
+            ->getJson(route('messages.poll', ['record' => $record, 'after' => 0]))
+            ->assertJsonCount(2, 'messages');
+
+        // Hidden: no more actions on it.
+        $this->actingAs($client)
+            ->deleteJson(route('messages.destroy', ['record' => $record, 'message' => $second, 'per' => 'me']))
+            ->assertNotFound();
+    }
+
+    public function test_deleting_the_chat_empties_it_only_for_me()
+    {
+        $record = $this->pair();
+        $trainer = $this->trainerOf($record);
+        $client = $this->clientOf($record);
+        $this->send($record, $trainer, ['body' => 'Primo']);
+        $this->send($record, $client, ['body' => 'Secondo']);
+
+        $this->actingAs($client)
+            ->postJson(route('messages.clear', $record))
+            ->assertNoContent();
+
+        $this->actingAs($client)
+            ->getJson(route('messages.poll', ['record' => $record, 'after' => 0]))
+            ->assertJsonCount(0, 'messages');
+        $this->actingAs($client)
+            ->get(route('client.messages', ['con' => $record->id]))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('conversations.0.lastMessage', null)
+                ->has('selected.messages', 0)
+            );
+
+        // The trainer still sees everything.
+        $this->actingAs($trainer)
+            ->getJson(route('messages.poll', ['record' => $record, 'after' => 0]))
+            ->assertJsonCount(2, 'messages');
+
+        // A new message shows again.
+        $this->send($record, $trainer, ['body' => 'Terzo']);
+
+        $this->actingAs($client)
+            ->getJson(route('messages.poll', ['record' => $record, 'after' => 0]))
+            ->assertJsonCount(1, 'messages')
+            ->assertJsonPath('messages.0.body', 'Terzo');
+    }
+
+    public function test_others_cannot_edit_delete_or_clear()
+    {
+        $record = $this->pair();
+        $id = $this->send($record, $this->trainerOf($record), ['body' => 'Ciao']);
+        $stranger = User::factory()->create();
+
+        $this->actingAs($stranger)
+            ->patchJson(route('messages.update', ['record' => $record, 'message' => $id]), ['body' => 'No'])
+            ->assertNotFound();
+        $this->actingAs($stranger)
+            ->deleteJson(route('messages.destroy', ['record' => $record, 'message' => $id, 'per' => 'me']))
+            ->assertNotFound();
+        $this->actingAs($stranger)
+            ->postJson(route('messages.clear', $record))
+            ->assertNotFound();
+
+        // A message of another conversation through this one: not found.
+        $other = $this->pair();
+        $foreign = $this->send($other, $this->trainerOf($other), ['body' => 'Altro']);
+
+        $this->actingAs($this->trainerOf($record))
+            ->deleteJson(route('messages.destroy', ['record' => $record, 'message' => $foreign, 'per' => 'tutti']))
+            ->assertNotFound();
     }
 }

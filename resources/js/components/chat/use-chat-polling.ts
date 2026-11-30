@@ -10,15 +10,24 @@ import type { PollResult } from '@/lib/chat';
 export function useChatPolling(
     recordId: number,
     lastId: number,
+    /** Server time of the page (ChatThread.now): the edits from then on. */
+    since: number | null,
     onPoll: (result: PollResult) => void,
 ): void {
     const last = useRef(lastId);
+    const from = useRef(since);
     const handler = useRef(onPoll);
 
     useEffect(() => {
         last.current = lastId;
         handler.current = onPoll;
     });
+
+    useEffect(() => {
+        from.current = since;
+        // Only for a new conversation: the poll moves it on.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [recordId]);
 
     useEffect(() => {
         let busy = false;
@@ -32,7 +41,15 @@ export function useChatPolling(
             busy = true;
 
             try {
-                const result = await fetchNewMessages(recordId, last.current);
+                const result = await fetchNewMessages(
+                    recordId,
+                    last.current,
+                    from.current,
+                );
+
+                if (result.now !== null) {
+                    from.current = result.now;
+                }
 
                 // Also without new messages: "Visto" and "sta scrivendo…" change on their own.
                 if (!stopped) {
