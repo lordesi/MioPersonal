@@ -1,8 +1,9 @@
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { Copy, Download, Pencil, Reply, Trash2 } from 'lucide-react';
+import { Copy, Download, Pencil, Reply, Share, Trash2 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
+import { isIos } from '@/lib/pwa';
 import { cn } from '@/lib/utils';
 import type { ChatMessage } from '@/types';
 
@@ -18,19 +19,20 @@ type MessageActionsProps = {
     target: { message: ChatMessage; rect: DOMRect } | null;
     onClose: () => void;
     onAction: (action: MessageAction, message: ChatMessage) => void;
-    /** The bubble again, lifted over the dark veil. */
+    /** The bubble again, lifted over the veil. */
     renderBubble: (message: ChatMessage) => ReactNode;
 };
 
 /** Space for the menu under (or over) the bubble. */
-const MENU_PX = 260;
+const MENU_PX = 300;
 const GAP_PX = 12;
 
 /**
- * The menu of a held message, as on WhatsApp: the chat goes dark, the
- * bubble stays in sight, and next to it the list in the dark style of the
- * menus (choice-menu.ts). "Elimina" asks: for everyone (one's own, within
- * 48 hours) or only for me.
+ * The menu of a held message, as on WhatsApp: over the chat, which stays in
+ * sight under a light veil, the bubble lifted and next to it the list: on
+ * iPhone and iPad drawn like the menu of iOS, elsewhere in the dark style of
+ * the menus (choice-menu.ts). A tap outside closes it. "Elimina" asks: for
+ * everyone (one's own, within 48 hours) or only for me.
  */
 export default function MessageActions({
     target,
@@ -39,7 +41,50 @@ export default function MessageActions({
     renderBubble,
 }: MessageActionsProps) {
     const [confirming, setConfirming] = useState(false);
+    const [ios, setIos] = useState(false);
+    // A photo or a PDF ready for the share sheet of the phone (on iPhone
+    // "Salva immagine"): fetched as the menu opens, because the sheet has to
+    // open right on the tap.
+    const [shareFile, setShareFile] = useState<File | null>(null);
     const message = target?.message ?? null;
+    const attachment = message?.unsent ? null : message?.attachment;
+    const fileHref =
+        attachment && !attachment.expired && attachment.kind !== 'audio'
+            ? (attachment.href ?? null)
+            : null;
+
+    useEffect(() => {
+        setIos(isIos());
+    }, []);
+
+    useEffect(() => {
+        setShareFile(null);
+
+        if (fileHref === null || typeof navigator.canShare !== 'function') {
+            return;
+        }
+
+        const controller = new AbortController();
+
+        fetch(fileHref, { signal: controller.signal })
+            .then((response) => (response.ok ? response.blob() : null))
+            .then((blob) => {
+                if (blob === null) {
+                    return;
+                }
+
+                const file = new File([blob], fileName(fileHref, blob.type), {
+                    type: blob.type,
+                });
+
+                if (navigator.canShare({ files: [file] })) {
+                    setShareFile(file);
+                }
+            })
+            .catch(() => {});
+
+        return () => controller.abort();
+    }, [fileHref]);
 
     const close = () => {
         setConfirming(false);
@@ -49,6 +94,14 @@ export default function MessageActions({
     const run = (action: MessageAction) => {
         if (message) {
             onAction(action, message);
+        }
+
+        close();
+    };
+
+    const share = () => {
+        if (shareFile) {
+            navigator.share({ files: [shareFile] }).catch(() => {});
         }
 
         close();
@@ -64,11 +117,9 @@ export default function MessageActions({
     );
 
     const items: {
-        /** None for "Scarica": a link. */
-        action?: MessageAction | 'delete';
+        action: MessageAction | 'delete' | 'share' | 'download';
         label: string;
         icon: LucideIcon;
-        href?: string;
         danger?: boolean;
     }[] = [];
 
@@ -83,11 +134,15 @@ export default function MessageActions({
             items.push({ action: 'edit', label: 'Modifica', icon: Pencil });
         }
 
-        if (message.attachment?.href && message.attachment.kind !== 'audio') {
+        if (shareFile) {
+            items.push({ action: 'share', label: 'Condividi', icon: Share });
+        }
+
+        if (fileHref) {
             items.push({
+                action: 'download',
                 label: 'Scarica',
                 icon: Download,
-                href: message.attachment.href,
             });
         }
     }
@@ -99,8 +154,10 @@ export default function MessageActions({
         danger: true,
     });
 
-    const rowClassName =
-        'flex h-12 w-full items-center justify-between gap-3 rounded-xl px-3.5 text-left text-[16px] font-semibold outline-none hover:bg-white/6 focus-visible:bg-white/8';
+    // iOS: the see-through menu, thin lines between the rows.
+    const rowClassName = ios
+        ? 'flex h-11 w-full items-center justify-between gap-3 px-4 text-left text-[17px] outline-none active:bg-white/10 focus-visible:bg-white/10'
+        : 'flex h-12 w-full items-center justify-between gap-3 rounded-xl px-3.5 text-left text-[16px] font-semibold outline-none hover:bg-white/6 focus-visible:bg-white/8';
 
     return (
         <DialogPrimitive.Root
@@ -109,7 +166,7 @@ export default function MessageActions({
         >
             <DialogPrimitive.Portal>
                 {/* A light veil: the chat stays in sight behind. */}
-                <DialogPrimitive.Overlay className="theme-dark fixed inset-0 z-50 bg-black/45! backdrop-blur-[2px] data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+                <DialogPrimitive.Overlay className="theme-dark fixed inset-0 z-50 bg-black/30! data-[state=open]:animate-in data-[state=open]:fade-in-0" />
                 <DialogPrimitive.Content
                     aria-describedby={undefined}
                     className="theme-dark pointer-events-none fixed inset-0 z-50 outline-none"
@@ -149,10 +206,24 @@ export default function MessageActions({
                             >
                                 {renderBubble(message)}
                             </div>
-                            <div className="pointer-events-auto w-62 animate-in rounded-2xl bg-[#1c1e21] p-1.5 shadow-[0_24px_60px_rgba(0,0,0,0.6)] duration-150 fade-in-0 zoom-in-95">
+                            <div
+                                className={cn(
+                                    'pointer-events-auto animate-in shadow-[0_24px_60px_rgba(0,0,0,0.6)] duration-150 fade-in-0 zoom-in-95',
+                                    ios
+                                        ? 'w-62.5 divide-y divide-white/12 overflow-hidden rounded-[14px] bg-[rgba(44,44,46,0.8)] backdrop-blur-2xl backdrop-saturate-150'
+                                        : 'w-62 rounded-2xl bg-[#1c1e21] p-1.5',
+                                )}
+                            >
                                 {confirming ? (
                                     <>
-                                        <p className="px-3.5 pt-2 pb-1.5 text-[13px] leading-4.5 text-muted-foreground">
+                                        <p
+                                            className={cn(
+                                                'text-[13px] leading-4.5 text-muted-foreground',
+                                                ios
+                                                    ? 'px-4 py-2.5 text-center'
+                                                    : 'px-3.5 pt-2 pb-1.5',
+                                            )}
+                                        >
                                             Eliminare il messaggio?
                                         </p>
                                         {message.canUnsend && (
@@ -200,10 +271,11 @@ export default function MessageActions({
                                             item.danger && 'text-destructive',
                                         );
 
-                                        return item.href ? (
+                                        return item.action === 'download' &&
+                                            fileHref ? (
                                             <a
                                                 key={item.label}
-                                                href={item.href}
+                                                href={fileHref}
                                                 download
                                                 onClick={close}
                                                 className={className}
@@ -219,7 +291,14 @@ export default function MessageActions({
                                                         item.action === 'delete'
                                                     ) {
                                                         setConfirming(true);
-                                                    } else if (item.action) {
+                                                    } else if (
+                                                        item.action === 'share'
+                                                    ) {
+                                                        share();
+                                                    } else if (
+                                                        item.action !==
+                                                        'download'
+                                                    ) {
                                                         run(item.action);
                                                     }
                                                 }}
@@ -236,6 +315,17 @@ export default function MessageActions({
             </DialogPrimitive.Portal>
         </DialogPrimitive.Root>
     );
+}
+
+/** The name of the shared file: the end of its address, or a plain one. */
+function fileName(href: string, type: string): string {
+    const last = new URL(href, window.location.href).pathname.split('/').pop();
+
+    if (last?.includes('.')) {
+        return decodeURIComponent(last);
+    }
+
+    return type === 'application/pdf' ? 'scheda.pdf' : 'foto.jpg';
 }
 
 function ActionRow({
