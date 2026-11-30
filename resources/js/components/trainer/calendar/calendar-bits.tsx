@@ -158,7 +158,7 @@ export function PeriodBar({
     );
 }
 
-/** The 7 days of the week of the phone ("Giorno"): a dot on days with sessions. */
+/** The 7 days of the week on top of "Giorno": a dot on days with sessions. */
 export function DayStrip({
     week,
     items,
@@ -228,7 +228,7 @@ export function DayStrip({
     );
 }
 
-/** The month as small cells with a dot: "Mese" on phones, "Giorno" on desktop. */
+/** The month as small cells with a dot: "Mese" on phones. */
 export function SmallMonth({
     month,
     counts,
@@ -312,20 +312,27 @@ export function SmallMonth({
     );
 }
 
-/** The month of desktop: big cells with the first two sessions of each day. */
+/**
+ * The month of desktop: big cells with the first two sessions of each day.
+ * A click on the day calls `onPick`, on a session `onPickSession`.
+ */
 export function BigMonth({
     month,
     items,
     selectedDay,
+    selectedId,
     today,
     onPick,
+    onPickSession,
     kindOf,
 }: {
     month: string;
     items: CalendarItem[];
     selectedDay: string;
+    selectedId: number | null;
     today: string;
     onPick: (date: string) => void;
+    onPickSession: (id: number) => void;
     kindOf: SessionRowContext['kindOf'];
 }) {
     const [year, monthNumber] = month.split('-').map(Number);
@@ -354,24 +361,31 @@ export function BigMonth({
                         .filter((item) => item.date === date)
                         .sort((a, b) => a.from - b.from);
 
+                    // The whole cell is the button of the day; the sessions are
+                    // buttons of their own on top of it (no button inside a button).
                     return (
-                        <button
+                        <div
                             key={date}
-                            type="button"
-                            aria-label={`${formatDayLong(date)}${list.length > 0 ? `, ${sessionsLabel(list.length).toLowerCase()}` : ''}`}
-                            aria-pressed={on}
-                            onClick={() => onPick(date)}
                             className={cn(
-                                'flex min-h-28 min-w-0 cursor-pointer flex-col gap-1 rounded-2xl border-0 p-2 text-left text-foreground',
-                                focusRing,
+                                'relative flex min-h-28 min-w-0 flex-col gap-1 rounded-2xl p-2 text-foreground',
                                 on
                                     ? 'bg-[rgba(66,215,217,0.08)] shadow-[inset_0_0_0_1.5px_#42D7D9]'
                                     : 'bg-[#0B0C0D]',
                             )}
                         >
-                            <span
+                            <button
+                                type="button"
+                                aria-label={`${formatDayLong(date)}${list.length > 0 ? `, ${sessionsLabel(list.length).toLowerCase()}` : ''}`}
+                                onClick={() => onPick(date)}
                                 className={cn(
-                                    'text-sm font-bold',
+                                    'absolute inset-0 cursor-pointer rounded-2xl border-0 bg-transparent p-0 hover:bg-white/3',
+                                    focusRing,
+                                )}
+                            />
+                            <span
+                                aria-hidden="true"
+                                className={cn(
+                                    'pointer-events-none relative text-sm font-bold',
                                     date === today
                                         ? 'text-[#42D7D9]'
                                         : date < today &&
@@ -384,28 +398,38 @@ export function BigMonth({
                                 const kind = kindOf(item);
 
                                 return (
-                                    <span
+                                    <button
                                         key={item.key}
+                                        type="button"
+                                        aria-pressed={item.id === selectedId}
+                                        aria-label={`${hourLabel(item.from)} ${item.title}`}
+                                        onClick={() => onPickSession(item.id)}
                                         className={cn(
-                                            'truncate rounded-lg px-2 py-0.75 text-xs font-semibold whitespace-nowrap',
+                                            'relative cursor-pointer truncate rounded-lg border-0 px-2 py-0.75 text-left text-xs font-semibold whitespace-nowrap',
+                                            focusRing,
                                             kind === 'done' || kind === 'gone'
                                                 ? 'bg-[#121315] text-muted-foreground'
                                                 : kind === 'wait'
                                                   ? 'bg-[rgba(185,166,255,0.14)] text-[#B9A6FF]'
                                                   : 'bg-[#1C1E21] text-foreground',
+                                            item.id === selectedId &&
+                                                'shadow-[inset_0_0_0_1.5px_#42D7D9]',
                                         )}
                                     >
                                         {hourLabel(item.from)}{' '}
                                         {item.title.split(' ')[0]}
-                                    </span>
+                                    </button>
                                 );
                             })}
                             {list.length > 2 && (
-                                <span className="pl-1 text-xs font-semibold text-muted-foreground">
+                                <span
+                                    aria-hidden="true"
+                                    className="pointer-events-none relative pl-1 text-xs font-semibold text-muted-foreground"
+                                >
                                     +{list.length - 2}
                                 </span>
                             )}
-                        </button>
+                        </div>
                     );
                 })}
             </div>

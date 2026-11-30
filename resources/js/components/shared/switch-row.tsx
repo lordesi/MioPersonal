@@ -41,7 +41,6 @@ export default function SwitchRow({
                 checked={checked}
                 onCheckedChange={onCheckedChange}
                 disabled={disabled}
-                className="data-[size=default]:h-6 data-[size=default]:w-10 [&>[data-slot=switch-thumb]]:size-5!"
             />
         </div>
     );

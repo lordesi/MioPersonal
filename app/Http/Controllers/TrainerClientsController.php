@@ -260,6 +260,8 @@ class TrainerClientsController extends Controller
             'recordId' => $record->id,
             'registered' => $record->isRegistered(),
             'name' => $user->name ?? $record->name,
+            // The client's photo; null: the initials.
+            'avatar' => $user?->avatar,
             'sessions' => $bookings->count(),
             'firstSession' => $first === null ? null : ClientBookingData::iso($first->starts_at),
             'lastSession' => $last === null ? null : ClientBookingData::iso($last->starts_at),

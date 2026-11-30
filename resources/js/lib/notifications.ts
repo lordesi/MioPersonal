@@ -60,6 +60,23 @@ export async function markAllNotificationsRead(): Promise<void> {
     forgetKeptPages();
 }
 
+/** One notification opened (NotificationController::markRead). */
+export async function markNotificationRead(id: string): Promise<void> {
+    const response = await fetch(`${LIST_URL}/${id}/letta`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        // It still arrives if the page changes meanwhile.
+        keepalive: true,
+        headers: { ...headers, 'X-XSRF-TOKEN': xsrfToken() },
+    });
+
+    if (!response.ok) {
+        throw new Error(`notifications ${response.status}`);
+    }
+
+    forgetKeptPages();
+}
+
 /** "Cancella le notifiche precedenti": these ones (NotificationController::destroy). */
 export async function deleteNotifications(ids: string[]): Promise<void> {
     const response = await fetch(LIST_URL, {

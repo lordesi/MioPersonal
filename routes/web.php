@@ -252,6 +252,8 @@ Route::middleware(['auth', 'throttle:60,1'])
     ->group(function () {
         Route::get('/', 'index')->name('index');
         Route::post('lette', 'markAllRead')->name('read');
+        // One notification opened.
+        Route::post('{notification}/letta', 'markRead')->whereUuid('notification')->name('read-one');
         // "Cancella le notifiche precedenti".
         Route::delete('/', 'destroy')->name('destroy');
     });
@@ -376,6 +378,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::patch('{message}', 'update')->whereNumber('message')->middleware('throttle:30,1')->name('update');
         Route::delete('{message}', 'destroy')->whereNumber('message')->middleware('throttle:30,1')->name('destroy');
         Route::post('svuota', 'clear')->middleware('throttle:10,1')->name('clear');
+        // "Fissa chat": on top of the list, for this user only.
+        Route::post('fissa', 'pin')->middleware('throttle:30,1')->name('pin');
     });
 
     // Saved from both the client and the trainer settings page.

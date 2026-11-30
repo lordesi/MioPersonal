@@ -8,6 +8,7 @@ use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\EnsureUsernameChosen;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\MarkNotificationRead;
 use App\Http\Middleware\ProtectStaging;
 use App\Http\Middleware\RedirectLegacySlug;
 use App\Http\Middleware\RememberAcquisition;
@@ -64,6 +65,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'throttle:global',
             // A session ended from another device (EndSessions) goes back to the login.
             EnsureSessionCurrent::class,
+            // A push opened (?notifica=): read, before the bell's number is shared.
+            MarkNotificationRead::class,
             HandleInertiaRequests::class,
             // After Inertia: its redirects become 303 for PUT/PATCH/DELETE.
             EnsureAccountActive::class,

@@ -39,7 +39,6 @@ const minorFilterNames: Partial<Record<keyof ActiveFilters, string>> = {
     data: 'data',
     fascia: 'fascia oraria',
     valutazione: 'valutazione',
-    domicilio: 'a domicilio',
     preferiti: 'solo preferiti',
 };
 
@@ -187,7 +186,7 @@ export default function Search({
 
             <TrainerSearchBar
                 // A new search (or "Cancella i filtri") starts the panel again.
-                key={`${nome}-${city?.slug}-${disciplina.join()}-${obiettivo.join()}-${modalita}`}
+                key={`${nome}-${city?.slug}-${disciplina.join()}-${obiettivo.join()}-${modalita.join()}`}
                 value={{ disciplina, obiettivo, nome, city, modalita }}
                 disciplines={disciplines}
                 goals={goals}

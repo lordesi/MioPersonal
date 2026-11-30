@@ -9,6 +9,7 @@ import {
     LogOut,
     MessageSquareWarning,
     User,
+    UserPlus,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Fragment } from 'react';
@@ -28,6 +29,7 @@ import {
 import { edit as editGymProfile } from '@/routes/gym/profile';
 import {
     profile as trainerProfile,
+    register as trainerRegister,
     settings as trainerSettings,
     today,
 } from '@/routes/trainer';
@@ -80,6 +82,14 @@ function menuGroups(
         { title: 'La mia area', icon: LayoutDashboard, href: area },
         { title: 'Profilo', icon: User, href: profile },
     ];
+
+    if (variant === 'client') {
+        mine.push({
+            title: 'Diventa trainer',
+            icon: UserPlus,
+            href: trainerRegister.url(),
+        });
+    }
 
     if (variant !== 'client' && publicProfileHref) {
         mine.push({

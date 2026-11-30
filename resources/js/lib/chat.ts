@@ -4,6 +4,7 @@ import {
     clear,
     destroy,
     older,
+    pin,
     poll,
     store,
     typing,
@@ -226,6 +227,14 @@ export async function deleteMessage(
 /** "Elimina chat": empty for this user only. */
 export async function clearConversation(recordId: number): Promise<void> {
     await send(clear.url(recordId), 'POST');
+}
+
+/** "Fissa chat" / "Togli dai fissati": on top of the list, for this user only. */
+export async function pinConversation(
+    recordId: number,
+    pinned: boolean,
+): Promise<void> {
+    await send(pin.url(recordId), 'POST', { pinned });
 }
 
 /** Replaces the messages that changed (edited, deleted), by id. */

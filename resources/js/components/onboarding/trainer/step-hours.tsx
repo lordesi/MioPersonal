@@ -12,7 +12,6 @@ import {
 import type { TrainerDraft } from '@/components/onboarding/trainer/draft';
 import { bookingRuleOptions } from '@/components/trainer/hours/booking-rules-fields';
 import { Switch } from '@/components/ui/switch';
-import { darkSwitchClassName } from '@/lib/dark-form';
 import { formatHours } from '@/lib/format';
 import type { HourRange } from '@/lib/hours';
 import {
@@ -245,7 +244,7 @@ export function WorkingHours({
                                     switchDay(day, value)
                                 }
                                 aria-label={`Lavoro di ${weekdays[day].toLowerCase()}`}
-                                className={cn(darkSwitchClassName, 'ml-auto')}
+                                className="ml-auto"
                             />
                         </li>
                     );

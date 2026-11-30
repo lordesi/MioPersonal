@@ -99,7 +99,9 @@ trait SendsPush
             ->badge('/icons/badge-96.png')
             ->lang('it')
             ->tag($tag)
-            ->data(['url' => $url])
+            // The id of the same notification in the bell: opening the push marks it read
+            // (public/sw.js adds ?notifica=, MarkNotificationRead).
+            ->data(['url' => $url, 'id' => $this->id])
             // A phone that is off gets it within a day, then it's old news.
             ->options(['TTL' => 86400, 'urgency' => 'high']);
     }

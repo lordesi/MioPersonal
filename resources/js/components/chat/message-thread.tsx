@@ -7,6 +7,7 @@ import {
     CheckCheck,
     ChevronDown,
     Download,
+    Ellipsis,
     EllipsisVertical,
     FileText,
     ImageOff,
@@ -17,7 +18,7 @@ import {
     Trash2,
 } from 'lucide-react';
 import type { DragEvent, ReactNode } from 'react';
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import MessageActions from '@/components/chat/message-actions';
 import type { MessageAction } from '@/components/chat/message-actions';
@@ -58,6 +59,7 @@ import {
 } from '@/lib/chat';
 import { romeParts } from '@/lib/calendar';
 import { formatDateLong, formatDayMonthShort, formatTime } from '@/lib/format';
+import { isIos } from '@/lib/pwa';
 import { cn } from '@/lib/utils';
 import type { ChatMessage, ChatThread } from '@/types';
 
@@ -71,6 +73,38 @@ type MessageThreadProps = {
 
 /** The expiry shows on the bubble when this few days are left. */
 const EXPIRY_WARNING_DAYS = 3;
+
+/** A photo in a bubble fits in this box, whole: the bubble as wide as it. */
+const PHOTO_MAX_W = 280;
+const PHOTO_MAX_H = 320;
+const PHOTO_MIN_W = 140;
+
+/** The width a photo shows at, from its size (unknown: the widest). */
+function photoWidth(width?: number | null, height?: number | null): number {
+    if (!width || !height) {
+        return PHOTO_MAX_W;
+    }
+
+    return Math.round(
+        Math.max(
+            PHOTO_MIN_W,
+            Math.min(PHOTO_MAX_W, width, (PHOTO_MAX_H * width) / height),
+        ),
+    );
+}
+
+/** A photo or a PDF still there: on iPhone a hold opens the menu of iOS. */
+function hasFile(message: ChatMessage): boolean {
+    const attachment = message.attachment;
+
+    return (
+        !message.unsent &&
+        attachment != null &&
+        !attachment.expired &&
+        ((attachment.kind === 'photo' && Boolean(attachment.src)) ||
+            (attachment.kind === 'pdf' && Boolean(attachment.href)))
+    );
+}
 
 /**
  * The open conversation: the messages in groups, the new ones every few
@@ -110,6 +144,12 @@ export default function MessageThread({
     const anchor = useRef<'bottom' | number | null>('bottom');
     const lastId = messages.at(-1)?.id ?? 0;
     const firstName = thread.name.split(' ')[0];
+    // On iPhone a photo or a file held opens the menu of iOS (save, share).
+    const [ios, setIos] = useState(false);
+
+    useEffect(() => {
+        setIos(isIos());
+    }, []);
 
     const nearBottom = () => {
         const element = scroller.current;
@@ -536,6 +576,7 @@ export default function MessageThread({
                             )}
                             <BubbleRow
                                 message={message}
+                                nativeHold={ios && hasFile(message)}
                                 flash={flashId === message.id}
                                 onHold={(rect) => setHeld({ message, rect })}
                                 onReply={() => startReply(message)}
@@ -660,19 +701,27 @@ export default function MessageThread({
  */
 function BubbleRow({
     message,
+    nativeHold,
     flash,
     onHold,
     onReply,
     children,
 }: {
     message: ChatMessage;
+    /**
+     * iPhone, a photo or a file: a hold opens the menu of iOS (save,
+     * share, copy); ours is on the "…" next to the bubble.
+     */
+    nativeHold: boolean;
     flash: boolean;
     onHold: (rect: DOMRect) => void;
     onReply: () => void;
     children: ReactNode;
 }) {
     const { offset, handlers } = useMessageGestures({
-        onHold: (element) => onHold(element.getBoundingClientRect()),
+        onHold: nativeHold
+            ? undefined
+            : (element) => onHold(element.getBoundingClientRect()),
         onSwipe: message.unsent ? undefined : onReply,
     });
 
@@ -701,8 +750,12 @@ function BubbleRow({
                         : undefined
                 }
                 className={cn(
-                    // No text selection nor the menu of iOS on a hold: the menu is ours.
-                    'flex touch-pan-y flex-col rounded-[20px] transition-[box-shadow] select-none [-webkit-touch-callout:none]',
+                    // No text selection nor the menu of iOS on a hold: the
+                    // menu is ours, except on a photo or a file on iPhone.
+                    'flex touch-pan-y flex-col rounded-[20px] transition-[box-shadow] select-none',
+                    nativeHold
+                        ? '[-webkit-touch-callout:default]'
+                        : '[-webkit-touch-callout:none]',
                     offset === 0 && 'transition-transform',
                     flash &&
                         'ring-2 ring-brand ring-offset-2 ring-offset-background',
@@ -725,6 +778,26 @@ function BubbleRow({
             >
                 <ChevronDown aria-hidden="true" className="size-4" />
             </button>
+            {nativeHold && (
+                <button
+                    type="button"
+                    aria-label="Azioni sul messaggio"
+                    onClick={(event) =>
+                        onHold(
+                            (
+                                event.currentTarget.parentElement
+                                    ?.firstElementChild ?? event.currentTarget
+                            ).getBoundingClientRect(),
+                        )
+                    }
+                    className={cn(
+                        'absolute top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full bg-[#1c1e21] text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring md:hidden',
+                        message.mine ? '-left-10' : '-right-10',
+                    )}
+                >
+                    <Ellipsis aria-hidden="true" className="size-4.5" />
+                </button>
+            )}
         </div>
     );
 }
@@ -754,6 +827,8 @@ function Bubble({
         attachment?.kind === 'photo' && attachment.src ? attachment : null;
     // A photo alone: the time goes on the photo.
     const photoOnly = photo !== null && !message.body;
+    // The bubble as wide as the photo (plus its frame): the text wraps under it.
+    const photoPx = photo ? photoWidth(photo.width, photo.height) : null;
     const time = showTime && message.at ? formatTime(message.at) : null;
     const warn =
         attachment?.expiresAt &&
@@ -795,8 +870,9 @@ function Bubble({
                     : 'bg-[#1c1e21] text-foreground',
                 tail &&
                     (message.mine ? 'rounded-br-[6px]' : 'rounded-bl-[6px]'),
-                photo ? 'p-1' : 'px-3.5 py-2.5',
+                photo ? 'max-w-full p-1' : 'px-3.5 py-2.5',
             )}
+            style={photoPx === null ? undefined : { width: photoPx + 8 }}
         >
             {message.replyTo && (
                 <ReplyQuote
@@ -813,11 +889,23 @@ function Bubble({
             )}
             {photo && (
                 <div className="relative">
-                    <button
-                        type="button"
+                    {/* Not a <button>: on iPhone a hold on the photo opens
+                        the menu of iOS (Salva in Foto, Condividi). */}
+                    <div
+                        role={onOpenPhoto ? 'button' : undefined}
+                        tabIndex={onOpenPhoto ? 0 : undefined}
                         onClick={onOpenPhoto}
-                        aria-label="Apri la foto"
-                        className="block overflow-hidden rounded-[14px] bg-secondary outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
+                        onKeyDown={(event) => {
+                            if (
+                                onOpenPhoto &&
+                                (event.key === 'Enter' || event.key === ' ')
+                            ) {
+                                event.preventDefault();
+                                onOpenPhoto();
+                            }
+                        }}
+                        aria-label={onOpenPhoto ? 'Apri la foto' : undefined}
+                        className="block cursor-pointer overflow-hidden rounded-[14px] bg-secondary outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
                     >
                         <img
                             src={photo.src ?? undefined}
@@ -827,16 +915,17 @@ function Bubble({
                             decoding="async"
                             width={photo.width ?? undefined}
                             height={photo.height ?? undefined}
-                            style={
-                                photo.width && photo.height
+                            style={{
+                                maxHeight: PHOTO_MAX_H,
+                                ...(photo.width && photo.height
                                     ? {
                                           aspectRatio: `${photo.width} / ${photo.height}`,
                                       }
-                                    : undefined
-                            }
-                            className="block max-h-80 w-70 max-w-full object-cover"
+                                    : {}),
+                            }}
+                            className="block h-auto w-full object-cover"
                         />
-                    </button>
+                    </div>
                     {photoOnly && time && (
                         <span className="absolute right-2 bottom-2 rounded-full bg-foreground/55 px-2 py-0.5 text-[11px] leading-3.5 text-background tabular-nums backdrop-blur-sm">
                             {time}

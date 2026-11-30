@@ -24,13 +24,3 @@ export const ratingOptions: (Option<'valutazione'> & { short: string })[] = [
     { value: '4', short: '4+', label: '★ 4 e più' },
     { value: '4-5', short: '4,5+', label: '★ 4,5 e più' },
 ];
-
-/** "tutte" = no filter. */
-export const modeOptions: {
-    value: 'tutte' | NonNullable<SearchFilters['modalita']>;
-    label: string;
-}[] = [
-    { value: 'tutte', label: 'Tutte' },
-    { value: 'presenza', label: 'In presenza' },
-    { value: 'online', label: 'Online' },
-];

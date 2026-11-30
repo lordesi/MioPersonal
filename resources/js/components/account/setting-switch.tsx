@@ -64,8 +64,6 @@ export default function SettingSwitch({
                 checked={checked}
                 onCheckedChange={onCheckedChange}
                 disabled={disabled}
-                // 48 × 28 like the design; px-0.5 keeps the thumb 2 px from both ends.
-                className="px-0.5 data-[size=default]:h-7 data-[size=default]:w-12 [&>[data-slot=switch-thumb]]:size-5.5!"
             />
         </label>
     );

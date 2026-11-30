@@ -43,7 +43,7 @@ function proLinks(role?: string): FooterLink[] {
         role === 'trainer'
             ? { title: 'La tua area trainer', href: trainerToday.url() }
             : {
-                  title: 'Sei un trainer?',
+                  title: 'Diventa trainer',
                   href: trainerRegister.url(),
               },
         role === 'gym'

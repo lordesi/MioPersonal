@@ -8,7 +8,7 @@ import { searchUrl } from '@/lib/search';
 const searchParts = [
     { label: 'COSA', hint: 'Disciplina o obiettivo' },
     { label: 'DOVE', hint: 'Città, zona' },
-    { label: 'MODALITÀ', hint: 'Dal vivo o online' },
+    { label: 'MODALITÀ', hint: 'Palestra, online, domicilio' },
 ];
 
 /**

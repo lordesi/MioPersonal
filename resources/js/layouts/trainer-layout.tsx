@@ -119,7 +119,7 @@ export default function TrainerLayout({
                     'relative flex w-full min-w-0 flex-1 flex-col gap-8',
                     fill
                         ? 'h-[calc(100dvh-2rem)] pr-2 lg:pr-6'
-                        : 'mx-auto max-w-280 pt-6 pr-2 pb-12 lg:pr-6',
+                        : 'mx-auto max-w-360 pt-6 pr-2 pb-12 lg:pr-6',
                 )}
             >
                 {notice}

@@ -42,7 +42,7 @@ export default function ProfilePage({
     return (
         <div
             className={cn(
-                'flex w-full max-w-240 flex-col gap-8 md:pb-8',
+                'flex w-full max-w-280 flex-col gap-8 md:pb-8',
                 className,
             )}
         >

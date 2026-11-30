@@ -864,6 +864,69 @@ class MessagesTest extends TestCase
             ->assertJsonPath('messages.0.body', 'Terzo');
     }
 
+    public function test_a_pinned_chat_stays_on_top_only_for_who_pinned_it()
+    {
+        $first = $this->pair();
+        $trainer = $this->trainerOf($first);
+        $second = TrainerClient::query()->forceCreate([
+            'trainer_profile_id' => $first->trainer_profile_id,
+            'user_id' => User::factory()->create()->id,
+            'name' => 'Anna Bianchi',
+        ]);
+        $this->send($first, $trainer, ['body' => 'Più vecchio']);
+        $this->travel(1)->minutes();
+        $this->send($second, $trainer, ['body' => 'Più nuovo']);
+
+        $this->actingAs($trainer)
+            ->get(route('trainer.messages'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('conversations.0.recordId', $second->id)
+                ->where('conversations.1.pinned', false)
+            );
+
+        $this->actingAs($trainer)
+            ->postJson(route('messages.pin', $first), ['pinned' => true])
+            ->assertNoContent();
+
+        $this->actingAs($trainer)
+            ->get(route('trainer.messages'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('conversations.0.recordId', $first->id)
+                ->where('conversations.0.pinned', true)
+            );
+
+        // The client does not see it pinned.
+        $this->actingAs($this->clientOf($first))
+            ->get(route('client.messages'))
+            ->assertInertia(fn (Assert $page) => $page->where('conversations.0.pinned', false));
+
+        $this->actingAs($trainer)
+            ->postJson(route('messages.pin', $first), ['pinned' => false])
+            ->assertNoContent();
+
+        $this->actingAs($trainer)
+            ->get(route('trainer.messages'))
+            ->assertInertia(fn (Assert $page) => $page->where('conversations.0.recordId', $second->id));
+    }
+
+    public function test_a_chat_without_messages_can_be_pinned()
+    {
+        $record = $this->pair();
+        $client = $this->clientOf($record);
+
+        $this->actingAs($client)
+            ->postJson(route('messages.pin', $record), ['pinned' => true])
+            ->assertNoContent();
+
+        $this->actingAs($client)
+            ->get(route('client.messages'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('conversations.0.pinned', true)
+                ->where('conversations.0.lastMessage', null)
+                ->where('conversations.0.unread', false)
+            );
+    }
+
     public function test_others_cannot_edit_delete_or_clear()
     {
         $record = $this->pair();
@@ -878,6 +941,9 @@ class MessagesTest extends TestCase
             ->assertNotFound();
         $this->actingAs($stranger)
             ->postJson(route('messages.clear', $record))
+            ->assertNotFound();
+        $this->actingAs($stranger)
+            ->postJson(route('messages.pin', $record), ['pinned' => true])
             ->assertNotFound();
 
         // A message of another conversation through this one: not found.

@@ -369,6 +369,23 @@ class MessagesController extends Controller
         return response()->noContent();
     }
 
+    /**
+     * "Fissa chat" / "Togli dai fissati", for this user only. A chat without
+     * messages yet gets its conversation now, to remember it.
+     */
+    public function pin(Request $request, TrainerClient $record): HttpResponse
+    {
+        $user = $this->authorizeRecord($request, $record);
+        $pinned = $request->validate(['pinned' => ['required', 'boolean']])['pinned'];
+        $conversation = Conversation::query()->firstOrCreate(['trainer_client_id' => $record->id]);
+        $conversation->setRelation('trainerClient', $record);
+        $conversation->forceFill([
+            $conversation->isTrainer($user) ? 'trainer_pinned_at' : 'client_pinned_at' => $pinned ? now() : null,
+        ])->save();
+
+        return response()->noContent();
+    }
+
     /** A message of this conversation, seen by this user. */
     private function authorizeMessage(Request $request, TrainerClient $record, Message $message): User
     {
@@ -462,7 +479,8 @@ class MessagesController extends Controller
     }
 
     /**
-     * Who the user can write to: the latest conversation first, then by name.
+     * Who the user can write to: the pinned chats, then the latest
+     * conversation first, then by name.
      *
      * @return Collection<int, TrainerClient>
      */
@@ -482,6 +500,13 @@ class MessagesController extends Controller
         return $query->get()
             ->each(fn (TrainerClient $record) => $this->visibleLatest($record, $user))
             ->sort(function (TrainerClient $a, TrainerClient $b) use ($user) {
+                // "Fissa chat": on top, the last pinned first.
+                $pinned = ($b->conversation?->pinnedAtFor($user)?->getTimestamp() ?? 0) <=> ($a->conversation?->pinnedAtFor($user)?->getTimestamp() ?? 0);
+
+                if ($pinned !== 0) {
+                    return $pinned;
+                }
+
                 $last = ($b->conversation?->latestMessage?->created_at?->getTimestamp() ?? 0) <=> ($a->conversation?->latestMessage?->created_at?->getTimestamp() ?? 0);
 
                 return $last !== 0 ? $last : strcasecmp($this->other($a, $user)->name, $this->other($b, $user)->name);
@@ -554,6 +579,7 @@ class MessagesController extends Controller
                 'at' => $last->created_at === null ? null : ClientBookingData::iso($last->created_at),
             ],
             'unread' => $last !== null && ($conversation?->unreadFor($user) ?? false),
+            'pinned' => $conversation?->pinnedAtFor($user) !== null,
         ];
     }
 

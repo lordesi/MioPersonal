@@ -12,7 +12,8 @@ export type SearchFilters = {
     disciplina?: string[] | null;
     /** One or more goal slugs: the trainer must work on all of them. */
     obiettivo?: string[] | null;
-    modalita?: 'presenza' | 'online' | null;
+    /** Where the trainer works: any of the ones chosen. */
+    modalita?: SearchMode[] | null;
     disponibilita?: 'oggi' | '3-giorni' | 'settimana' | null;
     /** "Scegli data": one day, YYYY-MM-DD (from today to 60 days later). */
     data?: string | null;
@@ -20,7 +21,6 @@ export type SearchFilters = {
     fascia?: 'mattina' | 'pomeriggio' | 'sera' | null;
     prezzo?: 'fino-35' | '35-50' | '50-75' | '75-100' | 'oltre-100' | null;
     valutazione?: '3' | '4' | '4-5' | null;
-    domicilio?: '1' | null;
     /** Only the client's saved trainers. */
     preferiti?: '1' | null;
     ordina?: 'slot' | 'prezzo' | 'valutazione' | null;
@@ -28,7 +28,7 @@ export type SearchFilters = {
 };
 
 /** The filters with more values: [] = not set. */
-type ListFilter = 'disciplina' | 'obiettivo';
+type ListFilter = 'disciplina' | 'obiettivo' | 'modalita';
 
 /** Every filter of the page, as the server sends it: null (or [] for the lists) = not set. */
 export type ActiveFilters = {
@@ -38,6 +38,29 @@ export type ActiveFilters = {
 } & {
     [Key in ListFilter]-?: NonNullable<SearchFilters[Key]>;
 };
+
+/** "Modalità": the places of TrainerSearchController::MODES. */
+export type SearchMode = 'palestra' | 'aperto' | 'online' | 'domicilio';
+
+export const searchModes: { value: SearchMode; label: string }[] = [
+    { value: 'palestra', label: 'In palestra o studio' },
+    { value: 'aperto', label: 'All’aperto' },
+    { value: 'online', label: 'Online' },
+    { value: 'domicilio', label: 'A domicilio' },
+];
+
+/** "Tutte le modalità", "Online", "Online +1". */
+export function modesLabel(modes: SearchMode[]): string {
+    const first = searchModes.find((mode) => modes.includes(mode.value));
+
+    if (first === undefined) {
+        return 'Tutte le modalità';
+    }
+
+    return modes.length > 1
+        ? `${first.label} +${modes.length - 1}`
+        : first.label;
+}
 
 /** A discipline or a city of the menus. */
 export type SearchOption = { value: string; label: string };

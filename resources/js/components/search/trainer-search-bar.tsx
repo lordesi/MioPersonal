@@ -2,20 +2,26 @@ import * as DialogPrimitive from '@radix-ui/react-dialog';
 import {
     Check,
     ChevronDown,
+    DoorOpen,
     Dumbbell,
+    House,
     MapPin,
     Navigation,
     Search,
     Target,
+    Trees,
+    Video,
     X,
 } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import CategoryNav from '@/components/mp/category-nav';
 import { Spinner } from '@/components/ui/spinner';
 import { useLocateCity } from '@/hooks/use-locate-city';
 import { useMunicipalitySearch } from '@/lib/municipalities';
-import type { SearchOption } from '@/lib/search';
+import { modesLabel, searchModes } from '@/lib/search';
+import type { SearchMode, SearchOption } from '@/lib/search';
 import { cn } from '@/lib/utils';
 import type { CityWithCoordinates } from '@/types';
 
@@ -30,7 +36,7 @@ export type SearchDraft = {
      * "provincia/milano", "regione/lombardia"), name = what the field shows.
      */
     city: { slug: string; name: string } | null;
-    modalita: 'presenza' | 'online' | null;
+    modalita: SearchMode[];
 };
 
 export const emptyDraft: SearchDraft = {
@@ -38,7 +44,7 @@ export const emptyDraft: SearchDraft = {
     obiettivo: [],
     nome: null,
     city: null,
-    modalita: null,
+    modalita: [],
 };
 
 type Section = 'cosa' | 'dove' | 'modalita';
@@ -60,21 +66,12 @@ type TrainerSearchBarProps = {
 const toggle = <T,>(list: T[], item: T): T[] =>
     list.includes(item) ? list.filter((x) => x !== item) : [...list, item];
 
-const modeLabel = (mode: SearchDraft['modalita']) =>
-    mode === 'presenza'
-        ? 'Dal vivo'
-        : mode === 'online'
-          ? 'Online'
-          : 'Dal vivo o online';
-
-/** "Dal vivo" and "Online" ticked → the filter (both or none = any). */
-function modeOf(live: boolean, online: boolean): SearchDraft['modalita'] {
-    if (live === online) {
-        return null;
-    }
-
-    return live ? 'presenza' : 'online';
-}
+const modeIcons: Record<SearchMode, LucideIcon> = {
+    palestra: DoorOpen,
+    aperto: Trees,
+    online: Video,
+    domicilio: House,
+};
 
 /** Matches "cali" in "Calisthenics", without accents or case. */
 const normalize = (text: string) =>
@@ -326,7 +323,7 @@ function MobilePanel({
             ) : (
                 <SectionRow
                     label="Modalità"
-                    value={modeLabel(draft.modalita)}
+                    value={modesLabel(draft.modalita)}
                     onClick={() => setSection('modalita')}
                 />
             )}
@@ -735,41 +732,46 @@ function WhereContent({ state }: { state: Draft }) {
     );
 }
 
-/** "Come vuoi allenarti": dal vivo, online, or both. */
+/**
+ * "Come vuoi allenarti": the four places, as chips that light up turquoise.
+ * More than one can be chosen; none = all of them.
+ */
 function ModeContent({ state }: { state: Draft }) {
     const { draft, update } = state;
-    const live = draft.modalita !== 'online';
-    const online = draft.modalita !== 'presenza';
-    // Nothing chosen = both: shown as both ticked.
-    const options = [
-        {
-            label: 'Dal vivo',
-            checked: live,
-            set: (on: boolean) => update({ modalita: modeOf(on, online) }),
-        },
-        {
-            label: 'Online',
-            checked: online,
-            set: (on: boolean) => update({ modalita: modeOf(live, on) }),
-        },
-    ];
 
     return (
-        <div className="flex flex-col gap-2.5 pb-3">
-            {options.map((option) => (
-                <label
-                    key={option.label}
-                    className="flex min-h-13 cursor-pointer items-center gap-3 rounded-2xl bg-surface-sunken px-4 text-base"
-                >
-                    <input
-                        type="checkbox"
-                        checked={option.checked}
-                        onChange={(event) => option.set(event.target.checked)}
-                        className="size-5 accent-brand"
-                    />
-                    {option.label}
-                </label>
-            ))}
+        <div
+            role="group"
+            aria-label="Modalità"
+            className="flex flex-wrap gap-2.5 pb-3"
+        >
+            {searchModes.map((mode) => {
+                const Icon = modeIcons[mode.value];
+
+                return (
+                    <button
+                        key={mode.value}
+                        type="button"
+                        aria-pressed={draft.modalita.includes(mode.value)}
+                        onClick={() =>
+                            update({
+                                // Kept in the order of the list: the same URL for the same choice.
+                                modalita: searchModes
+                                    .map((one) => one.value)
+                                    .filter(
+                                        (value) =>
+                                            (value === mode.value) !==
+                                            draft.modalita.includes(value),
+                                    ),
+                            })
+                        }
+                        className="chip h-11 px-4"
+                    >
+                        <Icon aria-hidden="true" className="size-4.5" />
+                        {mode.label}
+                    </button>
+                );
+            })}
         </div>
     );
 }
@@ -838,8 +840,8 @@ function DesktopSearch({
         {
             id: 'modalita',
             label: 'Modalità',
-            value: modeLabel(draft.modalita),
-            empty: draft.modalita === null,
+            value: modesLabel(draft.modalita),
+            empty: draft.modalita.length === 0,
         },
     ];
 

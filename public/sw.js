@@ -98,6 +98,11 @@ self.addEventListener('notificationclick', (event) => {
         return;
     }
 
+    // The same notification in the bell becomes read (MarkNotificationRead).
+    if (event.notification.data && event.notification.data.id) {
+        url.searchParams.set('notifica', event.notification.data.id);
+    }
+
     event.waitUntil(
         self.clients
             .matchAll({ type: 'window', includeUncontrolled: true })

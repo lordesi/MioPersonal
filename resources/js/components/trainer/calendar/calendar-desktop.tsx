@@ -1,9 +1,8 @@
 import {
     BigMonth,
+    DayStrip,
     HourRows,
     PeriodBar,
-    SessionList,
-    SmallMonth,
     ViewTabs,
     periodOf,
 } from '@/components/trainer/calendar/calendar-bits';
@@ -11,23 +10,19 @@ import {
     Avatar,
     SessionDetails,
 } from '@/components/trainer/calendar/session-row';
+import type { SessionRowContext } from '@/components/trainer/calendar/session-row';
 import type { CalendarViewProps } from '@/components/trainer/calendar/types';
 import WeekTimeGrid from '@/components/trainer/calendar/week-time-grid';
-import { mondayOf, monthName, sessionsLabel, weekDates } from '@/lib/calendar';
-import { formatDayLong } from '@/lib/format';
-
-/** "2026-11" → "Novembre 2026". */
-function monthTitle(month: string): string {
-    return monthName(month).replace(/^./u, (letter) => letter.toUpperCase());
-}
+import type { CalendarItem } from '@/lib/calendar';
+import { mondayOf, sessionsLabel, weekDates } from '@/lib/calendar';
 
 /**
  * "Calendario" on desktop (design "Trainer · Calendario · nuovo ·
  * desktop"): the title, the three views in the middle and "+" on the right,
- * then the period with its arrows. "Giorno" is the small month and the day
- * hour by hour; "Settimana" the 7 days hour by hour with the details of the
- * session chosen on the right; "Mese" the big month with the sessions of
- * the chosen day on the right.
+ * then the period with its arrows. "Giorno" is the 7 days of the week on
+ * top and the day hour by hour; "Settimana" the 7 days hour by hour; "Mese"
+ * the big month, where a day opens "Giorno". In "Settimana" and "Mese" the
+ * details of a session open on the right only once it is clicked.
  */
 export default function CalendarDesktop(props: CalendarViewProps) {
     const {
@@ -37,7 +32,6 @@ export default function CalendarDesktop(props: CalendarViewProps) {
         minDate,
         maxDate,
         items,
-        monthCounts,
         canAdd,
         selectedDay,
         selectedId,
@@ -55,6 +49,14 @@ export default function CalendarDesktop(props: CalendarViewProps) {
         .sort((a, b) => a.from - b.from);
     const weekCount = items.filter((item) => week.includes(item.date)).length;
     const selected = items.find((item) => item.id === selectedId) ?? null;
+    // Only a session of the week (or of the month) on screen opens the panel.
+    const shown =
+        selected !== null &&
+        (view === 'month'
+            ? selected.date.slice(0, 7) === focus.slice(0, 7)
+            : week.includes(selected.date))
+            ? selected
+            : null;
     const toggle = (id: number) => onSelect(selectedId === id ? null : id);
 
     return (
@@ -104,35 +106,26 @@ export default function CalendarDesktop(props: CalendarViewProps) {
                 />
 
                 {view === 'day' && (
-                    <div className="grid grid-cols-[340px_minmax(0,1fr)] items-start gap-14">
-                        <div className="flex flex-col gap-2.5">
-                            <b className="text-base font-bold">
-                                {monthTitle(selectedDay.slice(0, 7))}
-                            </b>
-                            <SmallMonth
-                                month={selectedDay.slice(0, 7)}
-                                counts={monthCounts}
-                                selectedDay={selectedDay}
-                                today={today}
-                                minDate={minDate}
-                                maxDate={maxDate}
-                                onPick={(date) => show('day', date)}
-                            />
-                        </div>
-                        <div className="flex flex-col gap-3">
-                            <span className="text-[15px] leading-5 text-muted-foreground">
-                                {sessionsLabel(dayItems.length)}
-                            </span>
-                            <HourRows
-                                date={selectedDay}
-                                today={today}
-                                items={dayItems}
-                                selectedId={selectedId}
-                                onToggle={toggle}
-                                onAddAt={canAdd ? onPickSlot : null}
-                                context={context}
-                            />
-                        </div>
+                    <div className="flex flex-col gap-5">
+                        <DayStrip
+                            week={week}
+                            items={items}
+                            selectedDay={selectedDay}
+                            today={today}
+                            onPick={(date) => show('day', date)}
+                        />
+                        <span className="text-[15px] leading-5 text-muted-foreground">
+                            {sessionsLabel(dayItems.length)}
+                        </span>
+                        <HourRows
+                            date={selectedDay}
+                            today={today}
+                            items={dayItems}
+                            selectedId={selectedId}
+                            onToggle={toggle}
+                            onAddAt={canAdd ? onPickSlot : null}
+                            context={context}
+                        />
                     </div>
                 )}
 
@@ -154,94 +147,97 @@ export default function CalendarDesktop(props: CalendarViewProps) {
                                 draft={draft}
                                 context={context}
                             />
-                            <aside
-                                aria-label="Dettagli della seduta"
-                                className="sticky top-6 flex w-85 shrink-0 flex-col gap-4 rounded-3xl bg-[#121315] p-5"
-                            >
-                                {selected ? (
-                                    <div className="flex flex-col gap-4">
-                                        <div className="flex items-center gap-3">
-                                            <Avatar
-                                                name={selected.title}
-                                                size={44}
-                                            />
-                                            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                                                <b className="truncate text-lg leading-5.5 font-semibold">
-                                                    {selected.title}
-                                                </b>
-                                                <span className="truncate text-sm leading-5 text-muted-foreground">
-                                                    {selected.detail}
-                                                </span>
-                                            </span>
-                                            <button
-                                                type="button"
-                                                aria-label="Chiudi"
-                                                onClick={() => onSelect(null)}
-                                                className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-[#1C1E21] text-foreground outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#42D7D9]"
-                                            >
-                                                <svg
-                                                    width="16"
-                                                    height="16"
-                                                    viewBox="0 0 24 24"
-                                                    fill="none"
-                                                    stroke="currentColor"
-                                                    strokeWidth="2"
-                                                    strokeLinecap="round"
-                                                    strokeLinejoin="round"
-                                                    aria-hidden="true"
-                                                >
-                                                    <path d="M18 6 6 18M6 6l12 12" />
-                                                </svg>
-                                            </button>
-                                        </div>
-                                        <SessionDetails
-                                            key={selected.id}
-                                            item={selected}
-                                            kind={context.kindOf(selected)}
-                                            context={context}
-                                        />
-                                    </div>
-                                ) : (
-                                    <p className="m-0 text-[15px] leading-5 text-muted-foreground">
-                                        Tocca una seduta per vedere orario, note
-                                        e per spostarla o annullarla.
-                                    </p>
-                                )}
-                            </aside>
+                            {shown && (
+                                <SessionPanel
+                                    item={shown}
+                                    context={context}
+                                    onClose={() => onSelect(null)}
+                                />
+                            )}
                         </div>
                     </div>
                 )}
 
                 {view === 'month' && (
-                    <div className="grid grid-cols-[minmax(0,1fr)_320px] items-start gap-10">
-                        <BigMonth
-                            month={focus.slice(0, 7)}
-                            items={items}
-                            selectedDay={selectedDay}
-                            today={today}
-                            onPick={(date) => show('month', date)}
-                            kindOf={context.kindOf}
-                        />
-                        <div className="flex flex-col gap-3">
-                            <h3 className="m-0 text-lg font-bold">
-                                {formatDayLong(selectedDay)}
-                            </h3>
-                            {dayItems.length > 0 ? (
-                                <SessionList
-                                    items={dayItems}
-                                    selectedId={selectedId}
-                                    onToggle={toggle}
-                                    context={context}
-                                />
-                            ) : (
-                                <p className="m-0 text-[15px] leading-5 text-muted-foreground">
-                                    Nessuna seduta.
-                                </p>
-                            )}
+                    <div className="flex items-start gap-5">
+                        <div className="min-w-0 flex-1">
+                            <BigMonth
+                                month={focus.slice(0, 7)}
+                                items={items}
+                                selectedDay={selectedDay}
+                                selectedId={shown?.id ?? null}
+                                today={today}
+                                onPick={(date) => show('day', date)}
+                                onPickSession={toggle}
+                                kindOf={context.kindOf}
+                            />
                         </div>
+                        {shown && (
+                            <SessionPanel
+                                item={shown}
+                                context={context}
+                                onClose={() => onSelect(null)}
+                            />
+                        )}
                     </div>
                 )}
             </div>
         </div>
+    );
+}
+
+/** The details of the session clicked, on the right of "Settimana" and "Mese". */
+function SessionPanel({
+    item,
+    context,
+    onClose,
+}: {
+    item: CalendarItem;
+    context: SessionRowContext;
+    onClose: () => void;
+}) {
+    return (
+        <aside
+            aria-label="Dettagli della seduta"
+            className="sticky top-6 flex w-85 shrink-0 flex-col gap-4 rounded-3xl bg-[#121315] p-5"
+        >
+            <div className="flex items-center gap-3">
+                <Avatar name={item.title} size={44} />
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <b className="truncate text-lg leading-5.5 font-semibold">
+                        {item.title}
+                    </b>
+                    <span className="truncate text-sm leading-5 text-muted-foreground">
+                        {item.detail}
+                    </span>
+                </span>
+                <button
+                    type="button"
+                    aria-label="Chiudi"
+                    onClick={onClose}
+                    className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-[#1C1E21] text-foreground outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#42D7D9]"
+                >
+                    <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                    >
+                        <path d="M18 6 6 18M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <SessionDetails
+                key={item.id}
+                item={item}
+                kind={context.kindOf(item)}
+                context={context}
+            />
+        </aside>
     );
 }

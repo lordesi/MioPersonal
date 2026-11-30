@@ -70,7 +70,7 @@ export default function ClientsView({
 }: ClientsViewComponentProps) {
     if (selected) {
         return (
-            <div className="flex max-w-240 flex-col gap-4">
+            <div className="flex flex-col gap-4">
                 <button
                     type="button"
                     onClick={() => open(null)}
@@ -228,7 +228,12 @@ function ClientTile({
             onClick={onOpen}
             className="flex min-w-0 flex-1 flex-col gap-3 rounded-[22px] bg-card p-4 text-left text-foreground outline-none hover:bg-[#17181b] focus-visible:ring-2 focus-visible:ring-ring lg:rounded-[24px] lg:p-4.5"
         >
-            <Initials name={client.name} size={48} className="text-base" />
+            <Initials
+                name={client.name}
+                src={client.avatar}
+                size={48}
+                className="text-base"
+            />
             <span className="flex min-w-0 flex-col gap-0.5">
                 <b className="truncate text-base leading-5.5 font-semibold lg:text-[17px]">
                     {client.name}
