@@ -14,8 +14,10 @@ use App\Notifications\GymLinkAccepted;
 use App\Notifications\GymLinkRequested;
 use App\Notifications\GymProfileDecided;
 use App\Notifications\SessionReminder;
+use App\Notifications\TrainerDailySummary;
 use App\Notifications\TrainerProfileDecided;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\Events\NotificationSent;
 use Illuminate\Notifications\Notification;
@@ -44,8 +46,9 @@ class QueuedNotificationsTest extends TestCase
             'GymLinkRequested' => [fn () => new GymLinkRequested(new GymTrainerLink)],
             'GymProfileDecided' => [fn () => new GymProfileDecided(new GymProfileReview, 'https://example.test')],
             'TrainerProfileDecided' => [fn () => new TrainerProfileDecided(new TrainerProfileReview, 'https://example.test')],
-            'SessionReminder' => [fn () => new SessionReminder(new Booking, SessionReminder::DAY_BEFORE)],
-            'GroupSessionReminder' => [fn () => new GroupSessionReminder(new GroupSession, SessionReminder::DAY_BEFORE)],
+            'SessionReminder' => [fn () => new SessionReminder(new Booking)],
+            'GroupSessionReminder' => [fn () => new GroupSessionReminder(new GroupSession)],
+            'TrainerDailySummary' => [fn () => new TrainerDailySummary(new Collection)],
         ];
     }
 

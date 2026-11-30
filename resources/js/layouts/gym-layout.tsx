@@ -40,7 +40,7 @@ function StatusNotice({
         },
         review: {
             title: 'Il profilo della palestra è in revisione',
-            text: 'Non compare ancora nella ricerca. Ti scriviamo appena è online.',
+            text: 'Non compare ancora nella ricerca. Ti avvisiamo appena è online.',
         },
         changes: {
             title: 'Il nostro team ti chiede di sistemare il profilo',

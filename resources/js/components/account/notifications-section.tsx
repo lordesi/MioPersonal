@@ -89,8 +89,8 @@ export default function NotificationsSection({
                     label="Promemoria prima delle sedute"
                     description={
                         role === 'trainer'
-                            ? 'Il giorno prima di ogni seduta confermata.'
-                            : 'Il giorno prima e 2 ore prima della seduta.'
+                            ? 'La sera prima, quante sedute hai il giorno dopo.'
+                            : '2 ore prima della seduta.'
                     }
                     checked={reminders}
                     onCheckedChange={saveReminders}

@@ -8,7 +8,6 @@ use App\Enums\UserRole;
 use App\Models\GroupSession;
 use App\Models\GroupSessionRegistration;
 use App\Models\User;
-use App\Notifications\GroupSessionChanged;
 use App\Notifications\GroupSessionJoined;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -87,7 +86,7 @@ class GroupSessionPlaces
         app(Waitlist::class)->notifyEvent($session);
     }
 
-    /** An organizer takes a place back: the client is told. */
+    /** An organizer takes a place back (no notification: the client sees it in the event). */
     public function remove(GroupSessionRegistration $registration): void
     {
         if (! $registration->isActive()) {
@@ -95,7 +94,6 @@ class GroupSessionPlaces
         }
 
         $registration->update(['status' => RegistrationStatus::Removed]);
-        $registration->user->notify(new GroupSessionChanged($registration->groupSession, GroupSessionChanged::REMOVED));
         app(Waitlist::class)->notifyEvent($registration->groupSession);
     }
 

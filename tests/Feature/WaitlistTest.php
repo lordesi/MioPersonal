@@ -248,6 +248,34 @@ class WaitlistTest extends TestCase
         $first->cancel(BookingActor::Client, $first->client);
 
         Notification::assertSentTo($me, WaitlistOpened::class, fn (WaitlistOpened $notification) => $notification->date === '2026-10-21');
+        // The time given back is known: it is in the text.
+        Notification::assertSentTo($me, WaitlistOpened::class, function (WaitlistOpened $notification) use ($me, $trainer) {
+            $push = $notification->toWebPush($me)->toArray();
+
+            return $push['title'] === "{$trainer->user->name} ha uno slot libero"
+                && $push['body'] === 'mer 21 ott alle 18:00. Hai '.WaitlistEntry::HOLD_HOURS.' ore per prenotarlo prima degli altri.';
+        });
+    }
+
+    public function test_without_the_time_given_back_only_the_day_is_told()
+    {
+        $trainer = $this->trainer();
+        $me = User::factory()->create();
+
+        $push = (new WaitlistOpened($trainer, '2026-10-21'))->toWebPush($me)->toArray();
+
+        $this->assertSame('mer 21 ott. Hai '.WaitlistEntry::HOLD_HOURS.' ore per prenotarlo prima degli altri.', $push['body']);
+    }
+
+    public function test_the_text_of_a_place_free_at_an_event()
+    {
+        $session = $this->event();
+        $me = User::factory()->create();
+
+        $push = (new WaitlistOpened($session))->toWebPush($me)->toArray();
+
+        $this->assertSame("Si è liberato un posto a {$session->title}", $push['title']);
+        $this->assertSame('gio 22 ott alle 08:00. Hai '.WaitlistEntry::HOLD_HOURS.' ore per iscriverti prima degli altri.', $push['body']);
     }
 
     public function test_a_session_moved_to_another_day_frees_the_old_one()

@@ -64,7 +64,7 @@ const sections: LegalSection[] = [
             <LegalList
                 items={[
                     'Quando prenoti, lo slot resta riservato per te finché il trainer conferma o rifiuta la richiesta, al massimo per 24 ore dall’invio.',
-                    'Se il trainer non risponde entro 24 ore, la richiesta decade e lo slot torna libero. Lo stato di ogni richiesta lo trovi nella tua area cliente; ti scriviamo via email quando il trainer conferma.',
+                    'Se il trainer non risponde entro 24 ore, la richiesta decade e lo slot torna libero. Lo stato di ogni richiesta lo trovi nella tua area cliente; ti avvisiamo con una notifica quando il trainer conferma.',
                     'Alcuni trainer confermano in automatico («Conferma immediata» sul profilo): in quel caso la prenotazione è confermata appena la invii.',
                     'Dopo la conferma il trainer riceve la tua email e il tuo telefono per organizzare la seduta. Nome e indirizzo dello studio sono indicati sul suo profilo.',
                 ]}
@@ -80,7 +80,7 @@ const sections: LegalSection[] = [
                     'Una richiesta non ancora confermata puoi annullarla dalla tua area fino all’inizio della seduta.',
                     'Una prenotazione confermata puoi annullarla gratuitamente fino al termine indicato sul profilo del trainer: 12, 24 o 48 ore prima (di norma 24). Dopo il termine non si può più annullare dalla piattaforma: accordati direttamente con il trainer.',
                     'Per cambiare orario annulli e prenoti di nuovo. Il trainer può proporti un altro orario: la seduta si sposta solo se accetti, e finché non rispondi resta quello di prima. Mentre c’è una proposta puoi anche annullare gratis.',
-                    'Il trainer può rifiutare una richiesta non ancora confermata. Se dopo la conferma non può più fare la seduta, la annulla e ti avvisiamo via email; una seduta di un pacchetto torna disponibile.',
+                    'Il trainer può rifiutare una richiesta non ancora confermata. Se dopo la conferma non può più fare la seduta, la annulla e ti avvisiamo con una notifica; una seduta di un pacchetto torna disponibile.',
                     'Entro 7 giorni dalla seduta il trainer può segnarla come saltata se non ti presenti. Le sedute saltate contano nella percentuale di presenza che vedono i trainer a cui chiedi una seduta; eventuali penali le concordi con lui. Se pensi che un’assenza sia sbagliata, scrivici.',
                     'Se un trainer chiude il profilo, le sue prenotazioni vengono annullate.',
                 ]}

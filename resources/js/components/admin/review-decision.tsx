@@ -94,7 +94,7 @@ export default function ReviewDecision({
                                 approved:
                                     'Approvato: il profilo è visibile nella ricerca.',
                                 changes: `Modifiche richieste: ${subject} le sistema e reinvia il profilo.`,
-                                rejected: `Rifiutato: ${subject} ha ricevuto l’email con il motivo.`,
+                                rejected: `Rifiutato: ${subject} ha ricevuto una notifica e vede il motivo nella sua area.`,
                                 review: '',
                             }[status]
                         }
@@ -197,7 +197,7 @@ export default function ReviewDecision({
                     <Textarea
                         id={rejectId}
                         rows={3}
-                        placeholder={`Lo riceverà via email ${subject}`}
+                        placeholder={`Lo vedrà ${subject} nella sua area`}
                         value={rejectMessage}
                         onChange={(event) =>
                             setRejectMessage(event.target.value)

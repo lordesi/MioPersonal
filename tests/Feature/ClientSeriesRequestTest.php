@@ -8,8 +8,6 @@ use App\Models\BookingSeries;
 use App\Models\City;
 use App\Models\TrainerProfile;
 use App\Models\User;
-use App\Notifications\BookingRepeatDeclined;
-use App\Notifications\BookingSeriesNotice;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
@@ -113,8 +111,6 @@ class ClientSeriesRequestTest extends TestCase
             $this->assertSame(BookingStatus::Confirmed, $session->status);
             $this->assertSame('Mon 18:00', $session->starts_at->setTimezone('Europe/Rome')->format('D H:i'));
         });
-
-        Notification::assertSentTo($this->client, BookingSeriesNotice::class, fn (BookingSeriesNotice $notice) => $notice->count === $sessions->count());
     }
 
     public function test_only_this_session_confirms_it_alone()
@@ -130,17 +126,15 @@ class ClientSeriesRequestTest extends TestCase
         $this->assertNull($booking->booking_series_id);
         $this->assertSame(0, BookingSeries::count());
         $this->assertSame(1, Booking::count());
-        Notification::assertSentTo($this->client, BookingRepeatDeclined::class);
     }
 
-    public function test_a_plain_request_sends_no_repeat_notice()
+    public function test_a_plain_request_makes_no_series()
     {
         $this->ask(['repeat_weekly' => false]);
 
         $this->actingAs($this->trainer->user)->post(route('trainer.requests.accept', Booking::sole()), ['weekly' => true]);
 
         $this->assertSame(0, BookingSeries::count());
-        Notification::assertNotSentTo($this->client, BookingRepeatDeclined::class);
     }
 
     public function test_automatic_confirmation_also_sets_the_sessions()

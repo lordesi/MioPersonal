@@ -13,6 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
+use NotificationChannels\WebPush\WebPushChannel;
 use Tests\TestCase;
 
 /** The bell of the site: the notifications saved for each person, and which events are still emailed. */
@@ -140,21 +141,16 @@ class NotificationCenterTest extends TestCase
         $this->assertNotNull($saved);
         $this->assertSame('Seduta confermata', $saved->data['title']);
         $this->assertSame(parse_url(route('client.bookings'), PHP_URL_PATH), $saved->data['url']);
-        $this->assertStringStartsWith('Con ', $saved->data['body']);
+        $this->assertStringContainsString(' con '.$booking->trainerProfile->user->name, $saved->data['body']);
         $this->assertNull($saved->read_at);
     }
 
-    public function test_only_what_must_be_read_without_the_site_is_still_emailed()
+    public function test_no_change_of_a_session_is_emailed()
     {
         $booking = Booking::factory()->confirmed()->create();
         $user = $booking->client;
 
-        foreach (['cancelled-by-trainer', 'proposed', 'guest-cancelled', 'guest-moved'] as $kind) {
-            $this->assertSame(['mail', 'database'], (new BookingChanged($booking, $kind))->via($user), $kind);
-        }
-
-        // The answers of the client to the trainer: bell and push.
-        foreach (['cancelled-by-client', 'accepted', 'declined'] as $kind) {
+        foreach (['cancelled-by-trainer', 'cancelled-by-client', 'guest-cancelled', 'proposed', 'trainer-proposed', 'accepted', 'declined', 'proposal-accepted', 'proposal-declined'] as $kind) {
             $this->assertSame(['database'], (new BookingChanged($booking, $kind))->via($user), $kind);
         }
     }
@@ -180,12 +176,14 @@ class NotificationCenterTest extends TestCase
         $this->assertSame(['Recente'], $user->notifications()->get()->pluck('data.title')->all());
     }
 
-    public function test_an_event_that_takes_place_again_is_not_emailed()
+    public function test_an_event_that_takes_place_again_is_only_in_the_bell()
     {
         $user = User::factory()->create();
+        $user->updatePushSubscription('https://fcm.googleapis.com/fcm/send/abc', 'key', 'token', 'aes128gcm');
+        $user = $user->fresh();
         $session = GroupSession::factory()->create();
 
         $this->assertSame(['database'], (new GroupSessionChanged($session, GroupSessionChanged::RESTORED))->via($user));
-        $this->assertSame(['mail', 'database'], (new GroupSessionChanged($session, GroupSessionChanged::CANCELLED))->via($user));
+        $this->assertSame(['database', WebPushChannel::class], (new GroupSessionChanged($session, GroupSessionChanged::CANCELLED))->via($user));
     }
 }

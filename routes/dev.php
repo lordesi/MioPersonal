@@ -3,7 +3,7 @@
 use App\Mail\ContactMessage;
 use App\Models\Booking;
 use App\Models\User;
-use App\Notifications\BookingChanged;
+use App\Notifications\Welcome;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Mail\Mailer;
@@ -21,9 +21,9 @@ Route::prefix('dev')->name('dev.')->group(function () {
     Route::inertia('layouts/trainer', 'dev/layouts/trainer')->name('layouts.trainer');
     Route::inertia('layouts/client', 'dev/layouts/client')->name('layouts.client');
 
-    // The emails that are still sent (the others are in the bell and the push),
-    // as they are sent, with the latest booking of the local database:
-    // verifica, password, annullata, proposta, contatti.
+    // The emails that are still sent (the notifications are in the bell and the push),
+    // as they are sent, to the client of the latest booking of the local database:
+    // verifica, password, benvenuto, contatti (to the team).
     // Add ?testo for the plain text version. Nothing is sent or saved.
     Route::get('email/{name}', function (string $name) {
         $booking = Booking::query()->whereNotNull('client_id')->with('client', 'trainerProfile.user')->latest()->firstOrFail();
@@ -33,8 +33,7 @@ Route::prefix('dev')->name('dev.')->group(function () {
         $mail = match ($name) {
             'verifica' => (new VerifyEmail)->toMail($client),
             'password' => (new ResetPassword('token-di-prova'))->toMail($client),
-            'annullata' => (new BookingChanged($booking, 'cancelled-by-trainer'))->toMail($client),
-            'proposta' => (new BookingChanged(tap($booking, fn (Booking $booking) => $booking->proposed_starts_at ??= now()->addDays(2)), 'proposed'))->toMail($client),
+            'benvenuto' => (new Welcome)->toMail($client),
             'contatti' => (new ContactMessage([
                 'roleLabel' => 'Un cliente',
                 'topicLabel' => 'Prenotazioni',

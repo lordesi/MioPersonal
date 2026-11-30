@@ -401,17 +401,40 @@ class BookingGuestsTest extends TestCase
         $booking = $this->groupBooking(3, confirmed: false);
         $friend = User::factory()->create();
         $booking->guests()->create(['user_id' => $friend->id]);
+        // The reminder is only a push: a phone with "Attiva le notifiche".
+        $friend->updatePushSubscription('https://fcm.googleapis.com/fcm/send/abc', 'key', 'token', 'aes128gcm');
 
         $booking->confirm();
         Notification::assertSentTo($friend, BookingConfirmed::class);
 
-        // Confirmed days ago: the session in 10 hours gets the day-before reminder.
+        // Confirmed days ago: 2 hours before the session (in 10 hours) the reminder leaves.
         $booking->forceFill(['confirmed_at' => now()->subDays(2)])->save();
+        $this->travel(9)->hours();
         app(SendSessionReminders::class)->handle();
+        $this->travel(-9)->hours();
         Notification::assertSentTo($friend, SessionReminder::class);
 
         $this->actingAs($booking->client)->patch(route('client.bookings.cancel', $booking))->assertRedirect();
-        Notification::assertSentTo($friend, BookingChanged::class, fn (BookingChanged $notification) => $notification->kind === 'guest-cancelled');
+        Notification::assertSentTo($friend, BookingChanged::class, function (BookingChanged $notification) use ($booking, $friend) {
+            $push = $notification->toWebPush($friend)->toArray();
+
+            return $notification->kind === 'guest-cancelled'
+                && $push['title'] === "{$booking->client?->first_name} ha annullato la seduta"
+                && str_ends_with($push['body'], ' con '.$booking->trainerProfile->user->name);
+        });
+    }
+
+    public function test_the_booker_finds_the_friend_who_joins_only_in_the_bell()
+    {
+        $booking = $this->groupBooking(3);
+        $friend = User::factory()->create(['first_name' => 'Sara']);
+        /** @var User $client */
+        $client = $booking->client;
+        $client->updatePushSubscription('https://fcm.googleapis.com/fcm/send/abc', 'key', 'token', 'aes128gcm');
+        $notification = new GuestJoined($booking, $friend);
+
+        $this->assertSame(['database'], $notification->via($client->fresh()));
+        $this->assertSame('Sara si allena con te', $notification->toArray($client)['title']);
     }
 
     public function test_the_trainer_sees_who_comes()

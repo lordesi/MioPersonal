@@ -7,7 +7,6 @@ use App\Enums\BookingActor;
 use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Models\User;
-use App\Notifications\BookingRepeatDeclined;
 use App\Support\TrainerSlots;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -42,8 +41,6 @@ class TrainerBookingRequestController extends Controller
         }
 
         if (! $weekly) {
-            $booking->client?->notify(new BookingRepeatDeclined($booking));
-
             return back();
         }
 

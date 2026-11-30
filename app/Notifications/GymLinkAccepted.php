@@ -46,7 +46,7 @@ class GymLinkAccepted extends Notification implements ShouldQueue
 
         if ($this->link->initiated_by === GymLinkSide::Trainer) {
             return $this->pushMessage(
-                "{$gym->name} ha accettato la tua richiesta",
+                "{$gym->name} ha accettato",
                 "Ora {$gym->name} compare nel tuo profilo e i clienti possono prenotarti lì.",
                 route('gyms.show', $gym->slug),
                 $tag,
@@ -54,7 +54,7 @@ class GymLinkAccepted extends Notification implements ShouldQueue
         }
 
         return $this->pushMessage(
-            "{$trainer} ha accettato il tuo invito",
+            "{$trainer} ha accettato",
             "Ora {$trainer} compare tra i trainer di {$gym->name}.",
             route('gym.trainers'),
             $tag,

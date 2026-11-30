@@ -13,7 +13,7 @@ import { send } from '@/routes/verification';
 const nextSteps = [
     { title: 'Profilo inviato', note: 'Fatto' },
     { title: 'Il team lo controlla', note: 'Di solito entro 48 ore' },
-    { title: 'Vai online', note: 'Ti avvisiamo via email' },
+    { title: 'Vai online', note: 'Ti avvisiamo con una notifica' },
 ];
 
 type SubmittedProps = {

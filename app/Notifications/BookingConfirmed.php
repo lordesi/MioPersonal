@@ -15,7 +15,7 @@ use NotificationChannels\WebPush\WebPushMessage;
 /**
  * The notification (bell inside the site, and the push with a device) to the
  * client when the session is confirmed: by the trainer from "Richieste", or at
- * once by "Conferma automatica". No email (daily limit of the mail provider).
+ * once by "Conferma automatica". No email.
  *
  * Queued, and sent only once the confirmation is saved (afterCommit).
  */
@@ -47,7 +47,8 @@ class BookingConfirmed extends Notification implements ShouldQueue
 
         return $this->pushMessage(
             'Seduta confermata',
-            'Con '.$booking->trainerProfile->user->name.' · '.BookingMailData::day($booking).' alle '.BookingMailData::hour($booking),
+            BookingMailData::day($booking).' alle '.BookingMailData::hour($booking).' con '.$booking->trainerProfile->user->name
+                .($booking->place_label === '' ? '' : " · {$booking->place_label}"),
             route('client.bookings'),
             "booking-{$booking->id}",
         );

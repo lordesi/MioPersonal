@@ -14,7 +14,7 @@ use NotificationChannels\WebPush\WebPushMessage;
 
 /**
  * "Invita un amico": to the booker, when a friend joins the session with the
- * link. Queued, sent once the place is saved (afterCommit).
+ * link. Only in the bell, no push. Queued, sent once the place is saved (afterCommit).
  */
 class GuestJoined extends Notification implements ShouldQueue
 {
@@ -35,7 +35,7 @@ class GuestJoined extends Notification implements ShouldQueue
      */
     public function via(object $notifiable): array
     {
-        return $this->inAppAndPush($notifiable);
+        return ['database'];
     }
 
     public function toWebPush(User $notifiable): WebPushMessage

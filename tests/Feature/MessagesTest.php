@@ -484,7 +484,7 @@ class MessagesTest extends TestCase
 
         $notification = Notification::sent($trainer, MessageReceived::class)->first();
         $push = $notification->toWebPush($trainer)->toArray();
-        $this->assertSame('Ti ha scritto un messaggio.', $push['body']);
+        $this->assertSame('Nuovo messaggio', $push['body']);
         $this->assertStringNotContainsString('Domani', json_encode($push, JSON_THROW_ON_ERROR));
         $this->assertSame(route('trainer.clients', ['con' => $record->id, 'chat' => 1]), $push['data']['url']);
 

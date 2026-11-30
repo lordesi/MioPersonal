@@ -38,8 +38,8 @@ class GroupSessionJoined extends Notification implements ShouldQueue
     public function toWebPush(User $notifiable): WebPushMessage
     {
         return $this->pushMessage(
-            'Posto confermato',
-            $this->session->title.', '.BookingMailData::when($this->session->starts_at),
+            "Sei iscritto a {$this->session->title}",
+            BookingMailData::when($this->session->starts_at).' · '.$this->session->placeLabel(),
             route('events.show', $this->session->slug),
             "event-{$this->session->id}",
         );

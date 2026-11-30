@@ -7,7 +7,6 @@ use App\Http\Controllers\Concerns\BuildsTrainerArea;
 use App\Models\ClientPayment;
 use App\Models\TrainerClient;
 use App\Models\TrainerClientNote;
-use App\Notifications\TrainerNoteShared;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -134,10 +133,6 @@ class TrainerClientRecordsController extends Controller
 
         if ($noteChanged) {
             $client->forceFill(['shared_note' => $sharedNote, 'shared_note_at' => $sharedNote === null ? null : now()])->save();
-
-            if ($sharedNote !== null) {
-                $client->user?->notify(new TrainerNoteShared($client));
-            }
         }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Scheda salvata.']);

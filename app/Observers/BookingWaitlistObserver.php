@@ -23,6 +23,8 @@ class BookingWaitlistObserver implements ShouldHandleEventsAfterCommit
         }
 
         $original = $booking->getOriginal('starts_at');
+        // The time given back: the one before the move, or the one cancelled.
+        $freed = $original === null ? null : CarbonImmutable::parse($original);
         $days = collect([$booking->starts_at, $original])
             ->filter()
             ->map(fn ($start) => CarbonImmutable::parse($start)->setTimezone(TrainerSlots::TIMEZONE)->toDateString())
@@ -41,7 +43,8 @@ class BookingWaitlistObserver implements ShouldHandleEventsAfterCommit
             $profile = $booking->trainerProfile()->with('workingHours')->first();
 
             if ($profile !== null) {
-                app(Waitlist::class)->notifyDay($profile, $day);
+                $freedHere = $freed !== null && $freed->setTimezone(TrainerSlots::TIMEZONE)->toDateString() === $day ? $freed : null;
+                app(Waitlist::class)->notifyDay($profile, $day, $freedHere);
             }
         }
     }

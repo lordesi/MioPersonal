@@ -3,6 +3,7 @@
 use App\Actions\Account\DeleteUser;
 use App\Actions\Bookings\GenerateSeries;
 use App\Actions\Bookings\SendSessionReminders;
+use App\Actions\Bookings\SendTrainerDailySummaries;
 use App\Actions\Catalog\ImportMunicipalities;
 use App\Actions\GroupSessions\SendGroupSessionReminders;
 use App\Actions\Trainer\DeleteTrainerProfile;
@@ -168,7 +169,7 @@ Artisan::command('bookings:expire', function () {
 // A slow run (many requests at once) must not overlap the next one: the same booking expired twice.
 Schedule::command('bookings:expire')->everyMinute()->withoutOverlapping();
 
-// The reminders the day before and 2 hours before a confirmed session, and an event
+// The reminders 2 hours before a confirmed session, and an event
 // (not while the events are switched off, config/features.php: their pages are a 404).
 Artisan::command('bookings:remind', function (SendSessionReminders $reminders, SendGroupSessionReminders $eventReminders) {
     $this->info("{$reminders->handle()} reminders sent.");
@@ -176,9 +177,16 @@ Artisan::command('bookings:remind', function (SendSessionReminders $reminders, S
     if (Features::events()) {
         $this->info("{$eventReminders->handle()} event reminders sent.");
     }
-})->purpose('Remind clients and trainers of their next confirmed sessions and events');
+})->purpose('Remind clients of their next confirmed sessions and events');
 
 Schedule::command('bookings:remind')->everyFiveMinutes()->withoutOverlapping();
+
+// "Domani hai 3 sedute": one push in the evening to each trainer with sessions tomorrow.
+Artisan::command('bookings:summary', function (SendTrainerDailySummaries $summaries) {
+    $this->info("{$summaries->handle()} trainers told about tomorrow.");
+})->purpose('Tell the trainers how many sessions they have tomorrow');
+
+Schedule::command('bookings:summary')->dailyAt(SendTrainerDailySummaries::AT)->timezone(TrainerSlots::TIMEZONE)->withoutOverlapping();
 
 // "Avvisami se si libera": the first ones in line for a free place or slot are told. Most
 // of the time it happens at once (a place given back, a booking cancelled); this catches the rest.

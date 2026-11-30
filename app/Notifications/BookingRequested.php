@@ -16,8 +16,7 @@ use NotificationChannels\WebPush\WebPushMessage;
 /**
  * The notification (bell inside the site, and the push with a device) to the
  * trainer when a client books: a request to answer, or a booking already
- * confirmed by "Conferma automatica". No email: it would use the daily limit
- * of the mail provider for every single booking.
+ * confirmed by "Conferma automatica". No email.
  *
  * Queued, and sent only once the booking is saved (afterCommit).
  */
@@ -30,7 +29,7 @@ class BookingRequested extends Notification implements ShouldQueue
         return PushCategory::Requests;
     }
 
-    /** Decided now: the trainer may answer before the queue sends the email. */
+    /** Decided now: the trainer may answer before the queue sends it. */
     public bool $alreadyConfirmed;
 
     public function __construct(public Booking $booking)
@@ -51,12 +50,13 @@ class BookingRequested extends Notification implements ShouldQueue
     public function toWebPush(User $notifiable): WebPushMessage
     {
         $booking = $this->booking;
-        $client = $booking->client?->publicName() ?? 'Un cliente';
-        $when = BookingMailData::day($booking).' alle '.BookingMailData::hour($booking);
+        $client = $booking->client?->publicName() ?? 'un cliente';
+        $when = BookingMailData::day($booking).' alle '.BookingMailData::hour($booking)
+            .($booking->repeat_weekly ? ' · ripetuta ogni settimana' : '');
 
         return $this->pushMessage(
-            $this->alreadyConfirmed ? 'Nuova prenotazione' : 'Nuova richiesta da confermare',
-            "{$client} · {$when}".($booking->repeat_weekly ? ' · chiede di ripeterla ogni settimana' : ''),
+            $this->alreadyConfirmed ? "Nuova prenotazione: {$client}" : "Nuova richiesta da {$client}",
+            $this->alreadyConfirmed ? $when : "{$when}. Conferma o rifiuta dall’app.",
             route($this->alreadyConfirmed ? 'trainer.today' : 'trainer.requests'),
             "booking-{$booking->id}",
         );
