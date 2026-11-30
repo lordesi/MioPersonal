@@ -37,7 +37,9 @@ class TrainerProfileEditController extends Controller
             // False until the team approves the profile: shown, but locked.
             'editable' => $profile?->isApproved() ?? false,
             'disciplines' => $profile ? CatalogOptions::disciplines() : [],
-            'cities' => $profile ? CatalogOptions::cities() : [],
+            'goals' => $profile ? CatalogOptions::goals() : [],
+            // The cities already chosen, with their names: the field asks the others while typing.
+            'cities' => CatalogOptions::profileCities($profile),
             // "In palestra": the gyms of MioPersonal.
             'gyms' => $profile ? CatalogOptions::gyms() : [],
             // "Foto della galleria": saved one action at a time by TrainerPhotoController.

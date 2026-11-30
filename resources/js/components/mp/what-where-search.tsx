@@ -1,10 +1,12 @@
 import { LocateFixed, MapPin, Search } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
+import CityField from '@/components/mp/city-field';
 import ComboField, { findOption } from '@/components/mp/combo-field';
 import type { ComboOption } from '@/components/mp/combo-field';
 import { Spinner } from '@/components/ui/spinner';
 import { useLocateCity } from '@/hooks/use-locate-city';
+import { rememberCities } from '@/lib/municipalities';
 import { cn } from '@/lib/utils';
 import type { CatalogOption, CityWithCoordinates } from '@/types';
 
@@ -28,7 +30,10 @@ type WhatWhereSearchProps = {
         placeholder: string;
         options: readonly ComboOption[];
     };
-    /** With the center: "Usa la mia posizione" on top of the list. */
+    /**
+     * The provincial capitals with their center: "Usa la mia posizione" on
+     * top of the list. The municipalities are asked to the server while typing.
+     */
     cities: readonly (CatalogOption | CityWithCoordinates)[];
     initialWhat?: FieldChoice;
     initialCity?: FieldChoice;
@@ -49,8 +54,8 @@ const hasCoordinates = (
 
 /**
  * "Cosa · Dove · Cerca" of the dark pages. "Cosa" suggests the options and
- * keeps any other text (e.g. a name); "Dove" suggests the cities, and a city
- * written in full counts as chosen.
+ * keeps any other text (e.g. a name); "Dove" suggests the municipalities
+ * while typing, and one written in full counts as chosen.
  */
 export default function WhatWhereSearch({
     what,
@@ -65,7 +70,12 @@ export default function WhatWhereSearch({
     className,
 }: WhatWhereSearchProps) {
     const [whatChoice, setWhatChoice] = useState(initialWhat);
-    const [cityChoice, setCityChoice] = useState(initialCity);
+    const [city, setCity] = useState(initialCity.value ?? '');
+
+    if (initialCity.value) {
+        rememberCities([{ value: initialCity.value, label: initialCity.text }]);
+    }
+    rememberCities(cities);
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -73,12 +83,11 @@ export default function WhatWhereSearch({
             whatChoice.value ??
             findOption(what.options, whatChoice.text)?.value;
         const words = whatChoice.text.trim();
-        const city = cityChoice.value ?? findCity(cities, cityChoice.text);
 
         onSearch({
             what: option ?? null,
             words: option || words === '' ? null : words,
-            city,
+            city: city === '' ? null : city,
         });
     };
 
@@ -106,31 +115,22 @@ export default function WhatWhereSearch({
                 size={size}
                 className={cn(layout === 'row' && 'md:flex-1')}
             />
-            <ComboField
+            <CityField
                 label="Dove"
                 icon={MapPin}
                 placeholder="Città o zona"
-                autoComplete="address-level2"
-                options={cities}
-                text={cityChoice.text}
-                onTextChange={(text) => setCityChoice({ text, value: null })}
-                onSelect={(option) =>
-                    setCityChoice({ text: option.label, value: option.value })
-                }
+                value={city}
+                onChange={(slug) => setCity(slug)}
                 header={
                     hasCoordinates(cities) ? (
                         <LocateButton
                             cities={cities}
-                            onFound={(city) =>
-                                setCityChoice({
-                                    text: city.label,
-                                    value: city.value,
-                                })
-                            }
+                            onFound={(found) => setCity(found.value)}
                         />
                     ) : undefined
                 }
                 size={size}
+                tone="outline"
                 className={cn(layout === 'row' && 'md:flex-1')}
             />
             <button
@@ -146,22 +146,6 @@ export default function WhatWhereSearch({
             {children}
         </form>
     );
-}
-
-/** The slug of the city written in "Dove": in full, or the first starting so. */
-function findCity(cities: readonly ComboOption[], text: string): string | null {
-    const exact = findOption(cities, text);
-
-    if (exact) {
-        return exact.value;
-    }
-
-    const start = text.trim().toLowerCase();
-
-    return start === ''
-        ? null
-        : (cities.find((city) => city.label.toLowerCase().startsWith(start))
-              ?.value ?? null);
 }
 
 function LocateButton({

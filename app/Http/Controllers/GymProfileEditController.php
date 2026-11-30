@@ -33,7 +33,8 @@ class GymProfileEditController extends Controller
         return Inertia::render('gym/profile', [
             'gymArea' => $this->gymArea(),
             'draft' => GymDraft::fromProfile($profile),
-            'cities' => CatalogOptions::cities(),
+            // The chosen city with its name: the field asks the others while typing.
+            'cities' => CatalogOptions::cityOptions([$profile->city->slug]),
             'amenities' => GymAmenity::options(),
         ]);
     }

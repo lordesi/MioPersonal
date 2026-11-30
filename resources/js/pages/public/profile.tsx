@@ -35,7 +35,6 @@ import { useShare } from '@/hooks/use-share';
 import { useTrainerBooking } from '@/hooks/use-trainer-booking';
 import { courseSearchUrl } from '@/lib/course';
 import { formatRating } from '@/lib/format';
-import { trainingGoals } from '@/lib/goals';
 import { gymSearchUrl } from '@/lib/gym';
 import { hoverPrefetch } from '@/lib/prefetch';
 import { searchUrl } from '@/lib/search';
@@ -109,16 +108,8 @@ export default function Profile({
               ? [{ caption: trainer.name, url: trainer.portraitUrl }]
               : [];
 
-    const goals = trainingGoals.filter((goal) =>
-        trainer.goals.includes(goal.value),
-    );
     // Disciplines and goals in one row; "Postura" can be both: shown once.
-    const tags = [
-        ...new Set([
-            ...trainer.disciplines,
-            ...goals.map((goal) => goal.label),
-        ]),
-    ];
+    const tags = [...new Set([...trainer.disciplines, ...trainer.goals])];
     const tagList = (className: string) =>
         tags.length > 0 && (
             <ul className={cn('flex flex-wrap gap-1.5 md:gap-2', className)}>

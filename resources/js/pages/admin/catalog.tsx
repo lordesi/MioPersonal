@@ -12,8 +12,10 @@ import { cn } from '@/lib/utils';
 import type { AdminCity, AdminDiscipline } from '@/types';
 
 type CatalogProps = {
-    /** In the order of the search filters, hidden ones included. */
+    /** In the order of the search filters (category by category), hidden ones included. */
     disciplines: AdminDiscipline[];
+    /** The groups a discipline can be in. */
+    categories: string[];
     /** Region => its cities, in alphabetical order. */
     citiesByRegion: Record<string, AdminCity[]>;
     /** The 20 regions, for the city form. */
@@ -54,6 +56,7 @@ function move(discipline: AdminDiscipline, direction: 'up' | 'down') {
 
 export default function Catalog({
     disciplines,
+    categories,
     citiesByRegion,
     regions,
 }: CatalogProps) {
@@ -67,7 +70,12 @@ export default function Catalog({
             <div className="grid items-start gap-4 xl:grid-cols-2">
                 <AdminPanel
                     title="Discipline"
-                    aside={<DisciplineDialog trigger={<AddButton />} />}
+                    aside={
+                        <DisciplineDialog
+                            categories={categories}
+                            trigger={<AddButton />}
+                        />
+                    }
                 >
                     <ul>
                         {disciplines.map((discipline, index) => (
@@ -81,7 +89,10 @@ export default function Catalog({
                                         variant="ghost"
                                         size="icon"
                                         aria-label={`Sposta ${discipline.name} più su`}
-                                        disabled={index === 0}
+                                        disabled={
+                                            disciplines[index - 1]?.category !==
+                                            discipline.category
+                                        }
                                         onClick={() => move(discipline, 'up')}
                                         className="size-8"
                                     >
@@ -93,7 +104,8 @@ export default function Catalog({
                                         size="icon"
                                         aria-label={`Sposta ${discipline.name} più giù`}
                                         disabled={
-                                            index === disciplines.length - 1
+                                            disciplines[index + 1]?.category !==
+                                            discipline.category
                                         }
                                         onClick={() => move(discipline, 'down')}
                                         className="size-8"
@@ -110,12 +122,16 @@ export default function Catalog({
                                 >
                                     {discipline.name}
                                     {!discipline.isActive && <HiddenBadge />}
+                                    <span className="text-xs font-normal text-muted-foreground">
+                                        {discipline.category ?? 'Altro'}
+                                    </span>
                                 </span>
                                 <span className="text-xs text-muted-foreground tabular-nums">
                                     {discipline.trainerCount} trainer
                                 </span>
                                 <DisciplineDialog
                                     discipline={discipline}
+                                    categories={categories}
                                     trigger={
                                         <Button
                                             type="button"

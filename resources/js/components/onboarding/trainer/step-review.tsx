@@ -13,7 +13,7 @@ import { shortDuration } from '@/components/trainer/services/pricing';
 import { Checkbox } from '@/components/ui/checkbox';
 import { darkCheckboxClassName } from '@/lib/dark-form';
 import { formatHours, formatPrice } from '@/lib/format';
-import { trainingGoals } from '@/lib/goals';
+import { useCityLabels } from '@/lib/municipalities';
 import { cn } from '@/lib/utils';
 import type { CatalogOption } from '@/types';
 
@@ -26,7 +26,7 @@ type StepReviewProps = {
     editing?: boolean;
     /** From the catalog, to show names instead of slugs. */
     disciplines: CatalogOption[];
-    cities: CatalogOption[];
+    goals: CatalogOption[];
     confirmed: boolean;
     onConfirmedChange: (confirmed: boolean) => void;
     /** "Modifica": opens that step. */
@@ -49,7 +49,7 @@ export default function StepReview({
     email,
     editing = false,
     disciplines,
-    cities,
+    goals,
     confirmed,
     onConfirmedChange,
     onEdit,
@@ -65,15 +65,17 @@ export default function StepReview({
     const experience = experienceOptions.find(
         (option) => option.value === draft.experience,
     )?.label;
-    const goalNames = trainingGoals
+    const goalNames = goals
         .filter((goal) => draft.goals.includes(goal.value))
         .map((goal) => goal.label);
     const placeNames = placeOptions
         .filter((place) => draft.places.includes(place.value))
         .map((place) => place.label);
-    const cityNames = [draft.city, ...draft.otherCities]
-        .filter((slug) => slug !== '')
-        .map((slug) => labelOf(cities, slug));
+    const citySlugs = [draft.city, ...draft.otherCities].filter(
+        (slug) => slug !== '',
+    );
+    const cityName = useCityLabels(citySlugs);
+    const cityNames = citySlugs.map((slug) => cityName(slug) || slug);
     const minPrice = minPriceCents(draft);
     const first = draft.pricing.firstSession;
     const certifications = draft.certifications.filter(

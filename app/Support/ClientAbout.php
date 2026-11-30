@@ -34,8 +34,8 @@ final class ClientAbout
             // Only the year is saved: the age the client turns this year.
             'age' => $preference->birth_year === null ? null : (int) now()->year - $preference->birth_year,
             'sex' => $preference->sex?->label(),
-            // A value of App\Enums\TrainingGoal: the page has the labels (goals.ts).
-            'goal' => $preference->goal?->value,
+            // The label of the goal: the list can change, the page doesn't know it.
+            'goal' => $preference->goal === null ? null : (collect(CatalogOptions::goals())->firstWhere('value', $preference->goal)['label'] ?? null),
             'level' => $preference->fitness_level?->label(),
             'experience' => $preference->training_experience?->label(),
             'activity' => $preference->activity_level?->label(),

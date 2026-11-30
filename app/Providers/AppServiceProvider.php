@@ -185,6 +185,8 @@ class AppServiceProvider extends ServiceProvider
         ]);
         // Content-Security-Policy reports (CspReportController): a page with a violation sends one per load.
         RateLimiter::for('csp-reports', fn (Request $request) => Limit::perMinute(30)->by($request->ip()));
+        // /api/disciplines, /api/goals, /api/municipalities: the city field asks while typing (with a pause).
+        RateLimiter::for('catalog-api', fn (Request $request) => Limit::perMinute(120)->by($request->ip()));
     }
 
     /**

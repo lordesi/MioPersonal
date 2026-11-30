@@ -1,4 +1,3 @@
-import type { TrainingGoal } from '@/lib/goals';
 import { search } from '@/routes/trainers';
 
 /**
@@ -11,8 +10,8 @@ export type SearchFilters = {
     nome?: string | null;
     /** One or more slugs: the trainer must do all of them. */
     disciplina?: string[] | null;
-    /** One or more goals: the trainer must work on all of them. */
-    obiettivo?: TrainingGoal[] | null;
+    /** One or more goal slugs: the trainer must work on all of them. */
+    obiettivo?: string[] | null;
     modalita?: 'presenza' | 'online' | null;
     disponibilita?: 'oggi' | '3-giorni' | 'settimana' | null;
     /** "Scegli data": one day, YYYY-MM-DD (from today to 60 days later). */
@@ -45,7 +44,9 @@ export type SearchOption = { value: string; label: string };
 
 /**
  * URL of the search page, keeping only the filters that are set.
- * The city goes in the path (/personal-trainer/roma); without it, all of Italy.
+ * The place goes in the path: a municipality (/personal-trainer/roma), a
+ * province (/personal-trainer/provincia/milano) or a region
+ * (/personal-trainer/regione/lombardia); without it, all of Italy.
  * Lists go in one value separated by commas: ?disciplina=crossfit,calisthenics.
  */
 export function searchUrl(
@@ -61,9 +62,11 @@ export function searchUrl(
             .filter(([, value]) => Boolean(value)),
     );
 
+    // Wayfinder would write the "/" of "provincia/milano" as %2F.
+    const italy = search.url(undefined, { query });
     const url = city
-        ? search.url({ city }, { query })
-        : search.url(undefined, { query });
+        ? italy.replace('/personal-trainer', `/personal-trainer/${city}`)
+        : italy;
 
     // The browser would write the commas as %2C: the plain ones read better.
     return url.replaceAll('%2C', ',');

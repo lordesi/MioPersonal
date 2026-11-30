@@ -22,6 +22,7 @@ import {
     timeOptions,
     weekdays,
 } from '@/components/onboarding/gym/draft';
+import CityField from '@/components/mp/city-field';
 import ChoiceChips from '@/components/shared/choice-chips';
 import NumberedSection from '@/components/trainer/area/numbered-section';
 import { Button } from '@/components/ui/button';
@@ -35,6 +36,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { rememberCities } from '@/lib/municipalities';
 import { cn } from '@/lib/utils';
 import { errorOf } from '@/lib/validation-message';
 import type { CatalogOption } from '@/types';
@@ -85,7 +87,12 @@ export function GymDetailsFields({
     errors,
     cities,
     step = 1,
-}: FieldsProps & { cities: CatalogOption[]; step?: ReactNode }) {
+}: FieldsProps & {
+    /** The chosen city, with its name. */
+    cities: CatalogOption[];
+    step?: ReactNode;
+}) {
+    rememberCities(cities);
     const length = draft.description.trim().length;
 
     return (
@@ -114,28 +121,14 @@ export function GymDetailsFields({
                     )}
                 </Field>
                 <Field label="Città" error={errors.city}>
-                    {(id) => (
-                        <Select
+                    {() => (
+                        <CityField
+                            label="Città"
+                            placeholder="Scegli la città"
                             value={draft.city}
-                            onValueChange={(city) => update({ city })}
-                        >
-                            <SelectTrigger
-                                id={id}
-                                className="h-11 w-full text-base"
-                            >
-                                <SelectValue placeholder="Scegli la città" />
-                            </SelectTrigger>
-                            <SelectContent className="max-h-80">
-                                {cities.map((city) => (
-                                    <SelectItem
-                                        key={city.value}
-                                        value={city.value}
-                                    >
-                                        {city.label}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
+                            onChange={(city) => update({ city })}
+                            tone="field"
+                        />
                     )}
                 </Field>
                 <Field label="CAP (facoltativo)" error={errors.postal_code}>

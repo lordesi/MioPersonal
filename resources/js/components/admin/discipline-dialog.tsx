@@ -21,6 +21,8 @@ import type { AdminDiscipline } from '@/types';
 type DisciplineDialogProps = {
     /** Leave it out to add a new discipline. */
     discipline?: AdminDiscipline;
+    /** The groups of the menus ("Forza", "Combattimento"…). */
+    categories: string[];
     /** The button that opens the window. */
     trigger: ReactNode;
 };
@@ -28,6 +30,7 @@ type DisciplineDialogProps = {
 /** "+ Aggiungi" and "Modifica" of a discipline, saved on the server. */
 export default function DisciplineDialog({
     discipline,
+    categories,
     trigger,
 }: DisciplineDialogProps) {
     const [open, setOpen] = useState(false);
@@ -82,6 +85,35 @@ export default function DisciplineDialog({
                                         aria-invalid={!!errors.name}
                                         className="h-11 text-base md:text-base"
                                     />
+                                )}
+                            </FormField>
+
+                            <FormField
+                                label="Categoria"
+                                hint="Il gruppo in cui compare nei menu."
+                                error={errors.category}
+                            >
+                                {({ id, describedBy }) => (
+                                    <select
+                                        id={id}
+                                        name="category"
+                                        defaultValue={
+                                            discipline?.category ?? ''
+                                        }
+                                        aria-describedby={describedBy}
+                                        aria-invalid={!!errors.category}
+                                        className="h-11 w-full rounded-md border border-input bg-transparent px-3 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                                    >
+                                        <option value="">Altro</option>
+                                        {categories.map((category) => (
+                                            <option
+                                                key={category}
+                                                value={category}
+                                            >
+                                                {category}
+                                            </option>
+                                        ))}
+                                    </select>
                                 )}
                             </FormField>
 

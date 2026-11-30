@@ -17,6 +17,7 @@ use App\Models\TrainerPlace;
 use App\Models\TrainerProfile;
 use App\Models\User;
 use App\Models\WaitlistEntry;
+use App\Support\CatalogOptions;
 use App\Support\CourseCard;
 use App\Support\Features;
 use App\Support\GroupSessionCard;
@@ -257,8 +258,8 @@ class TrainerProfileController extends Controller
             'cities' => $cities ?: ['Solo online'],
             'online' => TrainerCard::online($profile),
             'disciplines' => $profile->disciplines->pluck('name')->all(),
-            // App\Enums\TrainingGoal values: the page shows them with the labels of goals.ts.
-            'goals' => $profile->goals ?? [],
+            // The names of the goals, in the order of the list.
+            'goals' => array_column(array_filter(CatalogOptions::goals(), fn (array $goal) => in_array($goal['value'], $profile->goals ?? [], true)), 'label'),
             // The profile photo goes in the circle next to the name, not in the carousel.
             'portraitUrl' => $profile->photos->firstWhere('is_portrait', true)?->url('lg'),
             'photos' => $this->photos($profile),

@@ -217,6 +217,8 @@ export type AdminDiscipline = {
     name: string;
     /** In the search URL; fixed once created. */
     slug: string;
+    /** The group of the menus ("Forza"…); null = "Altro". */
+    category: string | null;
     /** false = hidden from search and registration. */
     isActive: boolean;
     trainerCount: number;

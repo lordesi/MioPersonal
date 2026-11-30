@@ -3,7 +3,6 @@
 namespace App\Http\Requests\Admin;
 
 use App\Models\City;
-use Database\Seeders\CitySeeder;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -41,14 +40,16 @@ class CityRequest extends FormRequest
         $city = $this->route('city');
 
         return [
+            // Two municipalities can share a name in different provinces (Castro BG, Castro LE).
             'name' => [
                 'required', 'string', 'max:100',
-                Rule::unique(City::class)->ignore($city instanceof City ? $city->id : null),
+                Rule::unique(City::class)->where('province_code', strtoupper(trim($this->string('province_code')->value())))->ignore($city instanceof City ? $city->id : null),
             ],
             'province_code' => ['required', 'regex:/^[A-Z]{2}$/'],
             // One of the 20 regions already in the list.
             'region' => ['required', Rule::in(City::query()->distinct()->pluck('region')->all())],
-            'coordinates' => ['required', 'string'],
+            // Optional: only the capitals have them ("Usa la mia posizione").
+            'coordinates' => ['nullable', 'string'],
             'lat' => ['required_with:coordinates', 'numeric', 'between:'.implode(',', self::LAT)],
             'lng' => ['required_with:coordinates', 'numeric', 'between:'.implode(',', self::LNG)],
             'is_active' => ['sometimes', 'boolean'],
@@ -68,8 +69,13 @@ class CityRequest extends FormRequest
                     return;
                 }
 
-                if (City::where('slug', CitySeeder::slug($this->string('name')->value()))->exists()) {
-                    $validator->errors()->add('name', 'Esiste già una città con questo nome.');
+                $exists = City::query()
+                    ->where('name', trim($this->string('name')->value()))
+                    ->where('province_code', strtoupper(trim($this->string('province_code')->value())))
+                    ->exists();
+
+                if ($exists) {
+                    $validator->errors()->add('name', 'Esiste già una città con questo nome in questa provincia.');
                 }
             },
             // Show the coordinate problems under the only field the page has.
@@ -87,11 +93,10 @@ class CityRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.unique' => 'Esiste già una città con questo nome.',
+            'name.unique' => 'Esiste già una città con questo nome in questa provincia.',
             'province_code.required' => 'Scrivi la sigla della provincia, es. MI.',
             'province_code.regex' => 'La sigla della provincia ha 2 lettere, es. MI.',
             'region.in' => 'Scegli una delle regioni dell\'elenco.',
-            'coordinates.required' => 'Incolla le coordinate da Google Maps, es. 45.4642, 9.1900.',
             'lat.required_with' => 'Incolla le coordinate da Google Maps, es. 45.4642, 9.1900.',
         ];
     }

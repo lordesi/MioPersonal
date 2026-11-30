@@ -13,13 +13,8 @@ import {
     pillInnerClassName,
     Section,
 } from '@/components/onboarding/dark-fields';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
+import CityField from '@/components/mp/city-field';
+import { rememberCities } from '@/lib/municipalities';
 import { cn } from '@/lib/utils';
 import type { CatalogOption } from '@/types';
 
@@ -27,6 +22,7 @@ type StepDetailsProps = {
     draft: GymDraft;
     update: (changes: Partial<GymDraft>) => void;
     errors: Partial<Record<string, string>>;
+    /** The chosen city, with its name. */
     cities: CatalogOption[];
 };
 
@@ -37,6 +33,7 @@ export default function StepDetails({
     errors,
     cities,
 }: StepDetailsProps) {
+    rememberCities(cities);
     const length = draft.description.trim().length;
 
     return (
@@ -86,33 +83,14 @@ export default function StepDetails({
                     </Field>
                     <div className="grid grid-cols-[minmax(0,1fr)_7.5rem] gap-2.5 md:grid-cols-[minmax(0,1fr)_10rem] md:gap-3">
                         <Field label="Città" error={errors.city}>
-                            {({ id, describedBy }) => (
-                                <Select
+                            {() => (
+                                <CityField
+                                    label="Città"
+                                    placeholder="Scegli la città"
                                     value={draft.city}
-                                    onValueChange={(city) => update({ city })}
-                                >
-                                    <SelectTrigger
-                                        id={id}
-                                        aria-describedby={describedBy}
-                                        aria-invalid={!!errors.city}
-                                        className={cn(
-                                            pillFieldClassName,
-                                            'h-13! justify-between pr-4 data-placeholder:font-normal data-placeholder:text-muted-foreground md:h-12.5! [&_svg]:size-5! [&_svg]:opacity-100',
-                                        )}
-                                    >
-                                        <SelectValue placeholder="Scegli la città" />
-                                    </SelectTrigger>
-                                    <SelectContent className="theme-dark max-h-80">
-                                        {cities.map((city) => (
-                                            <SelectItem
-                                                key={city.value}
-                                                value={city.value}
-                                            >
-                                                {city.label}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
+                                    onChange={(city) => update({ city })}
+                                    tone="field"
+                                />
                             )}
                         </Field>
                         <Field

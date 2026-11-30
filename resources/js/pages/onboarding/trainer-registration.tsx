@@ -52,6 +52,7 @@ import { home, login } from '@/routes';
 import { home as clientHome } from '@/routes/client';
 import { today } from '@/routes/trainer';
 import { check, store } from '@/routes/trainer/register';
+import { rememberCities } from '@/lib/municipalities';
 import type { CatalogOption, CityOption } from '@/types';
 
 /** The screens of the design "Diventa trainer · N di 9". */
@@ -171,6 +172,8 @@ type TrainerRegistrationProps = {
     account: { name: string; email: string } | null;
     /** Options of step 3, from the catalog. */
     disciplines: CatalogOption[];
+    goals: CatalogOption[];
+    /** The chosen cities of a profile being fixed, with their names. */
     cities: CityOption[];
     /** "In palestra": the approved gyms of MioPersonal. */
     gyms: GymOption[];
@@ -195,6 +198,7 @@ export default function TrainerRegistration({
     submitted,
     account,
     disciplines,
+    goals,
     cities,
     gyms,
     editing,
@@ -203,6 +207,7 @@ export default function TrainerRegistration({
     previewHref,
     usernameLinkPrefix,
 }: TrainerRegistrationProps) {
+    rememberCities(cities);
     const authUser = usePage().props.auth?.user;
     // The draft of "Salva ed esci" is kept per account in this browser.
     const userId = authUser?.id ?? null;
@@ -618,7 +623,7 @@ export default function TrainerRegistration({
                             draft={draft}
                             update={update}
                             disciplines={disciplines}
-                            cities={cities}
+                            goals={goals}
                             gymOptions={gyms}
                         />
                     )}
@@ -636,7 +641,7 @@ export default function TrainerRegistration({
                             email={email}
                             editing={editing}
                             disciplines={disciplines}
-                            cities={cities}
+                            goals={goals}
                             confirmed={confirmed}
                             onConfirmedChange={setConfirmed}
                             onEdit={goTo}

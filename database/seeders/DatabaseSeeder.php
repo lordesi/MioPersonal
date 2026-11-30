@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Actions\Catalog\ImportMunicipalities;
 use App\Models\User;
 use App\Support\Staging;
 use Illuminate\Database\Seeder;
@@ -20,6 +21,9 @@ class DatabaseSeeder extends Seeder
     {
         // Needed in production too: `php artisan db:seed --class=CatalogSeeder`.
         $this->call(CatalogSeeder::class);
+
+        // Every municipality, not only the capitals of CatalogSeeder: the city fields search them.
+        app(ImportMunicipalities::class)(database_path('data/istat-comuni.csv'));
 
         // Example trainers, never in production: in local and on the staging site.
         if (app()->isLocal() || Staging::active()) {

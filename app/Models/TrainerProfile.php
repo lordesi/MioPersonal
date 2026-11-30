@@ -33,7 +33,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property string $bio
  * @property TrainerExperience $experience
  * @property string|null $instagram the username only ("giulia.fit"), shown to everyone
- * @property list<string>|null $goals App\Enums\TrainingGoal values; null = not chosen yet
+ * @property list<string>|null $goals slugs of the `goals` table; null = not chosen yet
  * @property int|null $city_id
  * @property TrainerProfileStatus $status
  * @property CarbonImmutable|null $status_changed_at
@@ -374,17 +374,19 @@ class TrainerProfile extends Model
      * Trains in person in the city (main city, one of the others, or a gym
      * there). The search also shows the online-only trainers in every city:
      * this scope leaves them out, for the city pages given to search engines
-     * (see SitemapController).
+     * (see SitemapController). A province or a region: the ids of its
+     * municipalities (App\Support\Areas::cityIds()).
      *
      * @param  Builder<self>  $query
+     * @param  int|Builder<City>  $cities
      */
-    public function scopeBasedIn(Builder $query, int $cityId): void
+    public function scopeBasedIn(Builder $query, int|Builder $cities): void
     {
         $query->where(fn (Builder $inCity) => $inCity
-            ->where('city_id', $cityId)
-            ->orWhereHas('otherCities', fn (Builder $other) => $other->whereKey($cityId))
+            ->whereIn('city_id', is_int($cities) ? [$cities] : $cities)
+            ->orWhereHas('otherCities', fn (Builder $other) => $other->whereIn('cities.id', is_int($cities) ? [$cities] : $cities))
             // Only while the gym is public: a gym suspended or taken back for review doesn't count.
-            ->orWhereHas('places', fn (Builder $place) => $place->where('type', PlaceType::Gym)->where('city_id', $cityId)
+            ->orWhereHas('places', fn (Builder $place) => $place->where('type', PlaceType::Gym)->whereIn('city_id', is_int($cities) ? [$cities] : $cities)
                 ->whereHas('gymProfile', fn (Builder $gym) => $gym->approved())));
     }
 

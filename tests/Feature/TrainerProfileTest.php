@@ -149,7 +149,8 @@ class TrainerProfileTest extends TestCase
 
         $this->get(route('trainers.show', $profile->slug))
             ->assertInertia(fn (Assert $page) => $page
-                ->where('trainer.goals', ['muscle', 'posture'])
+                // Their names, in the order of the list.
+                ->where('trainer.goals', ['Massa muscolare e tonificazione', 'Postura'])
                 ->where('trainer.confirmLabel', 'Conferma entro 12 ore')
             );
 

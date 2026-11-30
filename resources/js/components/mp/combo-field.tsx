@@ -18,6 +18,16 @@ type ComboFieldProps = {
     onSelect: (option: ComboOption) => void;
     /** Above the suggestions, e.g. "Usa la mia posizione". */
     header?: ReactNode;
+    /**
+     * false: the options are already the matches (asked to the server while
+     * typing), shown as they are.
+     */
+    filter?: boolean;
+    /**
+     * Under the suggestions, read by screen readers when it changes: e.g.
+     * "Cerco…" or "Nessun comune con questo nome.".
+     */
+    status?: ReactNode;
     type?: 'search' | 'text';
     autoComplete?: string;
     /** "lg" in the hero of the home (52px), "md" in the search page (48px). */
@@ -54,6 +64,8 @@ export default function ComboField({
     onTextChange,
     onSelect,
     header,
+    filter = true,
+    status,
     type = 'text',
     autoComplete = 'off',
     size = 'lg',
@@ -67,11 +79,12 @@ export default function ComboField({
 
     const query = fold(text);
     const matches = (
-        query === ''
+        query === '' || !filter
             ? options
             : options.filter((option) => fold(option.label).includes(query))
     ).slice(0, MAX_SUGGESTIONS);
-    const showList = open && (matches.length > 0 || header !== undefined);
+    const showList =
+        open && (matches.length > 0 || header !== undefined || Boolean(status));
 
     const pick = (option: ComboOption) => {
         onSelect(option);
@@ -174,8 +187,20 @@ export default function ComboField({
                             </li>
                         ))}
                     </ul>
+                    {status && matches.length === 0 && (
+                        <p
+                            aria-hidden="true"
+                            className="px-3 py-2.5 text-[15px] text-muted-foreground"
+                        >
+                            {status}
+                        </p>
+                    )}
                 </div>
             )}
+            {/* Outside the list: it is there also when the list is closed. */}
+            <span role="status" aria-live="polite" className="sr-only">
+                {showList ? status : null}
+            </span>
         </div>
     );
 }

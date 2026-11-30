@@ -155,7 +155,11 @@ class CompleteProfileController extends Controller
 
         return [
             'disciplines' => CatalogOptions::disciplines(),
+            'goals' => CatalogOptions::goals(),
+            // The capitals with their center, for "Usa la mia posizione".
             'cities' => CatalogOptions::citiesWithCoordinates(),
+            // The saved city with its name: the field asks the others while typing.
+            'chosenCities' => CatalogOptions::cityOptions([$user->clientPreference?->city?->slug]),
             'preferences' => $this->savedPreferences($user->clientPreference),
             // "Anno di nascita": from the youngest adult to the oldest year accepted.
             'birthYears' => [
@@ -183,7 +187,7 @@ class CompleteProfileController extends Controller
         return [
             'city' => $preference->city?->slug,
             'mode' => $preference->mode?->value,
-            'goal' => $preference->goal?->value,
+            'goal' => $preference->goal,
             'disciplines' => collect($preference->discipline_ids ?? [])
                 ->filter(fn (int $id) => $slugs->has($id))
                 ->map(fn (int $id) => $slugs[$id])

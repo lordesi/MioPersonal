@@ -114,7 +114,11 @@ Route::get('llms.txt', LlmsTxtController::class)->name('llms');
 Route::get('{indexNowKey}.txt', IndexNowKeyController::class)->where('indexNowKey', '[A-Za-z0-9-]{8,128}')->name('indexnow.key');
 // "Come funziona": what MioPersonal is, the page AI assistants and search engines can quote.
 Route::get('come-funziona', HowItWorksController::class)->name('how-it-works');
-// /personal-trainer = all of Italy, /personal-trainer/roma = one city (404 if unknown).
+// /personal-trainer = all of Italy, /personal-trainer/roma = one municipality (404 if unknown),
+// /personal-trainer/provincia/milano and /personal-trainer/regione/lombardia. A place without
+// trainers of its own goes (301) to the next bigger one: see TrainerSearchController.
+Route::get('personal-trainer/provincia/{province}', [TrainerSearchController::class, 'province'])->name('trainers.province');
+Route::get('personal-trainer/regione/{region}', [TrainerSearchController::class, 'region'])->name('trainers.region');
 Route::get('personal-trainer/{city:slug?}', TrainerSearchController::class)->name('trainers.search');
 // An old link (before the usernames) goes to the current one: see RedirectLegacySlug.
 Route::get('trainer/{slug}', TrainerProfileController::class)->middleware('legacy-slug:trainer')->name('trainers.show');

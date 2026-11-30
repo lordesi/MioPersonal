@@ -14,8 +14,7 @@ import type { ReactNode } from 'react';
 import CategoryNav from '@/components/mp/category-nav';
 import { Spinner } from '@/components/ui/spinner';
 import { useLocateCity } from '@/hooks/use-locate-city';
-import { trainingGoals } from '@/lib/goals';
-import type { TrainingGoal } from '@/lib/goals';
+import { useMunicipalitySearch } from '@/lib/municipalities';
 import type { SearchOption } from '@/lib/search';
 import { cn } from '@/lib/utils';
 import type { CityWithCoordinates } from '@/types';
@@ -23,9 +22,13 @@ import type { CityWithCoordinates } from '@/types';
 /** What the search panel sets: the "Cosa", the "Dove" and the "Modalità". */
 export type SearchDraft = {
     disciplina: string[];
-    obiettivo: TrainingGoal[];
+    obiettivo: string[];
     /** Words of the trainer's name. */
     nome: string | null;
+    /**
+     * Where: slug = the path after /personal-trainer/ ("roma",
+     * "provincia/milano", "regione/lombardia"), name = what the field shows.
+     */
     city: { slug: string; name: string } | null;
     modalita: 'presenza' | 'online' | null;
 };
@@ -44,7 +47,11 @@ type TrainerSearchBarProps = {
     /** The search in the address bar. */
     value: SearchDraft;
     disciplines: SearchOption[];
+    goals: SearchOption[];
+    /** The provincial capitals, for "Usa la mia posizione". */
     cities: CityWithCoordinates[];
+    /** The provinces and the regions (value = their path), after the municipalities. */
+    areas: SearchOption[];
     onSearch: (draft: SearchDraft) => void;
     /** Phones: the round "Filtri" button next to the pill. */
     filters: ReactNode;
@@ -82,6 +89,8 @@ function useDraft(
     value: SearchDraft,
     disciplines: SearchOption[],
     cities: CityWithCoordinates[],
+    goals: SearchOption[],
+    areas: SearchOption[],
 ) {
     const [draft, setDraft] = useState(value);
     // What is written in "Cosa": resolved on "Cerca" (see `final`).
@@ -102,9 +111,7 @@ function useDraft(
         const discipline = disciplines.find(
             (option) => normalize(option.label) === name,
         );
-        const goal = trainingGoals.find(
-            (option) => normalize(option.label) === name,
-        );
+        const goal = goals.find((option) => normalize(option.label) === name);
 
         if (words === '') {
             return { ...draft, nome: null };
@@ -150,8 +157,7 @@ function useDraft(
         ),
         ...final.obiettivo.map(
             (goal) =>
-                trainingGoals.find((option) => option.value === goal)?.label ??
-                goal,
+                goals.find((option) => option.value === goal)?.label ?? goal,
         ),
         ...(final.nome ? [`«${final.nome}»`] : []),
     ];
@@ -166,6 +172,8 @@ function useDraft(
         final,
         located,
         whatLabels,
+        goals,
+        areas,
     };
 }
 
@@ -195,13 +203,15 @@ export default function TrainerSearchBar(props: TrainerSearchBarProps) {
 function MobileSearch({
     value,
     disciplines,
+    goals,
     cities,
+    areas,
     onSearch,
     filters,
 }: TrainerSearchBarProps) {
     const [open, setOpen] = useState(false);
     const summary = [
-        ...useDraft(value, disciplines, cities).whatLabels,
+        ...useDraft(value, disciplines, cities, goals, areas).whatLabels,
         ...(value.city ? [value.city.name] : []),
     ].join(' · ');
 
@@ -225,7 +235,9 @@ function MobileSearch({
                             key={String(open)}
                             value={value}
                             disciplines={disciplines}
+                            goals={goals}
                             cities={cities}
+                            areas={areas}
                             onSearch={(draft) => {
                                 setOpen(false);
                                 onSearch(draft);
@@ -237,7 +249,12 @@ function MobileSearch({
             </div>
             <CategoryNav
                 current="trainer"
-                city={value.city?.slug ?? null}
+                // The other searches have no province or region pages.
+                city={
+                    value.city && !value.city.slug.includes('/')
+                        ? value.city.slug
+                        : null
+                }
                 className="mx-2 mt-4.5 border-b border-separator"
             />
         </div>
@@ -247,10 +264,12 @@ function MobileSearch({
 function MobilePanel({
     value,
     disciplines,
+    goals,
     cities,
+    areas,
     onSearch,
 }: Omit<TrainerSearchBarProps, 'filters'>) {
-    const state = useDraft(value, disciplines, cities);
+    const state = useDraft(value, disciplines, cities, goals, areas);
     const { draft } = state;
     const [section, setSection] = useState<Section>('cosa');
 
@@ -290,7 +309,7 @@ function MobilePanel({
 
             {section === 'dove' ? (
                 <PanelCard title="Dove?">
-                    <WhereContent state={state} cities={cities} />
+                    <WhereContent state={state} />
                 </PanelCard>
             ) : (
                 <SectionRow
@@ -456,14 +475,18 @@ function WhatField({
 }
 
 /** The options of "Cosa" that contain the text (all of them when empty). */
-function whatMatches(text: string, disciplines: SearchOption[]) {
+function whatMatches(
+    text: string,
+    disciplines: SearchOption[],
+    goals: SearchOption[],
+) {
     const query = normalize(text);
     const match = (label: string) =>
         query === '' || normalize(label).includes(query);
 
     return {
         disciplines: disciplines.filter((option) => match(option.label)),
-        goals: trainingGoals.filter((option) => match(option.label)),
+        goals: goals.filter((option) => match(option.label)),
     };
 }
 
@@ -476,7 +499,7 @@ function MobileWhat({
 }) {
     const { draft, pick, located, text, setText } = state;
     const [more, setMore] = useState(false);
-    const matches = whatMatches(text, disciplines);
+    const matches = whatMatches(text, disciplines, state.goals);
     const typing = text.trim() !== '';
     const rows = [
         ...matches.disciplines.map((option) => ({
@@ -582,32 +605,43 @@ function MobileWhat({
     );
 }
 
-/** "Dove": the city, or the closest one to the position. */
-function WhereContent({
-    state,
-    cities,
-}: {
-    state: Draft;
-    cities: CityWithCoordinates[];
-}) {
-    const { draft, update, located } = state;
+/** The rows of "Dove": a municipality (from the server), a province or a region. */
+type WhereRow = { value: string; label: string; subtitle: string };
+
+/**
+ * "Dove": one of the ~7,900 municipalities (asked to the server while
+ * typing), a province or a region, or the closest capital to the position.
+ */
+function WhereContent({ state }: { state: Draft }) {
+    const { draft, update, located, areas } = state;
     const [text, setText] = useState('');
     const query = normalize(text);
-    const matches =
+    const search = useMunicipalitySearch(text, 6);
+    const areaMatches =
         query === ''
             ? []
-            : cities
-                  .filter((city) => normalize(city.label).startsWith(query))
-                  .concat(
-                      cities.filter(
-                          (city) =>
-                              !normalize(city.label).startsWith(query) &&
-                              normalize(
-                                  `${city.label} ${city.region}`,
-                              ).includes(query),
-                      ),
+            : areas
+                  .filter((area) =>
+                      normalize(area.label)
+                          .split(/[\s']+/)
+                          .some((word) => word.startsWith(query)),
                   )
-                  .slice(0, 6);
+                  .slice(0, 3);
+    const matches: WhereRow[] = [
+        ...search.options.map((city) => ({
+            value: city.value,
+            label: city.label,
+            subtitle: 'Comune',
+        })),
+        ...areaMatches.map((area) => ({
+            value: area.value,
+            label: area.label,
+            subtitle: area.value.startsWith('provincia/')
+                ? 'Provincia'
+                : 'Regione',
+        })),
+    ];
+    const waiting = query !== '' && search.loading && areaMatches.length === 0;
 
     return (
         <div className="flex flex-col">
@@ -619,8 +653,8 @@ function WhereContent({
                 <input
                     type="text"
                     autoComplete="address-level2"
-                    aria-label="Città o zona"
-                    placeholder="Città o regione"
+                    aria-label="Comune, provincia o regione"
+                    placeholder="Comune, provincia o regione"
                     value={text}
                     onChange={(event) => setText(event.target.value)}
                     className="min-w-0 flex-1 bg-transparent text-[17px] text-foreground outline-none placeholder:text-muted-foreground"
@@ -660,28 +694,42 @@ function WhereContent({
                         onClick={() => update({ city: null })}
                     />
                 )}
-                {matches.map((city) => (
+                {matches.map((place) => (
                     <SuggestionRow
-                        key={city.value}
-                        selected={draft.city?.slug === city.value}
+                        key={place.value}
+                        selected={draft.city?.slug === place.value}
                         icon={
                             <MapPin aria-hidden="true" className="size-5.5" />
                         }
-                        title={city.label}
-                        subtitle={city.region}
+                        title={place.label}
+                        subtitle={place.subtitle}
                         onClick={() => {
                             update({
-                                city: { slug: city.value, name: city.label },
+                                city: { slug: place.value, name: place.label },
                             });
                             setText('');
                         }}
                     />
                 ))}
-                {query !== '' && matches.length === 0 && (
-                    <p className="py-2 text-[15px] text-muted-foreground">
-                        Nessuna città con questo nome.
-                    </p>
-                )}
+                <p
+                    role="status"
+                    aria-live="polite"
+                    className={cn(
+                        'py-2 text-[15px] text-muted-foreground',
+                        (query === '' || (matches.length > 0 && !waiting)) &&
+                            'sr-only',
+                    )}
+                >
+                    {query === ''
+                        ? ''
+                        : waiting
+                          ? 'Cerco…'
+                          : matches.length === 0
+                            ? search.failed
+                                ? 'Non riusciamo a cercare i comuni: riprova tra poco.'
+                                : 'Nessun luogo con questo nome.'
+                            : `${matches.length} risultati`}
+                </p>
             </div>
         </div>
     );
@@ -733,10 +781,12 @@ function ModeContent({ state }: { state: Draft }) {
 function DesktopSearch({
     value,
     disciplines,
+    goals,
     cities,
+    areas,
     onSearch,
 }: TrainerSearchBarProps) {
-    const state = useDraft(value, disciplines, cities);
+    const state = useDraft(value, disciplines, cities, goals, areas);
     const { draft } = state;
     const [open, setOpen] = useState<Section | null>(null);
     const ref = useRef<HTMLDivElement>(null);
@@ -839,10 +889,7 @@ function DesktopSearch({
                             {segment.id === 'dove' && open === 'dove' && (
                                 // The bar's padding: 6px below the segment.
                                 <DesktopPanel className="top-[calc(100%+18px)] left-0 w-110 p-6">
-                                    <WhereContent
-                                        state={state}
-                                        cities={cities}
-                                    />
+                                    <WhereContent state={state} />
                                 </DesktopPanel>
                             )}
                         </div>
@@ -928,7 +975,7 @@ function DesktopWhat({
     disciplines: SearchOption[];
 }) {
     const { draft, pick, text, setText } = state;
-    const matches = whatMatches(text, disciplines);
+    const matches = whatMatches(text, disciplines, state.goals);
     const none = matches.disciplines.length === 0 && matches.goals.length === 0;
 
     // The field across the top, then disciplines and goals side by side.

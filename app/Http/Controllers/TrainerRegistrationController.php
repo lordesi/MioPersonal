@@ -48,7 +48,9 @@ class TrainerRegistrationController extends Controller
             'submitted' => $submitted,
             // Options of step 3.
             'disciplines' => CatalogOptions::disciplines(),
-            'cities' => CatalogOptions::cities(),
+            'goals' => CatalogOptions::goals(),
+            // The cities already chosen, with their names: the field asks the others while typing.
+            'cities' => CatalogOptions::profileCities($profile),
             // "In palestra": the gyms of MioPersonal.
             'gyms' => CatalogOptions::gyms(),
             // A logged-in client keeps the account: step 1 only asks for the trainer terms.

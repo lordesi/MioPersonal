@@ -1,5 +1,4 @@
 import type { HourRange } from '@/lib/hours';
-import type { TrainingGoal } from '@/lib/goals';
 import type { ClientProgressSummary, WeightPoint } from './progress';
 import type { TrainerGym } from './gym';
 import type { SocialLink } from './social';
@@ -121,8 +120,8 @@ export type TrainerProfile = {
     cities: string[];
     online: 'also' | 'only' | null;
     disciplines: string[];
-    /** Labels in trainingGoals (lib/goals.ts). */
-    goals: TrainingGoal[];
+    /** The names of the trainer's goals. */
+    goals: string[];
     /** The profile photo, for the circle next to the name; null = the initials. */
     portraitUrl: string | null;
     /** The gallery (carousel), without the profile photo; may be empty. */
@@ -303,7 +302,7 @@ export type TrainerBookingRequest = TrainerSession & {
 
 /**
  * "Sul cliente" (App\Support\ClientAbout): the answers of "Su di te", for the
- * trainers the client booked. Labels in Italian, except `goal` (goals.ts).
+ * trainers the client booked. Labels in Italian.
  * Height and weight only with the client's consent.
  */
 export type ClientAbout = {

@@ -12,6 +12,7 @@ import {
     areaButtonClassName,
     areaTitleClassName,
 } from '@/components/mp/area-bits';
+import { rememberCities } from '@/lib/municipalities';
 import { cn } from '@/lib/utils';
 import { update } from '@/routes/client/profile';
 import type { CatalogOption, CityWithCoordinates } from '@/types';
@@ -19,7 +20,11 @@ import type { CatalogOption, CityWithCoordinates } from '@/types';
 type EditProfileProps = {
     /** From the catalog. */
     disciplines: CatalogOption[];
+    goals: CatalogOption[];
+    /** The provincial capitals, for "Usa la mia posizione". */
     cities: CityWithCoordinates[];
+    /** The saved city, with its name. */
+    chosenCities: CatalogOption[];
     /** Null until the client saves the answers once. */
     preferences: SavedPreferences | null;
     birthYears: BirthYears;
@@ -33,10 +38,13 @@ type EditProfileProps = {
  */
 export default function EditProfile({
     disciplines,
+    goals,
     cities,
+    chosenCities,
     preferences,
     birthYears,
 }: EditProfileProps) {
+    rememberCities([...cities, ...chosenCities]);
     const { auth } = usePage().props;
     const form = useForm(preferencesFormData(preferences));
 
@@ -72,6 +80,7 @@ export default function EditProfile({
                         data={form.data}
                         setData={form.setData}
                         disciplines={disciplines}
+                        goals={goals}
                         cities={cities}
                         birthYears={birthYears}
                     />

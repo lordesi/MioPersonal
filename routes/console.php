@@ -3,6 +3,7 @@
 use App\Actions\Account\DeleteUser;
 use App\Actions\Bookings\GenerateSeries;
 use App\Actions\Bookings\SendSessionReminders;
+use App\Actions\Catalog\ImportMunicipalities;
 use App\Actions\GroupSessions\SendGroupSessionReminders;
 use App\Actions\Trainer\DeleteTrainerProfile;
 use App\Actions\Trainer\RelinkServices;
@@ -403,3 +404,19 @@ Artisan::command('photos:strip-metadata', function () {
 
     return 0;
 })->purpose('Remove metadata (GPS…) from the photos uploaded so far');
+
+// Every Italian municipality from the ISTAT list "Elenco dei comuni italiani" (CSV), downloaded by
+// hand from istat.it: see App\Actions\Catalog\ImportMunicipalities. Safe to run again.
+Artisan::command('municipalities:import {file : The ISTAT CSV} {--force : Also when many municipalities would be switched off}', function (string $file) {
+    try {
+        $result = app(ImportMunicipalities::class)($file, (bool) $this->option('force'));
+    } catch (RuntimeException $problem) {
+        $this->error($problem->getMessage());
+
+        return 1;
+    }
+
+    $this->info("Added {$result['added']}, updated {$result['updated']} (of which {$result['linked']} linked to their ISTAT code), switched off {$result['switched_off']}.");
+
+    return 0;
+})->purpose('Import or update the Italian municipalities from the ISTAT CSV');

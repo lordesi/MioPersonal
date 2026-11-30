@@ -59,8 +59,11 @@ const sortOptions: {
 ];
 
 type SearchProps = {
-    /** The city in the URL; null = all of Italy. */
-    city: { slug: string; name: string } | null;
+    /**
+     * The place in the URL; null = all of Italy. slug = the path after
+     * /personal-trainer/, phrase = "a Roma", "in provincia di Milano"…
+     */
+    city: { slug: string; name: string; phrase: string } | null;
     /** Trainers of the current page. */
     trainers: TrainerSummary[];
     /** Trainers matching the filters, on every page. */
@@ -70,8 +73,11 @@ type SearchProps = {
     /** Only when nothing matches; null if not even these. */
     suggestions: Suggestions | null;
     disciplines: SearchOption[];
-    /** With their center, for "Usa la mia posizione". */
+    goals: SearchOption[];
+    /** The provincial capitals with their center, for "Usa la mia posizione". */
     cities: CityWithCoordinates[];
+    /** The provinces and the regions for "Dove". */
+    areas: SearchOption[];
     seo: SeoData;
 };
 
@@ -88,14 +94,16 @@ export default function Search({
     filters,
     suggestions,
     disciplines,
+    goals,
     cities,
+    areas,
     seo,
 }: SearchProps) {
     const { auth } = usePage().props;
     const [filtersOpen, setFiltersOpen] = useState(false);
     const isClient = auth?.user?.role === 'client';
 
-    const place = city ? `a ${city.name}` : 'in Italia';
+    const place = city ? city.phrase : 'in Italia';
     // The search bar sets what, where and how; "Filtri" the rest.
     const { nome, ordina, disciplina, obiettivo, modalita, ...sheetFilters } =
         filters;
@@ -182,7 +190,9 @@ export default function Search({
                 key={`${nome}-${city?.slug}-${disciplina.join()}-${obiettivo.join()}-${modalita}`}
                 value={{ disciplina, obiettivo, nome, city, modalita }}
                 disciplines={disciplines}
+                goals={goals}
                 cities={cities}
+                areas={areas}
                 onSearch={search}
                 filters={filtersButton('size-14 border border-border bg-card')}
             />

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\City;
+use App\Models\TrainerProfile;
 use App\Support\CatalogOptions;
 use App\Support\Features;
 use App\Support\NewsFeed;
@@ -34,7 +35,11 @@ class NewsController extends Controller
             'trainers' => NewsFeed::trainers($city, self::LIMIT, $request->user()),
             'gyms' => $gyms ? NewsFeed::gyms($city, self::LIMIT, $request->user()) : [],
             'events' => Features::events() ? NewsFeed::events($city, self::LIMIT) : [],
-            'cities' => CatalogOptions::cities(),
+            // The municipalities where a trainer is based (not the ~7,900 of Italy), and the current one.
+            'cities' => CatalogOptions::cityOptions([
+                $city?->slug,
+                ...City::query()->active()->whereIn('id', TrainerProfile::query()->published()->whereNotNull('city_id')->select('city_id'))->pluck('slug')->all(),
+            ]),
             'days' => NewsFeed::DAYS,
             'seo' => $gyms
                 ? Seo::page(

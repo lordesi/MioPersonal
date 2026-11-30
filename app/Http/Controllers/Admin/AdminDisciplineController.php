@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\DisciplineRequest;
 use App\Models\AdminActivity;
 use App\Models\Discipline;
+use App\Support\CatalogOptions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -27,6 +28,7 @@ class AdminDisciplineController extends Controller
             'name' => $name,
             // Fixed from now on: it is in the search URLs (?disciplina=…).
             'slug' => Str::slug($name),
+            'category' => $request->string('category')->value() ?: null,
             // At the end of the list.
             'sort' => (int) Discipline::max('sort') + 10,
         ]);
@@ -42,6 +44,7 @@ class AdminDisciplineController extends Controller
     {
         $discipline->update([
             'name' => trim($request->string('name')->value()),
+            'category' => $request->has('category') ? ($request->string('category')->value() ?: null) : $discipline->category,
             'is_active' => $request->boolean('is_active', $discipline->is_active),
         ]);
 
@@ -51,13 +54,17 @@ class AdminDisciplineController extends Controller
         return back();
     }
 
-    /** The ↑ ↓ arrows: swaps the discipline with the one before or after it. */
+    /**
+     * The ↑ ↓ arrows: swaps the discipline with the one before or after it
+     * in its category (the menus show them category by category).
+     */
     public function move(Request $request, Discipline $discipline): RedirectResponse
     {
         $direction = $request->validate(['direction' => ['required', 'in:up,down']])['direction'];
 
         DB::transaction(function () use ($discipline, $direction) {
-            $ids = Discipline::query()->orderBy('sort')->orderBy('id')->pluck('id')->all();
+            $disciplines = Discipline::query()->ordered()->get(['id', 'category']);
+            $ids = $disciplines->pluck('id')->all();
             $index = array_search($discipline->id, $ids, true);
 
             if (! is_int($index)) {
@@ -66,8 +73,8 @@ class AdminDisciplineController extends Controller
 
             $other = $direction === 'up' ? $index - 1 : $index + 1;
 
-            // Already first (↑) or last (↓): nothing to swap.
-            if (! isset($ids[$other])) {
+            // Already first (↑) or last (↓) of its category: nothing to swap.
+            if (! isset($ids[$other]) || $disciplines->get($other)?->category !== $discipline->category) {
                 return;
             }
 
@@ -78,6 +85,9 @@ class AdminDisciplineController extends Controller
                 Discipline::whereKey($id)->update(['sort' => ($position + 1) * 10]);
             }
         });
+
+        // The updates above skip the model events: the lists in the cache are old.
+        CatalogOptions::flush();
 
         return back();
     }
