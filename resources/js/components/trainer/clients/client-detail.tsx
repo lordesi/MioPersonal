@@ -117,7 +117,11 @@ export default function ClientDetail({
     return (
         <section aria-labelledby={titleId} className="flex flex-col gap-4.5">
             <header className="flex items-center gap-4">
-                <Initials name={client.name} size={large ? 72 : 64} />
+                <Initials
+                    name={client.name}
+                    src={client.avatar}
+                    size={large ? 72 : 64}
+                />
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                     <h2
                         id={titleId}

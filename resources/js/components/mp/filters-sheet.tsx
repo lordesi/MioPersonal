@@ -29,7 +29,6 @@ export const emptySheetFilters: SheetFilters = {
     fascia: null,
     prezzo: null,
     valutazione: null,
-    domicilio: null,
     preferiti: null,
 };
 
@@ -236,19 +235,6 @@ function FiltersForm({
                             {option.label}
                         </button>
                     ))}
-                </FilterGroup>
-
-                <FilterGroup title="Luogo">
-                    <button
-                        type="button"
-                        aria-pressed={draft.domicilio === '1'}
-                        onClick={() =>
-                            set({ domicilio: draft.domicilio ? null : '1' })
-                        }
-                        className="chip"
-                    >
-                        A domicilio
-                    </button>
                 </FilterGroup>
 
                 {showFavorites && (

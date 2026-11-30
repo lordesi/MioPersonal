@@ -486,6 +486,8 @@ export type TrainerClient = {
     /** Has an account: the contacts and the name are theirs. */
     registered: boolean;
     name: string;
+    /** The client's photo; null: the initials. */
+    avatar: string | null;
     /** Confirmed sessions, past and future. */
     sessions: number;
     /** ISO UTC strings; null when there is none. */

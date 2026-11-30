@@ -70,6 +70,8 @@ export type ChatConversation = {
     unreadCount?: number;
     /** The client's "Messaggi" only: what the trainer teaches, under the name. */
     subtitle?: string | null;
+    /** "Fissa chat": on top of the list, for this user only. */
+    pinned?: boolean;
 };
 
 /** The open conversation. */

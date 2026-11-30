@@ -3,7 +3,6 @@ import { useId } from 'react';
 import type { ComponentProps, ReactNode } from 'react';
 import EuroInput from '@/components/trainer/services/euro-input';
 import { Switch } from '@/components/ui/switch';
-import { darkSwitchClassName } from '@/lib/dark-form';
 import { cn } from '@/lib/utils';
 
 /*
@@ -145,7 +144,6 @@ export function SwitchRow({
                 id={id}
                 checked={checked}
                 onCheckedChange={onCheckedChange}
-                className={darkSwitchClassName}
             />
         </div>
     );

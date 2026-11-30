@@ -144,6 +144,20 @@ class ClientAboutTest extends TestCase
             );
     }
 
+    public function test_the_trainer_sees_the_photo_of_the_client_in_the_clients()
+    {
+        $trainer = TrainerProfile::factory()->approved()->create();
+        $booking = Booking::factory()->for($trainer)->confirmed()->at(CarbonImmutable::now()->addDays(2))->create();
+        $booking->client->forceFill(['avatar_path' => 'avatars/foto.jpg'])->save();
+
+        $this->actingAs($trainer->user)
+            ->get(route('trainer.clients'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('clients.0.avatar', $booking->client->refresh()->avatar)
+                ->whereNot('clients.0.avatar', null)
+            );
+    }
+
     public function test_a_client_who_wrote_nothing_has_no_about()
     {
         $trainer = TrainerProfile::factory()->approved()->create();

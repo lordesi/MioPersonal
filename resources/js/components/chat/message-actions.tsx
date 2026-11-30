@@ -108,10 +108,8 @@ export default function MessageActions({
             onOpenChange={(open) => !open && close()}
         >
             <DialogPrimitive.Portal>
-                <DialogPrimitive.Overlay
-                    onClick={close}
-                    className="theme-dark fixed inset-0 z-50 bg-black/65! backdrop-blur-[6px] data-[state=open]:animate-in data-[state=open]:fade-in-0"
-                />
+                {/* A light veil: the chat stays in sight behind. */}
+                <DialogPrimitive.Overlay className="theme-dark fixed inset-0 z-50 bg-black/45! backdrop-blur-[2px] data-[state=open]:animate-in data-[state=open]:fade-in-0" />
                 <DialogPrimitive.Content
                     aria-describedby={undefined}
                     className="theme-dark pointer-events-none fixed inset-0 z-50 outline-none"
@@ -119,6 +117,15 @@ export default function MessageActions({
                     <DialogPrimitive.Title className="sr-only">
                         Azioni sul messaggio
                     </DialogPrimitive.Title>
+                    {/* A tap anywhere outside the menu: back to the chat. A
+                        button, as iPhone sends no click to a plain veil. */}
+                    <button
+                        type="button"
+                        tabIndex={-1}
+                        aria-label="Chiudi"
+                        onClick={close}
+                        className="pointer-events-auto absolute inset-0 cursor-default outline-none"
+                    />
                     {message && rect && (
                         <div
                             className={cn(

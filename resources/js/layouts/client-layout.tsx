@@ -102,7 +102,7 @@ export default function ClientLayout({
                     // Full-height pages use the whole width, like "Clienti" of the trainer.
                     fill
                         ? 'h-[calc(100dvh-2rem)]'
-                        : 'mx-auto max-w-280 pt-6 pr-2 pb-12 lg:pr-6',
+                        : 'mx-auto max-w-360 pt-6 pr-2 pb-12 lg:pr-6',
                 )}
             >
                 {back}

@@ -1,10 +1,8 @@
 import { Link } from '@inertiajs/react';
 import { ChevronDown, MessageCircle, Phone } from 'lucide-react';
 import { useId } from 'react';
-import SessionChangeActions from '@/components/trainer/area/session-change-actions';
 import SessionOutcomeToggle from '@/components/trainer/dashboard/session-outcome-toggle';
 import { Initials, StatusChip } from '@/components/trainer/ui/bits';
-import SessionNote from '@/components/trainer/ui/session-note';
 import {
     brandButtonClassName,
     roundOutlineClassName,
@@ -13,7 +11,7 @@ import CallAction from '@/components/trainer/ui/call-action';
 import { romeParts } from '@/lib/calendar';
 import { addHours, formatTime, formatTimeSpan } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { clients } from '@/routes/trainer';
+import { calendar, clients } from '@/routes/trainer';
 import type { TrainerDaySession, TrainerPastSession } from '@/types';
 
 type DaySessionCardProps = {
@@ -29,8 +27,9 @@ type DaySessionCardProps = {
 
 /**
  * A session of the chosen day in "Home": closed it says who and when; open
- * it has the actions. Before it starts: Scrivi, Chiama, Apri scheda, Sposta
- * and Annulla. Once over: "Effettuata" or "Saltata" (for 7 days).
+ * it has the actions. Before it starts: Scrivi, Chiama and "Dettagli" (the
+ * session open in "Calendario", where it can be moved or cancelled). Once
+ * over: "Effettuata" or "Saltata" (for 7 days).
  */
 export default function DaySessionCard({
     session,
@@ -47,6 +46,13 @@ export default function DaySessionCard({
         session.clientId === null
             ? null
             : clients.url({ query: { cliente: session.clientId } });
+    // "Dettagli": the session open in the day of "Calendario".
+    const detailsHref = calendar.url({
+        query: {
+            giorno: romeParts(session.start).date,
+            seduta: session.id,
+        },
+    });
     const chatHref =
         session.clientId === null
             ? null
@@ -154,27 +160,16 @@ export default function DaySessionCard({
                                         )}
                                     </CallAction>
                                 )}
-                                {clientHref && (
-                                    <Link
-                                        href={clientHref}
-                                        className={cn(
-                                            brandButtonClassName,
-                                            'flex-1 text-[17px]',
-                                        )}
-                                    >
-                                        Apri scheda
-                                    </Link>
-                                )}
+                                <Link
+                                    href={detailsHref}
+                                    className={cn(
+                                        brandButtonClassName,
+                                        'flex-1 text-[17px]',
+                                    )}
+                                >
+                                    Dettagli
+                                </Link>
                             </div>
-                            {session.canChange && (
-                                <SessionChangeActions
-                                    id={session.id}
-                                    start={session.start}
-                                    end={session.end}
-                                    clientName={session.clientName}
-                                    proposedStart={session.proposedStart}
-                                />
-                            )}
                         </div>
                     )}
 
@@ -195,13 +190,6 @@ export default function DaySessionCard({
                             )}
                         </div>
                     )}
-
-                    {session.kind === 'confirmed' && (
-                        <SessionNote
-                            id={session.id}
-                            note={session.trainerNote}
-                        />
-                    )}
                 </div>
             )}
         </article>
@@ -214,7 +202,18 @@ function packageLabel(session: TrainerDaySession): string | null {
         : null;
 }
 
-/** "Tra 1 h 30", "In corso", "Stasera", "Oggi", "10:00", "Fatta", "Saltata". */
+/** Calendar days from one "YYYY-MM-DD" to another. */
+function daysBetween(from: string, to: string): number {
+    return Math.round(
+        (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) /
+            86_400_000,
+    );
+}
+
+/**
+ * "Tra 1 h 30" (today), "Domani", "Tra 3 giorni", "In corso", "Stasera",
+ * "Oggi", "10:00", "Fatta", "Saltata".
+ */
 function chipOf(
     session: TrainerDaySession,
     next: boolean,
@@ -237,7 +236,21 @@ function chipOf(
         return { label: 'In corso', tone: 'brand' };
     }
 
+    const today = romeParts(now).date;
+    const { date, hour } = romeParts(session.start);
+
     if (next) {
+        // Another day: "Domani" or "Tra 3 giorni", not "Tra 238 h".
+        const days = daysBetween(today, date);
+
+        if (days === 1) {
+            return { label: 'Domani', tone: 'brand' };
+        }
+
+        if (days > 1) {
+            return { label: `Tra ${days} giorni`, tone: 'brand' };
+        }
+
         const minutes = Math.max(
             0,
             Math.round((start - now.getTime()) / 60000),
@@ -253,9 +266,6 @@ function chipOf(
             tone: 'brand',
         };
     }
-
-    const today = romeParts(now).date;
-    const { date, hour } = romeParts(session.start);
 
     if (date === today) {
         return { label: hour >= 17 ? 'Stasera' : 'Oggi', tone: 'neutral' };

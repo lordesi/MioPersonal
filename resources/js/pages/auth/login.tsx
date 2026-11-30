@@ -9,7 +9,7 @@ import SocialSignIn from '@/components/auth/social-sign-in';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
-import { darkFieldClassName, darkSwitchClassName } from '@/lib/dark-form';
+import { darkFieldClassName } from '@/lib/dark-form';
 import { register } from '@/routes';
 import { privacy, terms } from '@/routes/legal';
 import { store } from '@/routes/login';
@@ -109,11 +109,7 @@ export default function Login({
 
                             <div className="-my-1 flex flex-wrap items-center justify-between gap-x-2">
                                 <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px]">
-                                    <Switch
-                                        name="remember"
-                                        defaultChecked
-                                        className={darkSwitchClassName}
-                                    />
+                                    <Switch name="remember" defaultChecked />
                                     Resta collegato
                                 </label>
                                 {canResetPassword && (

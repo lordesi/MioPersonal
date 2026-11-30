@@ -51,6 +51,17 @@ class NotificationController extends Controller
         return response()->json(['unread' => 0]);
     }
 
+    /** One notification opened from the bell or from the Inbox: read. */
+    public function markRead(Request $request, string $notification): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        $user->unreadNotifications()->whereKey($notification)->update(['read_at' => now()]);
+
+        return response()->json(['unread' => $user->unreadNotifications()->count()]);
+    }
+
     /**
      * "Cancella le notifiche precedenti": the ones listed, only if they are
      * the person's. By id: opening the bell already marks the new ones as read.

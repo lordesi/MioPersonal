@@ -19,7 +19,8 @@ export function useMessageGestures({
     onHold,
     onSwipe,
 }: {
-    onHold: (element: HTMLElement) => void;
+    /** None: the hold is left to the phone (the menu of iOS on a photo or a file). */
+    onHold?: (element: HTMLElement) => void;
     onSwipe?: () => void;
 }) {
     const timer = useRef<number | null>(null);
@@ -65,6 +66,11 @@ export function useMessageGestures({
                 start.current = { x: event.clientX, y: event.clientY };
                 const element = event.currentTarget;
                 stopTimer();
+
+                if (!onHold) {
+                    return;
+                }
+
                 timer.current = window.setTimeout(() => {
                     held.current = true;
                     start.current = null;
@@ -95,6 +101,10 @@ export function useMessageGestures({
             onPointerUp: end,
             onPointerCancel: end,
             onContextMenu: (event: MouseEvent<HTMLElement>) => {
+                if (!onHold) {
+                    return;
+                }
+
                 event.preventDefault();
 
                 // A hold on Android also fires it: the menu is already open.

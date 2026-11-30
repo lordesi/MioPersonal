@@ -20,7 +20,6 @@ import {
     TimeSelect,
 } from '@/components/onboarding/dark-fields';
 import { Switch } from '@/components/ui/switch';
-import { darkSwitchClassName } from '@/lib/dark-form';
 import { cn } from '@/lib/utils';
 import { errorOf } from '@/lib/validation-message';
 import type { CatalogOption } from '@/types';
@@ -278,7 +277,6 @@ function Hours({ hours, onChange, error }: HoursProps) {
                                             switchDay(day, open)
                                         }
                                         aria-label={`${weekdays[day]} aperta`}
-                                        className={darkSwitchClassName}
                                     />
                                 </label>
                             </div>
@@ -380,7 +378,6 @@ function Hours({ hours, onChange, error }: HoursProps) {
                                 checked={ranges.length > 0}
                                 onCheckedChange={(open) => switchDay(day, open)}
                                 aria-label={`${weekdays[day]} aperta`}
-                                className={darkSwitchClassName}
                             />
                             <span className="flex w-26 shrink-0 flex-col">
                                 <span className="text-[17px] leading-5.5 font-semibold">

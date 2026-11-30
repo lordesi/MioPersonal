@@ -1,4 +1,4 @@
-import { Head, router } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import { useEffect, useMemo, useState } from 'react';
 import AddSessionDialog from '@/components/trainer/area/add-session-dialog';
 import type { PopoverAnchor } from '@/components/trainer/area/add-session-dialog';
@@ -44,7 +44,7 @@ const viewParams: Record<CalendarView, string> = {
  * hour (the default), the week or the month. Desktop and phones have two
  * different drawings on the same data (calendar-desktop.tsx,
  * calendar-mobile.tsx). "+" and a free hour open "Nuova seduta"; a session
- * opens its details, with "Sposta" and "Annulla".
+ * opens its details, with "Sposta" and "Annulla" ("?seduta=12" opens one).
  */
 export default function Calendar({
     view,
@@ -56,6 +56,7 @@ export default function Calendar({
     sessionOptions,
 }: CalendarProps) {
     const isMobile = useIsMobile();
+    const { url } = usePage();
     const [now, setNow] = useState(() => new Date());
     const today = romeParts(now).date;
 
@@ -79,7 +80,14 @@ export default function Calendar({
 
     // The day chosen and the session open: back to the shown day after each move.
     const [selectedDay, setSelectedDay] = useState(focus);
-    const [selectedId, setSelectedId] = useState<number | null>(null);
+    // "?seduta=12" ("Dettagli" in Home): that session opens.
+    const [selectedId, setSelectedId] = useState<number | null>(() => {
+        const id = Number(
+            new URLSearchParams(url.split('?')[1] ?? '').get('seduta'),
+        );
+
+        return Number.isInteger(id) && id > 0 ? id : null;
+    });
     const [shownFocus, setShownFocus] = useState(focus);
     // "Nuova seduta": the day, the hour clicked, where it opens.
     const [adding, setAdding] = useState<{

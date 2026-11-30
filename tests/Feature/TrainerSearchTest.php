@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\PlaceType;
 use App\Enums\TrainingMode;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\City;
@@ -218,7 +219,7 @@ class TrainerSearchTest extends TestCase
 
     public function test_suggestions_leave_out_the_minor_filters()
     {
-        // Nobody of Pilates costs more than 100 €: the 3 of Pilates, at any price.
+        // Nobody of Pilates costs more than 100 â‚¬: the 3 of Pilates, at any price.
         $this->get(route('trainers.search', ['disciplina' => 'pilates', 'prezzo' => 'oltre-100']))
             ->assertInertia(fn (Assert $page) => $page
                 ->where('total', 0)
@@ -243,26 +244,54 @@ class TrainerSearchTest extends TestCase
         $this->get(route('trainers.search', ['modalita' => 'online']))
             ->assertInertia(fn (Assert $page) => $page->where('total', 5));
 
-        // Sara (30 €) and Davide (35 €).
+        // Sara (30 â‚¬) and Davide (35 â‚¬).
         $this->get(route('trainers.search', ['prezzo' => 'fino-35']))
             ->assertInertia(fn (Assert $page) => $page->where('total', 2));
 
-        // Chiara (38 €), Elena and Andrea (40 €), Giulia and Luca (45 €), Marco (50 €):
-        // Davide's 35 € is already "Fino a 35 €".
+        // Chiara (38 â‚¬), Elena and Andrea (40 â‚¬), Giulia and Luca (45 â‚¬), Marco (50 â‚¬):
+        // Davide's 35 â‚¬ is already "Fino a 35 â‚¬".
         $this->get(route('trainers.search', ['prezzo' => '35-50']))
             ->assertInertia(fn (Assert $page) => $page->where('total', 6));
 
-        // Francesca (55 €): 50 € is already "35–50 €".
+        // Francesca (55 â‚¬): 50 â‚¬ is already "35â€“50 â‚¬".
         $this->get(route('trainers.search', ['prezzo' => '50-75']))
             ->assertInertia(fn (Assert $page) => $page->where('total', 1));
 
-        // No maximum: nobody of the demo trainers costs more than 100 €.
+        // No maximum: nobody of the demo trainers costs more than 100 â‚¬.
         $this->get(route('trainers.search', ['prezzo' => 'oltre-100']))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page->where('total', 0));
 
         $this->get(route('trainers.search', ['domicilio' => '1']))
             ->assertInertia(fn (Assert $page) => $page->where('total', 5));
+    }
+
+    public function test_the_mode_filter_takes_any_of_the_places_chosen()
+    {
+        $count = fn (array $types) => TrainerProfile::query()->published()
+            ->whereHas('places', fn ($place) => $place->whereIn('type', array_map(fn (PlaceType $type) => $type->value, $types)))
+            ->count();
+
+        foreach ([
+            'palestra' => [PlaceType::Gym, PlaceType::Studio],
+            'aperto' => [PlaceType::Park],
+            'online' => [PlaceType::Online],
+            'domicilio' => [PlaceType::Home],
+            'aperto,domicilio' => [PlaceType::Park, PlaceType::Home],
+        ] as $modes => $types) {
+            $this->get(route('trainers.search', ['modalita' => $modes]))
+                ->assertInertia(fn (Assert $page) => $page
+                    ->where('total', $count($types))
+                    ->where('filters.modalita', explode(',', $modes))
+                );
+        }
+
+        // Unknown modes are ignored; the old "presenza" is every place but online.
+        $this->get(route('trainers.search', ['modalita' => 'luna,presenza']))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('filters.modalita', ['palestra', 'aperto', 'domicilio'])
+                ->where('total', $count([PlaceType::Gym, PlaceType::Studio, PlaceType::Park, PlaceType::Home]))
+            );
     }
 
     /**
@@ -636,7 +665,7 @@ class TrainerSearchTest extends TestCase
         $byGoal = $this->namesFor(['city_id' => $milano, 'goal' => 'muscle']);
         $this->assertSame(['Marco Bianchi', 'Andrea Conti', 'Giulia Rossi', 'Elena Ricci'], array_slice($byGoal, 0, 4));
 
-        // 40 €: Andrea and Elena are within the budget, Giulia (45 €) and Marco (50 €) aren't.
+        // 40 â‚¬: Andrea and Elena are within the budget, Giulia (45 â‚¬) and Marco (50 â‚¬) aren't.
         $byBudget = $this->namesFor(['city_id' => $milano, 'budget_max_cents' => 4000]);
         $this->assertSame(['Andrea Conti', 'Elena Ricci', 'Marco Bianchi', 'Giulia Rossi'], array_slice($byBudget, 0, 4));
     }

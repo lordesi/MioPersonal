@@ -15,6 +15,7 @@ import type { AppNotification } from '@/lib/notifications';
 import {
     fetchNotifications,
     markAllNotificationsRead,
+    markNotificationRead,
     timeAgo,
 } from '@/lib/notifications';
 import { cn } from '@/lib/utils';
@@ -95,6 +96,36 @@ export default function NotificationsList() {
     const fresh = items?.filter((item) => !item.read) ?? [];
     const old = items?.filter((item) => item.read) ?? [];
 
+    // A notification opened: read here at once, then on the server before the
+    // next page, so its bell and "Inbox" lose the dot too.
+    const open = (item: AppNotification, event: MouseEvent) => {
+        if (item.read) {
+            return;
+        }
+
+        setItems(
+            (current) =>
+                current?.map((one) =>
+                    one.id === item.id ? { ...one, read: true } : one,
+                ) ?? null,
+        );
+
+        const request = markNotificationRead(item.id).catch(() => undefined);
+
+        // A new tab or window: the link opens by itself.
+        if (
+            event.metaKey ||
+            event.ctrlKey ||
+            event.shiftKey ||
+            event.button !== 0
+        ) {
+            return;
+        }
+
+        event.preventDefault();
+        void request.then(() => router.visit(item.url));
+    };
+
     const markRead = () => {
         const before = items;
         setItems(
@@ -150,7 +181,7 @@ export default function NotificationsList() {
                     </div>
                     <ul>
                         {fresh.map((item) => (
-                            <Row key={item.id} item={item} />
+                            <Row key={item.id} item={item} onOpen={open} />
                         ))}
                     </ul>
                 </>
@@ -169,7 +200,7 @@ export default function NotificationsList() {
                     </h2>
                     <ul>
                         {old.map((item) => (
-                            <Row key={item.id} item={item} />
+                            <Row key={item.id} item={item} onOpen={open} />
                         ))}
                     </ul>
                 </>
@@ -181,13 +212,20 @@ export default function NotificationsList() {
 const messageClassName =
     'px-4 py-10 text-center text-[15px] leading-5 text-muted-foreground';
 
-function Row({ item }: { item: AppNotification }) {
+function Row({
+    item,
+    onOpen,
+}: {
+    item: AppNotification;
+    onOpen: (item: AppNotification, event: MouseEvent) => void;
+}) {
     const Icon = iconOf(item);
 
     return (
         <li>
             <Link
                 href={item.url}
+                onClick={(event) => onOpen(item, event.nativeEvent)}
                 className="relative flex items-start gap-3.5 px-4 py-3.5 text-foreground outline-none after:absolute after:right-0 after:bottom-0 after:left-18.5 after:h-px after:bg-separator focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset md:rounded-2xl md:after:hidden md:hover:bg-white/5"
             >
                 <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-secondary">

@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import { ArrowUpRight, ChevronRight } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { Switch } from '@/components/ui/switch';
 import { hoverPrefetch } from '@/lib/prefetch';
 import { cn } from '@/lib/utils';
 
@@ -266,8 +267,8 @@ export function AreaSectionHeader({
 }
 
 /**
- * The switch of the design system (MioPersonal.Switch): turquoise when on.
- * The label and the note are written next to it by the page.
+ * The switch of the site (the same as "Resta collegato" on the login). The
+ * label and the note are written next to it by the page.
  */
 export function AreaSwitch({
     checked,
@@ -283,26 +284,12 @@ export function AreaSwitch({
     describedBy?: string;
 }) {
     return (
-        <button
-            type="button"
-            role="switch"
-            aria-checked={checked}
+        <Switch
+            checked={checked}
+            onCheckedChange={() => onToggle()}
             aria-labelledby={labelledBy}
             aria-describedby={describedBy}
             disabled={disabled}
-            onClick={onToggle}
-            className={cn(
-                'relative h-7 w-16 shrink-0 rounded-full transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-60',
-                checked ? 'bg-brand' : 'bg-input',
-            )}
-        >
-            <span
-                aria-hidden="true"
-                className={cn(
-                    'absolute top-0.5 left-0.5 h-6 w-9.5 rounded-full bg-white shadow-[0_2px_6px_rgba(0,0,0,0.3)] transition-transform',
-                    checked && 'translate-x-5.5',
-                )}
-            />
-        </button>
+        />
     );
 }

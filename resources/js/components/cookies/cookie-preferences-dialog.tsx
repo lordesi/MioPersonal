@@ -5,8 +5,6 @@ import DarkDialog, {
     DarkDialogFooter,
 } from '@/components/mp/dark-dialog';
 import { Switch } from '@/components/ui/switch';
-import { darkSwitchClassName } from '@/lib/dark-form';
-import { cn } from '@/lib/utils';
 import { cookies as cookiePolicy } from '@/routes/legal';
 
 type CookiePreferencesDialogProps = {
@@ -107,10 +105,7 @@ export default function CookiePreferencesDialog({
                             checked
                             disabled
                             aria-label="Cookie strettamente necessari, sempre attivi"
-                            className={cn(
-                                darkSwitchClassName,
-                                'disabled:opacity-100',
-                            )}
+                            className="disabled:opacity-100"
                         />
                     </div>
                     <p className="text-[13px] leading-4.5 tracking-[-0.08px] text-muted-foreground md:tracking-normal">

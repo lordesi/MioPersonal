@@ -186,4 +186,43 @@ class NotificationCenterTest extends TestCase
         $this->assertSame(['database'], (new GroupSessionChanged($session, GroupSessionChanged::RESTORED))->via($user));
         $this->assertSame(['database', WebPushChannel::class], (new GroupSessionChanged($session, GroupSessionChanged::CANCELLED))->via($user));
     }
+
+    public function test_opening_one_notification_marks_only_that_one_read()
+    {
+        $user = User::factory()->create();
+        $opened = $this->notify($user, 'Aperta');
+        $other = $this->notify($user, 'Altra');
+        $stranger = $this->notify(User::factory()->create(), 'Di un altro');
+
+        $this->actingAs($user)->postJson(route('notifications.read-one', $opened->id))
+            ->assertOk()
+            ->assertJsonPath('unread', 1);
+        $this->actingAs($user)->postJson(route('notifications.read-one', $stranger->id))->assertOk();
+
+        $this->assertNotNull($opened->fresh()->read_at);
+        $this->assertNull($other->fresh()->read_at);
+        $this->assertNull($stranger->fresh()->read_at);
+    }
+
+    public function test_a_push_opened_marks_its_notification_read_and_drops_the_parameter()
+    {
+        $user = User::factory()->create();
+        $notification = $this->notify($user, 'Dalla push');
+
+        $this->actingAs($user)->get('/area-cliente?notifica='.$notification->id.'&x=1')
+            ->assertRedirect(url('/area-cliente').'?x=1');
+
+        $this->assertNotNull($notification->fresh()->read_at);
+    }
+
+    public function test_the_push_carries_the_id_of_its_notification()
+    {
+        $booking = Booking::factory()->create();
+        $notification = new BookingConfirmed($booking);
+        $notification->id = (string) Str::uuid();
+
+        $push = $notification->toWebPush($booking->client)->toArray();
+
+        $this->assertSame($notification->id, $push['data']['id']);
+    }
 }

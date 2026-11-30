@@ -116,6 +116,7 @@ export default function ChatView({
                     onSuccess: () => open && setVersion((value) => value + 1),
                 });
             }}
+            onPinned={refreshList}
         />
     );
 

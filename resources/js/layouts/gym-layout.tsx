@@ -121,7 +121,7 @@ export default function GymLayout({ children, section }: GymLayoutProps) {
                         </div>
                     </div>
                 </header>
-                <main className="mx-auto flex w-full max-w-280 flex-1 flex-col gap-6 px-4 pt-5 pb-8 md:px-10 md:pt-8 md:pb-12">
+                <main className="mx-auto flex w-full max-w-360 flex-1 flex-col gap-6 px-4 pt-5 pb-8 md:px-10 md:pt-8 md:pb-12">
                     {gymArea?.profile && (
                         <StatusNotice
                             {...gymArea.profile}

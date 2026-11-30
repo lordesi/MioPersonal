@@ -24,6 +24,8 @@ use Illuminate\Support\Facades\Storage;
  * @property CarbonImmutable|null $client_read_at
  * @property int|null $trainer_cleared_id "Elimina chat" of the trainer: the messages up to this id are gone for them
  * @property int|null $client_cleared_id the same for the client
+ * @property CarbonImmutable|null $trainer_pinned_at "Fissa chat" of the trainer: on top of their list
+ * @property CarbonImmutable|null $client_pinned_at the same for the client
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  * @property-read TrainerClient $trainerClient
@@ -42,6 +44,8 @@ class Conversation extends Model
             'last_message_at' => 'datetime',
             'trainer_read_at' => 'datetime',
             'client_read_at' => 'datetime',
+            'trainer_pinned_at' => 'datetime',
+            'client_pinned_at' => 'datetime',
         ];
     }
 
@@ -72,6 +76,12 @@ class Conversation extends Model
     public function clearedIdFor(User $user): int
     {
         return (int) ($this->isTrainer($user) ? $this->trainer_cleared_id : $this->client_cleared_id);
+    }
+
+    /** "Fissa chat": when this user pinned it, null when not pinned. */
+    public function pinnedAtFor(User $user): ?CarbonImmutable
+    {
+        return $this->isTrainer($user) ? $this->trainer_pinned_at : $this->client_pinned_at;
     }
 
     /**

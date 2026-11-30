@@ -45,7 +45,7 @@ use Inertia\Response;
  * slot that day, starting in that part of the day (see availableIds()).
  *
  * @phpstan-type Place array{kind: string, path: string, name: string, phrase: string, cities: int|Builder<City>, city: City|null, province: array{code: string, name: string, slug: string, region: string, regionSlug: string}|null}
- * @phpstan-type Filters array{nome: string|null, disciplina: list<string>, obiettivo: list<string>, modalita: string|null, disponibilita: string|null, data: string|null, fascia: string|null, prezzo: string|null, valutazione: string|null, domicilio: string|null, preferiti: string|null, ordina: string|null}
+ * @phpstan-type Filters array{nome: string|null, disciplina: list<string>, obiettivo: list<string>, modalita: list<string>, disponibilita: string|null, data: string|null, fascia: string|null, prezzo: string|null, valutazione: string|null, preferiti: string|null, ordina: string|null}
  */
 class TrainerSearchController extends Controller
 {
@@ -82,7 +82,19 @@ class TrainerSearchController extends Controller
     private const RATING_MIN_TENTHS = ['3' => 30, '4' => 40, '4-5' => 45];
 
     /** The filters left out by the second step of suggestions(). */
-    private const MINOR_FILTERS = ['nome', 'disponibilita', 'data', 'fascia', 'prezzo', 'valutazione', 'domicilio', 'preferiti'];
+    private const MINOR_FILTERS = ['nome', 'disponibilita', 'data', 'fascia', 'prezzo', 'valutazione', 'preferiti'];
+
+    /**
+     * "Modalità" (`?modalita=palestra,online`): where the trainer works, any
+     * of the ones chosen. "In palestra o studio" is a gym of MioPersonal or a
+     * studio of their own.
+     */
+    private const MODES = [
+        'palestra' => [PlaceType::Gym, PlaceType::Studio],
+        'aperto' => [PlaceType::Park],
+        'online' => [PlaceType::Online],
+        'domicilio' => [PlaceType::Home],
+    ];
 
     /** "Nome": as long as `users.first_name`, longer text is cut. */
     private const NAME_MAX_LENGTH = 100;
@@ -221,7 +233,7 @@ class TrainerSearchController extends Controller
 
         $query = TrainerProfile::query()->published()->with(TrainerCard::RELATIONS);
         $this->filter($query, $filters, $place, $favoriteIds);
-        $this->sort($query, $filters['ordina'], $place, $filters['modalita'], $preference);
+        $this->sort($query, $filters['ordina'], $place, $this->onlineOnly($filters), $preference);
 
         $page = $query->paginate(self::PER_PAGE, ['*'], 'pagina');
 
@@ -237,7 +249,7 @@ class TrainerSearchController extends Controller
                 $city,
                 $filters['disciplina'],
                 $filters['obiettivo'],
-                array_keys(array_filter(Arr::except($filters, ['disciplina', 'obiettivo']), fn ($value) => $value !== null)),
+                array_keys(array_filter(Arr::except($filters, ['disciplina', 'obiettivo']), fn ($value) => $value !== null && $value !== [])),
                 $page->total(),
             );
         }
@@ -424,13 +436,11 @@ class TrainerSearchController extends Controller
     private function filters(Request $request, array $disciplineSlugs): array
     {
         $allowed = [
-            'modalita' => ['presenza', 'online'],
             'disponibilita' => array_keys(self::AVAILABILITY_DAYS),
             'fascia' => array_keys(self::TIME_BANDS),
             'prezzo' => array_keys(self::PRICE_RANGES),
             // PHP turns the keys '3' and '4' into numbers: back to text, like the URL.
             'valutazione' => array_map('strval', array_keys(self::RATING_MIN_TENTHS)),
-            'domicilio' => ['1'],
             'preferiti' => ['1'],
             'ordina' => ['slot', 'prezzo', 'valutazione'],
         ];
@@ -442,6 +452,7 @@ class TrainerSearchController extends Controller
             'nome' => $name === '' ? null : $name,
             'disciplina' => $this->listFilter($request, 'disciplina', $disciplineSlugs),
             'obiettivo' => $this->listFilter($request, 'obiettivo', CatalogOptions::goalSlugs()),
+            'modalita' => $this->modes($request),
             'data' => $this->dateFilter($request->string('data')->value()),
         ];
 
@@ -492,6 +503,39 @@ class TrainerSearchController extends Controller
     }
 
     /**
+     * The modes of "Modalità", in their order. The links from before the four
+     * modes still work: "presenza" was every place but online, `domicilio=1`
+     * the filter "A domicilio".
+     *
+     * @return list<string>
+     */
+    private function modes(Request $request): array
+    {
+        $value = $request->query('modalita');
+        $values = is_string($value) ? explode(',', $value) : [];
+
+        if (in_array('presenza', $values, true)) {
+            array_push($values, 'palestra', 'aperto', 'domicilio');
+        }
+
+        if ($request->query('domicilio') === '1') {
+            $values[] = 'domicilio';
+        }
+
+        return array_values(array_intersect(array_keys(self::MODES), $values));
+    }
+
+    /**
+     * Only "Online" chosen: the city doesn't count.
+     *
+     * @param  Filters  $filters
+     */
+    private function onlineOnly(array $filters): bool
+    {
+        return $filters['modalita'] === ['online'];
+    }
+
+    /**
      * @param  Builder<TrainerProfile>  $query
      * @param  Filters  $filters
      * @param  list<int>  $favoriteIds
@@ -535,18 +579,17 @@ class TrainerSearchController extends Controller
         }
 
         // Online sessions work from anywhere: the place only counts in person.
-        if ($place !== null && $filters['modalita'] !== 'online') {
+        if ($place !== null && ! $this->onlineOnly($filters)) {
             // basedIn(): main city, other cities, or a gym there.
             $query->where(fn (Builder $inCity) => $inCity
                 ->where(fn (Builder $based) => $based->basedIn($place['cities']))
                 ->orWhere(fn (Builder $onlineOnly) => $onlineOnly->where('trains_online', true)->where('trains_in_person', false)));
         }
 
-        match ($filters['modalita']) {
-            'presenza' => $query->where('trains_in_person', true),
-            'online' => $query->where('trains_online', true),
-            default => null,
-        };
+        if ($filters['modalita'] !== []) {
+            $types = array_merge(...array_map(fn (string $mode) => self::MODES[$mode], $filters['modalita']));
+            $query->whereHas('places', fn (Builder $chosen) => $chosen->whereIn('type', array_map(fn (PlaceType $type) => $type->value, $types)));
+        }
 
         if ($filters['disponibilita'] !== null) {
             $lastDay = now(TrainerSlots::TIMEZONE)->startOfDay()->addDays(self::AVAILABILITY_DAYS[$filters['disponibilita']])->endOfDay();
@@ -562,10 +605,6 @@ class TrainerSearchController extends Controller
         if ($filters['valutazione'] !== null) {
             // The average is rating_sum / rating_count: compared without dividing, in tenths.
             $query->where('rating_count', '>', 0)->whereRaw('rating_sum * 10 >= ? * rating_count', [self::RATING_MIN_TENTHS[$filters['valutazione']]]);
-        }
-
-        if ($filters['domicilio'] !== null) {
-            $query->whereHas('places', fn (Builder $place) => $place->where('type', PlaceType::Home));
         }
 
         // "Preferiti": only the saved trainers. Guests have none, so no results.
@@ -658,7 +697,7 @@ class TrainerSearchController extends Controller
         foreach (array_filter($steps) as $step => $relaxed) {
             $query = TrainerProfile::query()->published();
             $this->filter($query, $relaxed, $place, $favoriteIds, matchAll: false);
-            $this->sort($query, $relaxed['ordina'], $place, $relaxed['modalita'], $preference);
+            $this->sort($query, $relaxed['ordina'], $place, $this->onlineOnly($relaxed), $preference);
 
             $ids = $this->closestIds($query, $relaxed);
 
@@ -723,17 +762,17 @@ class TrainerSearchController extends Controller
      * @param  Builder<TrainerProfile>  $query
      * @param  Place|null  $place
      */
-    private function sort(Builder $query, ?string $sort, ?array $place, ?string $mode, ?ClientPreference $preference): void
+    private function sort(Builder $query, ?string $sort, ?array $place, bool $onlineOnly, ?ClientPreference $preference): void
     {
         if ($sort === null && $preference !== null) {
-            $this->preferenceOrder($query, $preference, $place, $mode);
+            $this->preferenceOrder($query, $preference, $place, $onlineOnly);
         }
 
         match ($sort) {
             'slot' => $query->orderByRaw('next_free_slot_at is null')->orderBy('next_free_slot_at'),
             'prezzo' => $query->orderBy('price_from_cents'),
             'valutazione' => $query->orderByRaw('case when rating_count = 0 then 0 else rating_sum * 1.0 / rating_count end desc'),
-            default => $place !== null && $mode !== 'online'
+            default => $place !== null && ! $onlineOnly
                 ? $query->orderByRaw('case when trains_in_person then 0 else 1 end')->orderByDesc('rating_count')
                 : $query->orderByDesc('rating_count'),
         };
@@ -755,9 +794,9 @@ class TrainerSearchController extends Controller
      * @param  Builder<TrainerProfile>  $query
      * @param  Place|null  $place
      */
-    private function preferenceOrder(Builder $query, ClientPreference $preference, ?array $place, ?string $mode): void
+    private function preferenceOrder(Builder $query, ClientPreference $preference, ?array $place, bool $onlineOnly): void
     {
-        if ($place === null && $mode !== 'online' && $preference->city_id !== null && $preference->mode !== TrainingMode::Online) {
+        if ($place === null && ! $onlineOnly && $preference->city_id !== null && $preference->mode !== TrainingMode::Online) {
             $query->orderByRaw(
                 'case when trainer_profiles.city_id = ? or exists (select 1 from trainer_profile_city where trainer_profile_city.trainer_profile_id = trainer_profiles.id and trainer_profile_city.city_id = ?) then 0 else 1 end',
                 [$preference->city_id, $preference->city_id],

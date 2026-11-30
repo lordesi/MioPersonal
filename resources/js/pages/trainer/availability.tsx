@@ -64,7 +64,7 @@ export default function Availability({
                 title="Disponibilità"
                 intro="Quando i clienti possono prenotarti e con quali regole."
                 introClassName="hidden md:block"
-                className="lg:max-w-295"
+                className="lg:max-w-none"
             >
                 {availability === null ? (
                     <p className="text-[15px] text-muted-foreground">

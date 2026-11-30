@@ -8,6 +8,7 @@ import {
     Pencil,
     Settings,
     User,
+    UserPlus,
 } from 'lucide-react';
 import { useState } from 'react';
 import {
@@ -26,6 +27,7 @@ import { bookings, favorites } from '@/routes/client';
 import { edit as editProfile } from '@/routes/client/profile';
 import { show as contactPage } from '@/routes/contact';
 import { privacy } from '@/routes/legal';
+import { register as trainerRegister } from '@/routes/trainer';
 
 type ProfileProps = {
     city: string | null;
@@ -157,6 +159,11 @@ export default function Profile({
                             title="Impostazioni"
                             icon={Settings}
                             href={settings.url()}
+                        />
+                        <AreaRow
+                            title="Diventa trainer"
+                            icon={UserPlus}
+                            href={trainerRegister.url()}
                         />
                     </AreaRowGroup>
 
