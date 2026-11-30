@@ -2,9 +2,11 @@ import { router } from '@inertiajs/react';
 import { CalendarDays, CalendarX2 } from 'lucide-react';
 import { useState } from 'react';
 import TrainerGoogleCalendarController from '@/actions/App/Http/Controllers/TrainerGoogleCalendarController';
-import SettingSwitch from '@/components/account/setting-switch';
+import SettingSwitch, {
+    SettingInfoRow,
+} from '@/components/account/setting-switch';
 import SettingsSection from '@/components/account/settings-section';
-import { Button } from '@/components/ui/button';
+import { areaButtonClassName } from '@/components/mp/area-bits';
 import { formatDayShort, formatTime } from '@/lib/format';
 import type { TrainerGoogleCalendar } from '@/types';
 
@@ -49,7 +51,7 @@ export default function GoogleCalendarSection({
     };
 
     const busyDescription = !readsBusy
-        ? 'Vediamo solo quando sei impegnato su Google, mai cosa fai.'
+        ? 'Vediamo solo quando sei impegnato, mai cosa fai'
         : busySyncedAt
           ? `Aggiornato ${formatDayShort(busySyncedAt)} alle ${formatTime(busySyncedAt)}`
           : 'Stiamo leggendo i tuoi impegni…';
@@ -59,51 +61,60 @@ export default function GoogleCalendarSection({
             id="calendario"
             title="Google Calendar"
             icon={CalendarDays}
-            description="Le sedute confermate compaiono da sole nel tuo calendario Google, anche sul telefono."
+            description="Le sedute confermate compaiono da sole in un calendario «MioPersonal»."
         >
-            <div className="flex flex-wrap items-center gap-3 rounded-2xl border p-3.5">
-                <span className="flex min-w-40 flex-1 flex-col">
-                    <span className="text-[15px] leading-5.5 font-semibold">
-                        {connected ? email : 'Non collegato'}
-                    </span>
-                    <span className="text-[13px] leading-4.5 text-muted-foreground">
-                        {connected
+            <div className="flex flex-col">
+                <SettingInfoRow
+                    icon={CalendarDays}
+                    label={connected ? email : 'Non collegato'}
+                    value={
+                        connected
                             ? error
                                 ? `${error} Ricollega il calendario.`
-                                : 'Collegato · calendario “MioPersonal”'
-                            : 'Creiamo un calendario “MioPersonal” solo per le sedute. Se vuoi, dopo puoi bloccare gli orari in cui sei già impegnato.'}
-                    </span>
-                </span>
-                {connected && (
-                    <Button
-                        type="button"
-                        variant="outline"
-                        className="h-10 font-semibold"
+                                : 'Collegato'
+                            : 'Collega il tuo account Google'
+                    }
+                    action={
+                        <span className="flex gap-2">
+                            {connected && (
+                                <button
+                                    type="button"
+                                    disabled={processing}
+                                    onClick={disconnect}
+                                    className={areaButtonClassName(
+                                        'outline',
+                                        'sm',
+                                    )}
+                                >
+                                    Scollega
+                                </button>
+                            )}
+                            {(!connected || error) && (
+                                // A normal link, not Inertia: the page goes to Google.
+                                <a
+                                    href={TrainerGoogleCalendarController.connect.url()}
+                                    className={areaButtonClassName(
+                                        'primary',
+                                        'sm',
+                                    )}
+                                >
+                                    {connected ? 'Ricollega' : 'Collega'}
+                                </a>
+                            )}
+                        </span>
+                    }
+                />
+                {connected && !error && (
+                    <SettingSwitch
+                        label="Blocca gli orari occupati"
+                        description={busyDescription}
+                        icon={CalendarX2}
+                        checked={readsBusy}
+                        onCheckedChange={toggleBusy}
                         disabled={processing}
-                        onClick={disconnect}
-                    >
-                        Scollega
-                    </Button>
-                )}
-                {(!connected || error) && (
-                    // A normal link, not Inertia: the page goes to Google.
-                    <Button asChild className="h-10 font-semibold">
-                        <a href={TrainerGoogleCalendarController.connect.url()}>
-                            {connected ? 'Ricollega' : 'Collega'}
-                        </a>
-                    </Button>
+                    />
                 )}
             </div>
-            {connected && !error && (
-                <SettingSwitch
-                    label="Blocca gli orari occupati"
-                    description={busyDescription}
-                    icon={CalendarX2}
-                    checked={readsBusy}
-                    onCheckedChange={toggleBusy}
-                    disabled={processing}
-                />
-            )}
         </SettingsSection>
     );
 }

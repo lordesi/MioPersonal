@@ -6,6 +6,7 @@ use App\Enums\TrainerReviewDecision;
 use App\Models\GymProfileReview;
 use App\Models\TrainerProfileReview;
 use App\Models\User;
+use App\Notifications\ConfirmNewEmail;
 use App\Notifications\GymProfileDecided;
 use App\Notifications\TrainerProfileDecided;
 use App\Notifications\Welcome;
@@ -59,7 +60,7 @@ class ProfileDecisionNotificationsTest extends TestCase
         $this->assertSame(['database'], (new TrainerProfileDecided($review, 'https://example.test'))->via($user));
     }
 
-    /** The only emails to the users: confirm the address, reset the password (Laravel's) and the welcome. */
+    /** The only emails to the users: confirm the address, reset the password (Laravel's), the welcome and "Conferma la nuova email". */
     public function test_no_notification_but_the_welcome_has_an_email()
     {
         $files = Finder::create()->files()->in(app_path('Notifications'))->depth(0)->name('*.php');
@@ -68,7 +69,7 @@ class ProfileDecisionNotificationsTest extends TestCase
             $class = 'App\\Notifications\\'.$file->getBasename('.php');
 
             $this->assertSame(
-                $class === Welcome::class,
+                in_array($class, [Welcome::class, ConfirmNewEmail::class], true),
                 method_exists($class, 'toMail'),
                 "{$class} must not send an email.",
             );

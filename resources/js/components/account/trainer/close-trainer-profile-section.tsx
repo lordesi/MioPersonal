@@ -3,6 +3,7 @@ import { Power } from 'lucide-react';
 import { useState } from 'react';
 import TrainerProfileSettingsController from '@/actions/App/Http/Controllers/TrainerProfileSettingsController';
 import SettingsSection from '@/components/account/settings-section';
+import { areaButtonClassName } from '@/components/mp/area-bits';
 import { Button } from '@/components/ui/button';
 
 const consequences = [
@@ -13,7 +14,7 @@ const consequences = [
 /**
  * The trainer stops working on MioPersonal but stays a client: the server
  * deletes the profile and opens the client settings. "Metti in pausa" leads
- * to "Visibilità del profilo", where nothing gets deleted.
+ * to its page of "Impostazioni", where nothing gets deleted.
  */
 export default function CloseTrainerProfileSection({
     canPause,
@@ -94,21 +95,20 @@ export default function CloseTrainerProfileSection({
                 </div>
             ) : (
                 <div className="flex flex-wrap justify-end gap-2">
-                    <Button
+                    <button
                         type="button"
-                        variant="outline"
                         onClick={() => setConfirming(true)}
-                        className="h-11 rounded-xl font-semibold"
+                        className={areaButtonClassName('outline', 'md')}
                     >
                         Chiudi il profilo
-                    </Button>
+                    </button>
                     {canPause && (
-                        <Button
-                            asChild
-                            className="h-11 rounded-xl font-semibold"
+                        <a
+                            href="#pausa"
+                            className={areaButtonClassName('primary', 'md')}
                         >
-                            <a href="#visibilita">Metti in pausa</a>
-                        </Button>
+                            Metti in pausa
+                        </a>
                     )}
                 </div>
             )}

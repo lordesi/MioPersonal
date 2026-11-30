@@ -177,6 +177,8 @@ export type TrainerSession = TrainerTodaySession &
 export type TrainerDaySession = TrainerSession & {
     /** "Seduta 2 di 10" as numbers; null for a single session. */
     package: { position: number; total: number } | null;
+    /** The client's profile photo; null = the initials. */
+    clientAvatar: string | null;
     /** For "Chiama": the client's, or the one written by the trainer. */
     phone: string | null;
     /** Confirmed and over: "Effettuata" or "Saltata". */

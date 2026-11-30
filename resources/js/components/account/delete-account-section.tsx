@@ -3,6 +3,7 @@ import { Trash2 } from 'lucide-react';
 import { useId, useState } from 'react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import SettingsSection from '@/components/account/settings-section';
+import { areaButtonClassName } from '@/components/mp/area-bits';
 import PasswordField from '@/components/auth/password-field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -129,14 +130,13 @@ export default function DeleteAccountSection({
                 </Form>
             ) : (
                 <div className="flex justify-end">
-                    <Button
+                    <button
                         type="button"
-                        variant="outline"
-                        className="h-11 rounded-xl font-semibold"
+                        className={areaButtonClassName('destructive', 'md')}
                         onClick={() => setOpen(true)}
                     >
                         Elimina il mio account
-                    </Button>
+                    </button>
                 </div>
             )}
         </SettingsSection>

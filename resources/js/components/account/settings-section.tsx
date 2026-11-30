@@ -37,7 +37,7 @@ export default function SettingsSection({
             <section
                 id={id}
                 aria-labelledby={titleId}
-                className="flex flex-col gap-4.5"
+                className="flex flex-col gap-7"
             >
                 <h2 id={titleId} className="sr-only">
                     {title}

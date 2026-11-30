@@ -13,6 +13,8 @@ export type AccountSettings = {
     /** Required, e.g. "+393330000000"; null only for accounts made before. */
     phone: string | null;
     email: string;
+    /** "Cambia email": the new address waiting for its link to be opened. */
+    pendingEmail: string | null;
     /** False for who signed up with Google: "Imposta una password". */
     hasPassword: boolean;
     /** ISO UTC of the last change in "Cambia password"; null = never. */

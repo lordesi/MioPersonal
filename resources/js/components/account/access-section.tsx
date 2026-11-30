@@ -1,8 +1,9 @@
 import { Form, router } from '@inertiajs/react';
-import { Check, LockKeyhole } from 'lucide-react';
+import { Check, LockKeyhole, Mail, MailQuestion } from 'lucide-react';
 import { useState } from 'react';
 import AccountSettingsController from '@/actions/App/Http/Controllers/AccountSettingsController';
 import GoogleAuthController from '@/actions/App/Http/Controllers/Auth/GoogleAuthController';
+import { SettingInfoRow } from '@/components/account/setting-switch';
 import SettingsSection from '@/components/account/settings-section';
 import FormField from '@/components/auth/form-field';
 import PasswordField from '@/components/auth/password-field';
@@ -12,22 +13,31 @@ import {
     PASSWORD_PATTERN_MESSAGE,
     PASSWORD_REQUIREMENTS_COUNT,
 } from '@/components/auth/password-requirements';
-import { Button } from '@/components/ui/button';
+import {
+    AreaBadge,
+    AreaRowGroup,
+    areaButtonClassName,
+} from '@/components/mp/area-bits';
+import { Input } from '@/components/ui/input';
 import { formatDayMonthYear } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { AccountSettings } from '@/types';
 
 type AccessSectionProps = Pick<
     AccountSettings,
-    'email' | 'hasPassword' | 'passwordChangedAt' | 'providers'
+    'email' | 'pendingEmail' | 'hasPassword' | 'passwordChangedAt' | 'providers'
 > & {
     /** Only a part, on a page of its own: the email, or password and Google. */
     part?: 'email' | 'password';
 };
 
-/** Email (read only), password and sign-in with Google. */
+/** The fields of the forms of this page. */
+const fieldClassName = 'h-12 rounded-xl text-[17px] md:text-[15px]';
+
+/** Email ("Cambia email"), password and sign-in with Google. */
 export default function AccessSection({
     email,
+    pendingEmail,
     hasPassword,
     passwordChangedAt,
     providers,
@@ -41,45 +51,180 @@ export default function AccessSection({
             title="Accesso e sicurezza"
             icon={LockKeyhole}
         >
-            <div className="flex flex-col">
-                {/* The settings open only with a verified email. */}
-                {part !== 'password' && (
-                    <div className="flex flex-wrap items-center gap-3 border-t py-3.5">
-                        <span className="flex min-w-55 flex-1 flex-col gap-0.5">
-                            <span className="text-[13px] leading-4.5 font-semibold text-muted-foreground">
-                                Email
-                            </span>
-                            <span className="text-[15px] leading-5.5 font-semibold break-all">
-                                {email}
-                            </span>
-                        </span>
-                        <span className="inline-flex h-7 items-center gap-1.5 rounded-full bg-muted px-2.5 text-xs font-semibold">
-                            <Check
-                                aria-hidden="true"
-                                strokeWidth={3}
-                                className="size-3"
-                            />
-                            Verificata
-                        </span>
-                    </div>
-                )}
-                {part !== 'email' && (
-                    <PasswordForm
-                        hasPassword={hasPassword}
-                        changedAt={passwordChangedAt}
-                    />
-                )}
-                {part !== 'email' &&
-                    google &&
-                    (google.available || google.connected) && (
+            {part !== 'password' && (
+                <EmailRows
+                    email={email}
+                    pendingEmail={pendingEmail}
+                    hasPassword={hasPassword}
+                />
+            )}
+            {part !== 'email' && (
+                <PasswordForm
+                    hasPassword={hasPassword}
+                    changedAt={passwordChangedAt}
+                />
+            )}
+            {part !== 'email' &&
+                google &&
+                (google.available || google.connected) && (
+                    <AreaRowGroup title="Accesso con altri account">
                         <GoogleRow
                             connected={google.connected}
                             available={google.available}
                             hasPassword={hasPassword}
                         />
-                    )}
-            </div>
+                    </AreaRowGroup>
+                )}
         </SettingsSection>
+    );
+}
+
+/**
+ * The email in use and "Cambia email": the new address gets a link and
+ * replaces the current one only when it is opened (AccountSettingsController).
+ */
+function EmailRows({
+    email,
+    pendingEmail,
+    hasPassword,
+}: {
+    email: string;
+    pendingEmail: string | null;
+    hasPassword: boolean;
+}) {
+    const [open, setOpen] = useState(false);
+    const [cancelling, setCancelling] = useState(false);
+
+    const cancel = () =>
+        router.delete(AccountSettingsController.cancelEmailChange.url(), {
+            preserveScroll: true,
+            onStart: () => setCancelling(true),
+            onFinish: () => setCancelling(false),
+        });
+
+    return (
+        <div className="flex flex-col">
+            <SettingInfoRow
+                icon={Mail}
+                label="Email attuale"
+                value={email}
+                action={
+                    <AreaBadge tone="success">
+                        <Check
+                            aria-hidden="true"
+                            strokeWidth={3}
+                            className="size-3"
+                        />
+                        Verificata
+                    </AreaBadge>
+                }
+            />
+
+            {pendingEmail && !open && (
+                <SettingInfoRow
+                    icon={MailQuestion}
+                    label="In attesa di conferma"
+                    value={pendingEmail}
+                    note="Apri il link che ti abbiamo mandato. Fino ad allora resta quella attuale."
+                    action={
+                        <button
+                            type="button"
+                            disabled={cancelling}
+                            onClick={cancel}
+                            className={areaButtonClassName('outline', 'sm')}
+                        >
+                            Annulla
+                        </button>
+                    }
+                />
+            )}
+
+            {open ? (
+                <Form
+                    {...AccountSettingsController.requestEmailChange.form()}
+                    options={{ preserveScroll: true }}
+                    resetOnSuccess
+                    onSuccess={() => setOpen(false)}
+                    className="flex flex-col gap-4.5 pt-5"
+                >
+                    {({ errors, processing }) => (
+                        <>
+                            <FormField label="Nuova email" error={errors.email}>
+                                {({ id, describedBy }) => (
+                                    <Input
+                                        id={id}
+                                        name="email"
+                                        type="email"
+                                        required
+                                        autoFocus
+                                        autoComplete="email"
+                                        aria-describedby={describedBy}
+                                        aria-invalid={!!errors.email}
+                                        className={fieldClassName}
+                                    />
+                                )}
+                            </FormField>
+                            {hasPassword && (
+                                <FormField
+                                    label="Password attuale"
+                                    error={errors.current_password}
+                                >
+                                    {({ id, describedBy }) => (
+                                        <PasswordField
+                                            id={id}
+                                            name="current_password"
+                                            required
+                                            autoComplete="current-password"
+                                            aria-describedby={describedBy}
+                                            aria-invalid={
+                                                !!errors.current_password
+                                            }
+                                            className={fieldClassName}
+                                        />
+                                    )}
+                                </FormField>
+                            )}
+                            <p className="text-[15px] leading-5 text-muted-foreground">
+                                Ti mandiamo un link alla nuova email: cambia
+                                quando lo apri.
+                            </p>
+                            <div className="flex justify-end gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() => setOpen(false)}
+                                    className={areaButtonClassName(
+                                        'ghost',
+                                        'md',
+                                    )}
+                                >
+                                    Annulla
+                                </button>
+                                <button
+                                    type="submit"
+                                    disabled={processing}
+                                    className={areaButtonClassName(
+                                        'primary',
+                                        'md',
+                                    )}
+                                >
+                                    Invia il link
+                                </button>
+                            </div>
+                        </>
+                    )}
+                </Form>
+            ) : (
+                <div className="flex justify-end pt-5">
+                    <button
+                        type="button"
+                        onClick={() => setOpen(true)}
+                        className={areaButtonClassName('outline', 'md')}
+                    >
+                        {pendingEmail ? 'Usa un’altra email' : 'Cambia email'}
+                    </button>
+                </div>
+            )}
+        </div>
     );
 }
 
@@ -115,55 +260,43 @@ function PasswordForm({
         setPassword('');
     };
 
+    const note = saved ? (
+        <span role="status">Aggiornata adesso</span>
+    ) : (
+        changedAt && (
+            <span className="tabular-nums">
+                Cambiata il {formatDayMonthYear(changedAt)}
+            </span>
+        )
+    );
+
     return (
-        <div className="flex flex-col gap-3.5 border-t py-3.5">
-            <div className="flex flex-wrap items-center gap-3">
-                <span className="flex min-w-55 flex-1 flex-col gap-0.5">
-                    <span className="text-[13px] leading-4.5 font-semibold text-muted-foreground">
-                        Password
-                    </span>
-                    {hasPassword ? (
-                        <span className="text-[15px] leading-5.5 font-semibold tracking-[0.1em]">
-                            ••••••••••
-                        </span>
-                    ) : (
-                        <span className="text-[15px] leading-5.5 font-semibold">
-                            Non ancora impostata
-                        </span>
-                    )}
-                    {saved ? (
-                        <span
-                            role="status"
-                            className="text-[13px] leading-4.5 text-muted-foreground"
-                        >
-                            Aggiornata adesso
-                        </span>
-                    ) : (
-                        changedAt && (
-                            <span className="text-[13px] leading-4.5 text-muted-foreground tabular-nums">
-                                Cambiata l’ultima volta il{' '}
-                                {formatDayMonthYear(changedAt)}
-                            </span>
-                        )
-                    )}
-                </span>
-                {!open && (
-                    <Button
+        <SettingInfoRow
+            icon={LockKeyhole}
+            label="Password"
+            value={
+                hasPassword ? (
+                    <span className="tracking-[0.1em]">••••••••••</span>
+                ) : (
+                    'Non ancora impostata'
+                )
+            }
+            note={note}
+            action={
+                !open && (
+                    <button
                         type="button"
-                        variant="outline"
-                        className="h-10 font-semibold"
+                        className={areaButtonClassName('outline', 'sm')}
                         onClick={() => {
                             setOpen(true);
                             setSaved(false);
                         }}
                     >
-                        {hasPassword
-                            ? 'Cambia password'
-                            : 'Imposta una password'}
-                    </Button>
-                )}
-            </div>
-
+                        {hasPassword ? 'Cambia' : 'Imposta'}
+                    </button>
+                )
+            }
+        >
             {open && (
                 <Form
                     {...AccountSettingsController.updatePassword.form()}
@@ -173,108 +306,113 @@ function PasswordForm({
                         close();
                         setSaved(true);
                     }}
-                    className="flex flex-col gap-3 rounded-2xl border bg-muted/50 p-4"
+                    className="flex flex-col gap-4.5 pt-2 pb-3"
                 >
                     {({ errors, processing }) => (
                         <>
-                            <div className="grid gap-3 sm:grid-cols-2">
-                                {hasPassword && (
-                                    <FormField
-                                        label="Password attuale"
-                                        error={errors.current_password}
-                                    >
-                                        {({ id, describedBy }) => (
-                                            <PasswordField
-                                                id={id}
-                                                name="current_password"
-                                                required
-                                                autoComplete="current-password"
-                                                aria-describedby={describedBy}
-                                                aria-invalid={
-                                                    !!errors.current_password
-                                                }
-                                                onChange={(event) =>
-                                                    setCurrent(
-                                                        event.target.value,
-                                                    )
-                                                }
-                                                className="bg-background"
-                                            />
-                                        )}
-                                    </FormField>
-                                )}
+                            {hasPassword && (
                                 <FormField
-                                    label="Nuova password"
-                                    error={errors.password}
+                                    label="Password attuale"
+                                    error={errors.current_password}
                                 >
                                     {({ id, describedBy }) => (
                                         <PasswordField
                                             id={id}
-                                            name="password"
+                                            name="current_password"
                                             required
-                                            pattern={PASSWORD_PATTERN}
-                                            data-pattern-message={
-                                                PASSWORD_PATTERN_MESSAGE
-                                            }
-                                            autoComplete="new-password"
+                                            autoFocus
+                                            autoComplete="current-password"
                                             aria-describedby={describedBy}
-                                            aria-invalid={!!errors.password}
-                                            onChange={(event) =>
-                                                setPassword(event.target.value)
+                                            aria-invalid={
+                                                !!errors.current_password
                                             }
-                                            className="bg-background"
+                                            onChange={(event) =>
+                                                setCurrent(event.target.value)
+                                            }
+                                            className={fieldClassName}
                                         />
                                     )}
                                 </FormField>
-                            </div>
-                            {/* One segment for each criterion met. */}
-                            <div
-                                aria-hidden="true"
-                                className="grid grid-cols-4 gap-1"
+                            )}
+                            <FormField
+                                label="Nuova password"
+                                error={errors.password}
                             >
-                                {Array.from(
-                                    { length: PASSWORD_REQUIREMENTS_COUNT },
-                                    (_, index) => (
-                                        <span
-                                            key={index}
-                                            className={cn(
-                                                'h-1 rounded-full',
-                                                index < met
-                                                    ? 'bg-foreground in-[.trainer-area]:bg-brand'
-                                                    : 'bg-border',
-                                            )}
-                                        />
-                                    ),
+                                {({ id, describedBy }) => (
+                                    <PasswordField
+                                        id={id}
+                                        name="password"
+                                        required
+                                        autoFocus={!hasPassword}
+                                        pattern={PASSWORD_PATTERN}
+                                        data-pattern-message={
+                                            PASSWORD_PATTERN_MESSAGE
+                                        }
+                                        autoComplete="new-password"
+                                        aria-describedby={describedBy}
+                                        aria-invalid={!!errors.password}
+                                        onChange={(event) =>
+                                            setPassword(event.target.value)
+                                        }
+                                        className={fieldClassName}
+                                    />
                                 )}
+                            </FormField>
+                            <div className="flex flex-col gap-2">
+                                {/* One segment for each criterion met. */}
+                                <div
+                                    aria-hidden="true"
+                                    className="grid grid-cols-4 gap-1"
+                                >
+                                    {Array.from(
+                                        { length: PASSWORD_REQUIREMENTS_COUNT },
+                                        (_, index) => (
+                                            <span
+                                                key={index}
+                                                className={cn(
+                                                    'h-1 rounded-full',
+                                                    index < met
+                                                        ? 'bg-brand'
+                                                        : 'bg-border',
+                                                )}
+                                            />
+                                        ),
+                                    )}
+                                </div>
+                                <span
+                                    role="status"
+                                    className="text-[13px] leading-4.5 text-muted-foreground"
+                                >
+                                    {strength}
+                                </span>
                             </div>
-                            <span
-                                role="status"
-                                className="text-[13px] leading-4.5 text-muted-foreground"
-                            >
-                                {strength}
-                            </span>
                             <div className="flex justify-end gap-2">
-                                <Button
+                                <button
                                     type="button"
-                                    variant="outline"
-                                    className="h-10"
                                     onClick={close}
+                                    className={areaButtonClassName(
+                                        'ghost',
+                                        'md',
+                                    )}
                                 >
                                     Annulla
-                                </Button>
-                                <Button
+                                </button>
+                                <button
                                     type="submit"
                                     disabled={!valid || processing}
-                                    className="h-10 font-semibold"
+                                    className={areaButtonClassName(
+                                        'primary',
+                                        'md',
+                                    )}
                                 >
-                                    Aggiorna password
-                                </Button>
+                                    Salva password
+                                </button>
                             </div>
                         </>
                     )}
                 </Form>
             )}
-        </div>
+        </SettingInfoRow>
     );
 }
 
@@ -301,50 +439,44 @@ function GoogleRow({
         });
 
     return (
-        <div className="flex flex-col gap-2.5 border-t pt-3.5">
-            <span className="text-[13px] leading-4.5 font-semibold text-muted-foreground">
-                Accesso con altri account
-            </span>
-            <div className="flex flex-wrap items-center gap-3 rounded-2xl border p-3.5">
+        <SettingInfoRow
+            leading={
                 <span
                     aria-hidden="true"
-                    className="flex size-10 flex-none items-center justify-center rounded-xl bg-muted text-base font-bold"
+                    className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-base font-bold"
                 >
                     G
                 </span>
-                <span className="flex min-w-40 flex-1 flex-col">
-                    <span className="text-[15px] leading-5.5 font-semibold">
-                        Google
-                    </span>
-                    <span className="text-[13px] leading-4.5 text-muted-foreground">
-                        {connected
-                            ? hasPassword
-                                ? 'Collegato'
-                                : 'Collegato · imposta una password per poterlo scollegare'
-                            : 'Non collegato'}
-                    </span>
-                </span>
-                {connected ? (
-                    <Button
+            }
+            label="Google"
+            value={connected ? 'Collegato' : 'Non collegato'}
+            note={
+                connected && !hasPassword
+                    ? 'Imposta una password per poterlo scollegare.'
+                    : undefined
+            }
+            action={
+                connected ? (
+                    <button
                         type="button"
-                        variant="outline"
-                        className="h-10 font-semibold"
                         disabled={!hasPassword || processing}
                         onClick={unlink}
+                        className={areaButtonClassName('outline', 'sm')}
                     >
                         Scollega
-                    </Button>
+                    </button>
                 ) : (
                     available && (
                         // A normal link, not Inertia: the page goes to Google.
-                        <Button asChild className="h-10 font-semibold">
-                            <a href={GoogleAuthController.link.url()}>
-                                Collega
-                            </a>
-                        </Button>
+                        <a
+                            href={GoogleAuthController.link.url()}
+                            className={areaButtonClassName('primary', 'sm')}
+                        >
+                            Collega
+                        </a>
                     )
-                )}
-            </div>
-        </div>
+                )
+            }
+        />
     );
 }
