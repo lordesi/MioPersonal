@@ -1,6 +1,6 @@
 import { router, usePage, usePoll } from '@inertiajs/react';
 import { MessageCircle } from 'lucide-react';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import ConversationList from '@/components/chat/conversation-list';
 import InboxEmpty from '@/components/chat/inbox-empty';
 import MessageThread from '@/components/chat/message-thread';
@@ -29,7 +29,7 @@ function notificationsOpen(url: string): boolean {
 }
 
 /**
- * The Inbox (design "Inbox · chat / notifiche · nuovo"): the title, the tabs
+ * The Inbox (design "Inbox Â· chat / notifiche Â· nuovo"): the title, the tabs
  * "Chat" and "Notifiche" with their numbers, then the list. Phones: one
  * thing at a time, the conversation over the whole screen. Desktop: the
  * list on the left, the open conversation on the right.
@@ -45,6 +45,8 @@ export default function ChatView({
     const page = usePage();
     const isMobile = useIsMobile();
     const reloading = useRef(false);
+    // A new thread after "Elimina chat" on its row.
+    const [version, setVersion] = useState(0);
     const showNotifications = notificationsOpen(page.url) && !selected;
     const unreadChats = conversations.reduce(
         (sum, item) => sum + (item.unread ? item.unreadCount || 1 : 0),
@@ -103,12 +105,23 @@ export default function ChatView({
             conversations={conversations}
             selectedId={selected?.recordId ?? null}
             hrefFor={hrefFor}
+            onCleared={(recordId) => {
+                // The open one empties too: a new thread from the server.
+                const open = selected?.recordId === recordId;
+
+                router.reload({
+                    only: open
+                        ? ['conversations', 'selected']
+                        : ['conversations'],
+                    onSuccess: () => open && setVersion((value) => value + 1),
+                });
+            }}
         />
     );
 
     const thread = selected && (
         <MessageThread
-            key={selected.recordId}
+            key={`${selected.recordId}-${version}`}
             thread={selected}
             backHref={baseHref}
             onActivity={refreshList}
@@ -117,9 +130,10 @@ export default function ChatView({
 
     if (isMobile) {
         if (thread) {
-            // The whole screen above the tab bar.
+            // The whole screen: the layout hides the tab bar while a chat is
+            // open, so the box to write sits at the bottom.
             return (
-                <div className="-mx-4 -mt-6 flex h-[calc(100dvh-6.5rem)] min-w-0 flex-col overflow-hidden">
+                <div className="fixed inset-0 flex h-dvh min-w-0 flex-col overflow-hidden bg-background pt-[env(safe-area-inset-top)]">
                     {thread}
                 </div>
             );

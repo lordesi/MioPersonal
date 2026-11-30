@@ -7,9 +7,9 @@ import {
     areaTitleClassName,
     carbCardClassName,
 } from '@/components/mp/area-bits';
+import { FreeDay, NextLabel } from '@/components/mp/free-day';
 import TrainerHeaderActions from '@/components/trainer/area/trainer-header-actions';
 import DaySessionCard from '@/components/trainer/home/day-session-card';
-import NextSessionHint from '@/components/trainer/home/next-session-hint';
 import PackagesBlock from '@/components/trainer/home/packages-block';
 import RequestCard from '@/components/trainer/home/request-card';
 import StatsBlock from '@/components/trainer/home/stats-block';
@@ -59,6 +59,8 @@ export default function HomeView(props: HomeViewProps) {
     const isToday = day === today;
     const nextElsewhere =
         next !== null && romeParts(next.start).date !== day ? next : null;
+    // The next session on another day: big, open; it can still be closed.
+    const [nextOpen, setNextOpen] = useState(true);
 
     const requestsBlock = requests.length > 0 && (
         <section
@@ -142,31 +144,52 @@ export default function HomeView(props: HomeViewProps) {
                     {formatDayLong(day)}
                 </span>
             )}
+            {daySessions.length === 0 &&
+                (nextElsewhere ? (
+                    <FreeDay day={day} today={today} />
+                ) : (
+                    <p
+                        className={cn(
+                            carbCardClassName,
+                            'px-4 py-5 text-[15px] text-muted-foreground',
+                        )}
+                    >
+                        Nessuna seduta in programma per questo giorno.
+                    </p>
+                ))}
             {nextElsewhere && (
-                <NextSessionHint session={nextElsewhere} onPick={onPickDay} />
-            )}
-            {daySessions.length === 0 ? (
-                <p
-                    className={cn(
-                        carbCardClassName,
-                        'px-4 py-5 text-[15px] text-muted-foreground',
-                    )}
-                >
-                    Nessuna seduta in programma per questo giorno.
-                </p>
-            ) : (
-                daySessions.map((session) => (
+                <>
+                    <NextLabel
+                        label="Prossima seduta"
+                        start={nextElsewhere.start}
+                        onPick={onPickDay}
+                    />
                     <DaySessionCard
-                        key={session.id}
-                        session={session}
-                        next={session.id === nextId}
-                        open={openId === session.id}
-                        onToggle={() => onToggle(session.id)}
+                        session={nextElsewhere}
+                        next
+                        open={nextOpen}
+                        onToggle={() => setNextOpen(!nextOpen)}
                         now={now}
                         showStart={!isMobile}
                     />
-                ))
+                </>
             )}
+            {daySessions.length > 0 && nextElsewhere && (
+                <span className="mt-1 text-[15px] font-semibold text-muted-foreground">
+                    {isToday ? 'Oggi' : formatDayLong(day)}
+                </span>
+            )}
+            {daySessions.map((session) => (
+                <DaySessionCard
+                    key={session.id}
+                    session={session}
+                    next={session.id === nextId}
+                    open={openId === session.id}
+                    onToggle={() => onToggle(session.id)}
+                    now={now}
+                    showStart={!isMobile}
+                />
+            ))}
             {day < today && (
                 <Link
                     href={pastSessions()}

@@ -1,8 +1,9 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ChevronDown, ChevronLeft, ChevronRight, Copy, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Copy, X } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 import TrainerAvailabilityController from '@/actions/App/Http/Controllers/TrainerAvailabilityController';
 import { AreaSwitch } from '@/components/mp/area-bits';
+import ChoiceSelect from '@/components/mp/choice-select';
 import StepErrors from '@/components/onboarding/trainer/step-errors';
 import ProfilePage, {
     SaveBar,
@@ -853,37 +854,29 @@ function RulesSection({
                             >
                                 {rule.label}
                             </label>
-                            <div className="relative">
-                                <select
-                                    id={`${id}-${rule.name}`}
-                                    value={rules[rule.name]}
-                                    onChange={(event) =>
-                                        onRules({
-                                            ...rules,
-                                            [rule.name]: Number(
-                                                event.target.value,
-                                            ),
-                                        })
-                                    }
-                                    className="h-12.5 w-full cursor-pointer appearance-none rounded-[14px] bg-card pr-10 pl-4 text-base text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                                >
-                                    {options.map(
-                                        (option) =>
-                                            option !== null && (
-                                                <option
-                                                    key={option}
-                                                    value={option}
-                                                >
-                                                    {rule.format(option)}
-                                                </option>
-                                            ),
-                                    )}
-                                </select>
-                                <ChevronDown
-                                    aria-hidden="true"
-                                    className="pointer-events-none absolute top-1/2 right-3.5 size-4.5 -translate-y-1/2"
-                                />
-                            </div>
+                            <ChoiceSelect
+                                id={`${id}-${rule.name}`}
+                                aria-label={rule.label}
+                                align="start"
+                                value={String(rules[rule.name])}
+                                options={options.flatMap((option) =>
+                                    option === null
+                                        ? []
+                                        : [
+                                              {
+                                                  value: String(option),
+                                                  label: rule.format(option),
+                                              },
+                                          ],
+                                )}
+                                onChange={(value) =>
+                                    onRules({
+                                        ...rules,
+                                        [rule.name]: Number(value),
+                                    })
+                                }
+                                className="h-12.5 w-full justify-between pr-3.5 pl-4 text-base font-normal"
+                            />
                         </div>
                     );
                 })}

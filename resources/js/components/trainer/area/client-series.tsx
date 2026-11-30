@@ -1,4 +1,6 @@
 import { router } from '@inertiajs/react';
+import ChoiceSelect from '@/components/mp/choice-select';
+import { cn } from '@/lib/utils';
 import { Repeat } from 'lucide-react';
 import { useState } from 'react';
 import TrainerSeriesController from '@/actions/App/Http/Controllers/TrainerSeriesController';
@@ -29,7 +31,7 @@ const times = Array.from({ length: 33 }, (_, index) => {
 });
 
 const selectClass =
-    'h-11 w-full rounded-xl border border-input bg-transparent px-3.5 text-base outline-none md:text-[15px] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive';
+    'h-11 w-full justify-between rounded-xl border border-input bg-transparent px-3.5 text-base font-normal md:text-[15px]';
 
 /**
  * "Sedute fisse" in the card of a client: «ogni martedì alle 18». The
@@ -228,65 +230,65 @@ function NewSeries({
         <div className="flex flex-col gap-3 rounded-[14px] border p-3.5">
             <FormField label="Che seduta" error={error}>
                 {({ id: fieldId, describedBy }) => (
-                    <select
+                    <ChoiceSelect
                         id={fieldId}
-                        value={what}
-                        onChange={(event) => setWhat(event.target.value)}
+                        aria-label="Che seduta"
                         aria-describedby={describedBy}
-                        aria-invalid={!!error}
-                        className={selectClass}
-                    >
-                        {client.seriesPackage && (
-                            <option
-                                value={`package:${client.seriesPackage.id}`}
-                            >
-                                Dal pacchetto: {client.seriesPackage.name} (
-                                {client.seriesPackage.remaining} rimaste)
-                            </option>
+                        align="start"
+                        value={what}
+                        onChange={setWhat}
+                        className={cn(
+                            selectClass,
+                            error && 'border-destructive',
                         )}
-                        {services.map((service) => (
-                            <option
-                                key={service.id}
-                                value={`service:${service.id}`}
-                            >
-                                {service.name} · {service.minutes} min ·{' '}
-                                {formatPrice(service.priceCents)}
-                            </option>
-                        ))}
-                    </select>
+                        options={[
+                            ...(client.seriesPackage
+                                ? [
+                                      {
+                                          value: `package:${client.seriesPackage.id}`,
+                                          label: `Dal pacchetto: ${client.seriesPackage.name} (${client.seriesPackage.remaining} rimaste)`,
+                                      },
+                                  ]
+                                : []),
+                            ...services.map((service) => ({
+                                value: `service:${service.id}`,
+                                label: `${service.name} · ${service.minutes} min · ${formatPrice(service.priceCents)}`,
+                            })),
+                        ]}
+                    />
                 )}
             </FormField>
             <div className="grid gap-3 sm:grid-cols-2">
                 <FormField label="Giorno" error={errors.weekday}>
                     {({ id: fieldId }) => (
-                        <select
+                        <ChoiceSelect
                             id={fieldId}
+                            aria-label="Giorno"
+                            align="start"
                             value={weekday}
-                            onChange={(event) => setWeekday(event.target.value)}
+                            onChange={setWeekday}
                             className={selectClass}
-                        >
-                            {weekdays.map((day, index) => (
-                                <option key={day} value={index + 1}>
-                                    Ogni {day.toLowerCase()}
-                                </option>
-                            ))}
-                        </select>
+                            options={weekdays.map((day, index) => ({
+                                value: String(index + 1),
+                                label: `Ogni ${day.toLowerCase()}`,
+                            }))}
+                        />
                     )}
                 </FormField>
                 <FormField label="Alle" error={errors.start_time}>
                     {({ id: fieldId }) => (
-                        <select
+                        <ChoiceSelect
                             id={fieldId}
+                            aria-label="Alle"
+                            align="start"
                             value={time}
-                            onChange={(event) => setTime(event.target.value)}
+                            onChange={setTime}
                             className={selectClass}
-                        >
-                            {times.map((option) => (
-                                <option key={option} value={option}>
-                                    {option}
-                                </option>
-                            ))}
-                        </select>
+                            options={times.map((option) => ({
+                                value: option,
+                                label: option,
+                            }))}
+                        />
                     )}
                 </FormField>
                 <FormField label="Da" error={errors.starts_on}>

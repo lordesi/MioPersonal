@@ -370,6 +370,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('allegati/{message}', 'download')->whereNumber('message')->middleware('throttle:60,1')->name('download');
         // Many photos on one page: a higher limit.
         Route::get('foto/{message}', 'photo')->whereNumber('message')->middleware('throttle:300,1')->name('photo');
+        // A voice message: the player asks for it in pieces (Range), hence the higher limit.
+        Route::get('vocali/{message}', 'audio')->whereNumber('message')->middleware('throttle:300,1')->name('audio');
+        // As on WhatsApp: edit (15 minutes), delete for everyone or for me, empty the chat for me.
+        Route::patch('{message}', 'update')->whereNumber('message')->middleware('throttle:30,1')->name('update');
+        Route::delete('{message}', 'destroy')->whereNumber('message')->middleware('throttle:30,1')->name('destroy');
+        Route::post('svuota', 'clear')->middleware('throttle:10,1')->name('clear');
     });
 
     // Saved from both the client and the trainer settings page.

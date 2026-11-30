@@ -22,6 +22,8 @@ use Illuminate\Support\Facades\Storage;
  * @property CarbonImmutable|null $last_message_at
  * @property CarbonImmutable|null $trainer_read_at
  * @property CarbonImmutable|null $client_read_at
+ * @property int|null $trainer_cleared_id "Elimina chat" of the trainer: the messages up to this id are gone for them
+ * @property int|null $client_cleared_id the same for the client
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  * @property-read TrainerClient $trainerClient
@@ -64,6 +66,25 @@ class Conversation extends Model
     public function isTrainer(User $user): bool
     {
         return $this->trainerClient->trainerProfile->user_id === $user->id;
+    }
+
+    /** "Elimina chat": the messages up to this id are gone for this user (0: none). */
+    public function clearedIdFor(User $user): int
+    {
+        return (int) ($this->isTrainer($user) ? $this->trainer_cleared_id : $this->client_cleared_id);
+    }
+
+    /**
+     * The messages this user sees: after their "Elimina chat", without the
+     * ones they deleted for themselves.
+     *
+     * @return HasMany<Message, $this>
+     */
+    public function messagesFor(User $user): HasMany
+    {
+        return $this->messages()
+            ->where('id', '>', $this->clearedIdFor($user))
+            ->whereDoesntHave('hides', fn ($hide) => $hide->where('user_id', $user->id));
     }
 
     public function markReadBy(User $user): void

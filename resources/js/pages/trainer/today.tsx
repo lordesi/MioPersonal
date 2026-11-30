@@ -1,9 +1,9 @@
 import { Head, router } from '@inertiajs/react';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import HomeView from '@/components/trainer/home/home-view';
 import type { HomeProps } from '@/components/trainer/home/types';
 import { useRequestAnswer } from '@/components/trainer/home/use-request-answer';
-import { addHours } from '@/lib/format';
+import { romeParts } from '@/lib/calendar';
 import { today as todayPage } from '@/routes/trainer';
 import type { TrainerStatsPeriod } from '@/types';
 
@@ -22,20 +22,11 @@ export default function Today(props: HomeProps) {
         'daySessions',
         'next',
     ]);
-    // The first session of today not over yet is open at first.
-    const nextId = useMemo(() => {
-        if (props.day !== props.today) {
-            return null;
-        }
-
-        return (
-            props.daySessions.find(
-                (session) =>
-                    session.kind === 'confirmed' &&
-                    new Date(addHours(session.start, session.hours)) > now,
-            )?.id ?? null
-        );
-    }, [props.day, props.today, props.daySessions, now]);
+    // The next session, when it is on the chosen day, is open at first.
+    const nextId =
+        props.next !== null && romeParts(props.next.start).date === props.day
+            ? props.next.id
+            : null;
     const [openId, setOpenId] = useState<number | null>(nextId);
 
     // `?giorno=` and `?periodo=` stay in the address: a reload keeps them.
@@ -72,9 +63,12 @@ export default function Today(props: HomeProps) {
                 preserveScroll: true,
                 replace: true,
                 onSuccess: (page) => {
-                    const sessions = (page.props as unknown as HomeProps)
-                        .daySessions;
-                    setOpenId(sessions[0]?.id ?? null);
+                    const { daySessions, next } =
+                        page.props as unknown as HomeProps;
+                    const inDay = daySessions.find(
+                        (session) => session.id === next?.id,
+                    );
+                    setOpenId(inDay?.id ?? daySessions[0]?.id ?? null);
                 },
             },
         );

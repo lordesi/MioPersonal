@@ -7,17 +7,11 @@ import type {
 } from '@/components/client/preferences-fields';
 import { Field, pillClassName } from '@/components/client/profile-field';
 import AccordionSection from '@/components/client/accordion-section';
+import ChoiceSelect from '@/components/mp/choice-select';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { cn } from '@/lib/utils';
@@ -56,6 +50,10 @@ const activityLevels: Option[] = [
 ];
 
 /** As in ClientPreferencesRequest. */
+/** "Anno di nascita", "Da quanto ti alleni": a field as wide as its column. */
+const fieldSelectClassName =
+    'h-12 w-full justify-between rounded-xl px-3.5 font-medium';
+
 const SESSIONS_PER_WEEK = [1, 2, 3, 4, 5, 6, 7];
 const SPORTS_MAX = 8;
 const SPORT_MAX_LENGTH = 40;
@@ -65,7 +63,7 @@ const HEIGHT_MAX_CM = 230;
 const WEIGHT_MIN_KG = 35;
 const WEIGHT_MAX_KG = 250;
 
-/** Radix Select doesn't accept '' as a value, so "no answer" uses this one. */
+/** "Non indicato": the menus keep it as a value of its own. */
 const NONE = 'none';
 
 type AboutFieldsProps = {
@@ -119,34 +117,30 @@ export default function AboutFields({
                     <Label htmlFor={birthYearId} className="font-semibold">
                         Anno di nascita
                     </Label>
-                    <Select
+                    <ChoiceSelect
+                        id={birthYearId}
+                        aria-label="Anno di nascita"
+                        align="start"
                         value={
                             data.birth_year === null
                                 ? NONE
                                 : String(data.birth_year)
                         }
-                        onValueChange={(year) =>
+                        onChange={(year) =>
                             setData(
                                 'birth_year',
                                 year === NONE ? null : Number(year),
                             )
                         }
-                    >
-                        <SelectTrigger
-                            id={birthYearId}
-                            className="h-12! rounded-xl bg-card px-3.5 text-[15px] font-medium"
-                        >
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value={NONE}>Non indicato</SelectItem>
-                            {years.map((year) => (
-                                <SelectItem key={year} value={String(year)}>
-                                    {year}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
+                        className={fieldSelectClassName}
+                        options={[
+                            { value: NONE, label: 'Non indicato' },
+                            ...years.map((year) => ({
+                                value: String(year),
+                                label: String(year),
+                            })),
+                        ]}
+                    />
                 </div>
 
                 <Field label="Sesso">
@@ -188,30 +182,23 @@ export default function AboutFields({
                 <Label htmlFor={experienceId} className="font-semibold">
                     Da quanto ti alleni
                 </Label>
-                <Select
+                <ChoiceSelect
+                    id={experienceId}
+                    aria-label="Da quanto ti alleni"
+                    align="start"
                     value={data.training_experience ?? NONE}
-                    onValueChange={(experience) =>
+                    onChange={(experience) =>
                         setData(
                             'training_experience',
                             experience === NONE ? null : experience,
                         )
                     }
-                >
-                    <SelectTrigger
-                        id={experienceId}
-                        className="h-12! rounded-xl bg-card px-3.5 text-[15px] font-medium"
-                    >
-                        <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value={NONE}>Non indicato</SelectItem>
-                        {trainingExperiences.map((option) => (
-                            <SelectItem key={option.value} value={option.value}>
-                                {option.label}
-                            </SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
+                    className={fieldSelectClassName}
+                    options={[
+                        { value: NONE, label: 'Non indicato' },
+                        ...trainingExperiences,
+                    ]}
+                />
             </div>
 
             <ChoicePills

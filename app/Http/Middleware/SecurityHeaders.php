@@ -14,7 +14,8 @@ use Symfony\Component\HttpFoundation\Response;
  *   that makes the user click "Annulla prenotazione" or "Elimina account");
  * - the browser doesn't guess file types, and other sites get only our domain
  *   as referrer, not the full address;
- * - camera and microphone off; the position only for us (lib/geo.ts, "vicino a me");
+ * - camera off; the microphone only for us (the voice messages of "Messaggi"),
+ *   and the position too (lib/geo.ts, "vicino a me");
  * - pages of logged-in users are never cached (by the browser or a CDN);
  * - in production over HTTPS, the browser keeps using HTTPS (HSTS).
  *
@@ -42,7 +43,7 @@ class SecurityHeaders
         }
         $headers->set('X-Content-Type-Options', 'nosniff');
         $headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
-        $headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self), payment=(), usb=()');
+        $headers->set('Permissions-Policy', 'camera=(), microphone=(self), geolocation=(self), payment=(), usb=()');
 
         if ($request->user() !== null) {
             $headers->set('Cache-Control', 'no-store, private');

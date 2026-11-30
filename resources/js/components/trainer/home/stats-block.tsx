@@ -1,19 +1,8 @@
 import { CalendarRange, ChevronDown } from 'lucide-react';
 import { Fragment, useId, useState } from 'react';
 import { areaSectionTitleClassName } from '@/components/mp/area-bits';
-import {
-    choiceMenuContentClassName,
-    choiceMenuItemClassName,
-    choiceMenuTriggerClassName,
-} from '@/components/mp/choice-menu';
+import ChoiceSelect from '@/components/mp/choice-select';
 import RangeSheet from '@/components/trainer/home/range-sheet';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuRadioGroup,
-    DropdownMenuRadioItem,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { formatDayMonthShort, formatPrice } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { TrainerDashboardStats, TrainerStatsPeriod } from '@/types';
@@ -118,50 +107,22 @@ export default function StatsBlock({
                 <h2 id={titleId} className={areaSectionTitleClassName}>
                     Statistiche
                 </h2>
-                <DropdownMenu>
-                    <DropdownMenuTrigger
-                        aria-label={`Periodo: ${label}`}
-                        className={choiceMenuTriggerClassName}
-                    >
-                        {label}
-                        <ChevronDown aria-hidden="true" className="size-4.5" />
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent
-                        align="end"
-                        className={choiceMenuContentClassName}
-                    >
-                        <DropdownMenuRadioGroup
-                            value={stats.period}
-                            onValueChange={(value) => {
-                                const period = value as TrainerStatsPeriod;
-
-                                // "Intervallo personalizzato" opens the calendar (onSelect below).
-                                if (period !== 'intervallo') {
-                                    onChange(period);
-                                }
-                            }}
-                        >
-                            {PERIODS.map((period) => (
-                                <DropdownMenuRadioItem
-                                    key={period.value}
-                                    value={period.value}
-                                    onSelect={() => {
-                                        // After the menu has closed: a dialog opened while it closes loses its focus.
-                                        if (period.value === 'intervallo') {
-                                            window.setTimeout(
-                                                () => setChoosing(true),
-                                                0,
-                                            );
-                                        }
-                                    }}
-                                    className={choiceMenuItemClassName}
-                                >
-                                    {period.label}
-                                </DropdownMenuRadioItem>
-                            ))}
-                        </DropdownMenuRadioGroup>
-                    </DropdownMenuContent>
-                </DropdownMenu>
+                <ChoiceSelect
+                    aria-label={`Periodo: ${label}`}
+                    value={stats.period}
+                    options={PERIODS}
+                    onChange={(period) => {
+                        // "Intervallo personalizzato" opens the calendar.
+                        if (period === 'intervallo') {
+                            setChoosing(true);
+                        } else if (period !== stats.period) {
+                            onChange(period);
+                        }
+                    }}
+                >
+                    {label}
+                    <ChevronDown aria-hidden="true" className="size-4.5" />
+                </ChoiceSelect>
             </div>
 
             {custom && (

@@ -136,7 +136,7 @@ class TrainerDashboardController extends Controller
 
         return [
             // The one going on now, or the next one.
-            'next' => $next === null ? null : TrainerSessions::row($next),
+            'next' => $next === null ? null : self::dayRow($next),
             // "Da confermare": all of them, the ones expiring first on top.
             'requests' => TrainerBookingRequests::rows(TrainerBookingRequests::query($profile)->get(), $profile),
             'week' => $this->week($profile, $day),
@@ -182,14 +182,25 @@ class TrainerDashboardController extends Controller
             ->with(TrainerSessions::WITH)
             ->orderBy('starts_at')
             ->get()
-            ->map(fn (Booking $booking) => [
-                ...TrainerSessions::row($booking),
-                'package' => TrainerPastSessions::packageProgress($booking),
-                'phone' => $booking->client->phone ?? $booking->trainerClient?->phone,
-                'over' => $booking->status === BookingStatus::Confirmed && $booking->ends_at->lessThanOrEqualTo(now()),
-                'canChangeNoShow' => $booking->canChangeNoShow(),
-            ])
+            ->map(fn (Booking $booking) => self::dayRow($booking))
             ->all());
+    }
+
+    /**
+     * One session in the format of TrainerDaySession: also the next one, shown
+     * big on any chosen day.
+     *
+     * @return array<string, mixed>
+     */
+    private static function dayRow(Booking $booking): array
+    {
+        return [
+            ...TrainerSessions::row($booking),
+            'package' => TrainerPastSessions::packageProgress($booking),
+            'phone' => $booking->client->phone ?? $booking->trainerClient?->phone,
+            'over' => $booking->status === BookingStatus::Confirmed && $booking->ends_at->lessThanOrEqualTo(now()),
+            'canChangeNoShow' => $booking->canChangeNoShow(),
+        ];
     }
 
     /**

@@ -224,4 +224,33 @@ class ClientHomeTest extends TestCase
                 ->where('trainers.0.slug', $expensive->slug)
             );
     }
+
+    /** "Prossima prenotazione": the one not over yet, on any day, also when another day is chosen. */
+    public function test_next_is_the_first_booking_not_over_on_any_day()
+    {
+        $this->travelTo($this->rome('2026-11-18 10:00'));
+        $client = User::factory()->create();
+        $trainer = TrainerProfile::factory()->approved()->create();
+        $booking = fn () => Booking::factory()->for($client, 'client')->for($trainer);
+
+        // Over this morning, and cancelled: not the next one.
+        $booking()->confirmed()->at($this->rome('2026-11-18 07:00'))->create();
+        $booking()->status(BookingStatus::Cancelled)->at($this->rome('2026-11-20 09:00'))->create();
+        $next = $booking()->confirmed()->at($this->rome('2026-11-24 18:00'))->create();
+        $booking()->confirmed()->at($this->rome('2026-11-30 18:00'))->create();
+
+        $this->actingAs($client)
+            ->get(route('client.home', ['giorno' => '2026-11-19']))
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('dayBookings', 0)
+                ->where('next.key', 'booking-'.$next->id)
+            );
+    }
+
+    public function test_next_is_null_without_bookings_to_come()
+    {
+        $this->actingAs(User::factory()->create())
+            ->get(route('client.home'))
+            ->assertInertia(fn (Assert $page) => $page->where('next', null));
+    }
 }
