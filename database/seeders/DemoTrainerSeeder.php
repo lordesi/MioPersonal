@@ -100,7 +100,7 @@ class DemoTrainerSeeder extends Seeder
      * @param  list<string>  $disciplines
      * @param  list<string>  $places
      * @param  list<string>  $times  empty = the hours of the registration example
-     * @param  list<string>  $goals  App\Enums\TrainingGoal values
+     * @param  list<string>  $goals  slugs of the `goals` table
      */
     private function trainer(SaveTrainerProfile $saver, string $name, ?string $city, array $otherCities, array $disciplines, int $price, array $places, array $times, string $headline, ?string $bio = null, array $goals = ['weight_loss']): TrainerProfile
     {

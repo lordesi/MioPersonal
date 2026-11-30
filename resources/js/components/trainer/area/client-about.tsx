@@ -1,5 +1,4 @@
 import { useId } from 'react';
-import { trainingGoals } from '@/lib/goals';
 import { cn } from '@/lib/utils';
 import type { ClientAbout as About } from '@/types';
 
@@ -16,7 +15,6 @@ export default function ClientAbout({
     className?: string;
 }) {
     const titleId = useId();
-    const goal = trainingGoals.find((option) => option.value === about.goal);
 
     const rows = [
         {
@@ -24,7 +22,7 @@ export default function ClientAbout({
             value: about.age === null ? null : `${about.age} anni`,
         },
         { label: 'Sesso', value: about.sex },
-        { label: 'Obiettivo', value: goal?.label ?? null },
+        { label: 'Obiettivo', value: about.goal },
         { label: 'Livello', value: about.level },
         { label: 'Si allena da', value: about.experience },
         { label: 'Attività', value: about.activity },

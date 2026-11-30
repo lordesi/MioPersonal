@@ -3,13 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Enums\PlaceType;
-use App\Enums\TrainingGoal;
 use App\Enums\TrainingMode;
 use App\Enums\UserRole;
 use App\Http\Requests\ClientPreferencesRequest;
 use App\Models\City;
 use App\Models\ClientPreference;
 use App\Models\TrainerProfile;
+use App\Support\Areas;
 use App\Support\CatalogOptions;
 use App\Support\Seo;
 use App\Support\Stats;
@@ -44,6 +44,7 @@ use Inertia\Response;
  * "Scegli data" (?data=2026-11-17) and "Fascia oraria" (?fascia=sera): a free
  * slot that day, starting in that part of the day (see availableIds()).
  *
+ * @phpstan-type Place array{kind: string, path: string, name: string, phrase: string, cities: int|Builder<City>, city: City|null, province: array{code: string, name: string, slug: string, region: string, regionSlug: string}|null}
  * @phpstan-type Filters array{nome: string|null, disciplina: list<string>, obiettivo: list<string>, modalita: string|null, disponibilita: string|null, data: string|null, fascia: string|null, prezzo: string|null, valutazione: string|null, domicilio: string|null, preferiti: string|null, ordina: string|null}
  */
 class TrainerSearchController extends Controller
@@ -86,17 +87,125 @@ class TrainerSearchController extends Controller
     /** "Nome": as long as `users.first_name`, longer text is cut. */
     private const NAME_MAX_LENGTH = 100;
 
+    /**
+     * /personal-trainer (Italy) and /personal-trainer/{municipality}. A
+     * municipality without a trainer of its own goes (301) to its province, or
+     * region, or Italy: no empty pages for the ~7,900 municipalities.
+     */
     public function __invoke(Request $request, ?City $city = null): Response|RedirectResponse
     {
-        // A city the team switched off is like a missing one.
+        // A city the team switched off (or merged by ISTAT) is like a missing one.
         abort_if($city !== null && ! $city->is_active, 404);
-
-        $disciplines = CatalogOptions::disciplines();
 
         // The search box of the 404 page: "pilates roma" becomes /personal-trainer/roma?disciplina=pilates.
         if ($request->filled('q')) {
-            return redirect($this->freeTextUrl($request->string('q')->value(), array_column($disciplines, 'value')));
+            return redirect($this->freeTextUrl($request->string('q')->value(), array_column(CatalogOptions::disciplines(), 'value')));
         }
+
+        if ($city === null) {
+            return $this->show($request, null);
+        }
+
+        if (! Areas::hasLocalTrainers($city->id)) {
+            return $this->moveUp($request, $city->province_code, $city->region);
+        }
+
+        return $this->show($request, [
+            'kind' => 'city',
+            'path' => $city->slug,
+            'name' => $city->name,
+            'phrase' => "a {$city->name}",
+            'cities' => $city->id,
+            'city' => $city,
+            'province' => Areas::provinceByCode($city->province_code),
+        ]);
+    }
+
+    /** /personal-trainer/provincia/{slug}: the municipalities of the province. */
+    public function province(Request $request, string $province): Response|RedirectResponse
+    {
+        $found = Areas::province($province);
+        abort_if($found === null, 404);
+
+        $cities = Areas::cityIds(Areas::PROVINCE, $found['code']);
+
+        if (! Areas::hasLocalTrainers($cities)) {
+            return $this->moveUp($request, null, $found['region']);
+        }
+
+        return $this->show($request, [
+            'kind' => Areas::PROVINCE,
+            'path' => Areas::PROVINCE.'/'.$found['slug'],
+            'name' => Areas::provinceLabel($found['name']),
+            'phrase' => "in provincia di {$found['name']}",
+            'cities' => $cities,
+            'city' => null,
+            'province' => $found,
+        ]);
+    }
+
+    /** /personal-trainer/regione/{slug}: the municipalities of the region. */
+    public function region(Request $request, string $region): Response|RedirectResponse
+    {
+        $found = Areas::region($region);
+        abort_if($found === null, 404);
+
+        $cities = Areas::cityIds(Areas::REGION, $found['name']);
+
+        if (! Areas::hasLocalTrainers($cities)) {
+            return $this->moveUp($request, null, null);
+        }
+
+        return $this->show($request, [
+            'kind' => Areas::REGION,
+            'path' => Areas::REGION.'/'.$found['slug'],
+            'name' => $found['name'],
+            'phrase' => "in {$found['name']}",
+            'cities' => $cities,
+            'city' => null,
+            'province' => null,
+        ]);
+    }
+
+    /**
+     * A place without trainers of its own: 301 to the province (if it has
+     * some), else to the region, else to all of Italy. The filters stay.
+     */
+    private function moveUp(Request $request, ?string $provinceCode, ?string $region): RedirectResponse
+    {
+        $query = Arr::except($request->query(), ['pagina']);
+        $province = $provinceCode === null ? null : Areas::provinceByCode($provinceCode);
+
+        $path = match (true) {
+            $province !== null && Areas::hasLocalTrainers(Areas::cityIds(Areas::PROVINCE, $province['code'])) => Areas::PROVINCE.'/'.$province['slug'],
+            $region !== null && Areas::hasLocalTrainers(Areas::cityIds(Areas::REGION, $region)) => Areas::REGION.'/'.City::slugFor($region),
+            default => null,
+        };
+
+        return redirect(self::placeUrl($path, $query), 301);
+    }
+
+    /**
+     * /personal-trainer, /personal-trainer/roma, /personal-trainer/provincia/milano…
+     *
+     * @param  array<string, mixed>  $query
+     */
+    public static function placeUrl(?string $path, array $query = []): string
+    {
+        $url = route('trainers.search').($path === null ? '' : '/'.$path);
+
+        return $url.($query === [] ? '' : '?'.str_replace('%2C', ',', http_build_query($query)));
+    }
+
+    /**
+     * The page of a place (null = all of Italy).
+     *
+     * @param  Place|null  $place
+     */
+    private function show(Request $request, ?array $place): Response
+    {
+        $city = $place['city'] ?? null;
+        $disciplines = CatalogOptions::disciplines();
 
         // The "Quando" filter and "Primo slot libero" read the saved first free slot.
         TrainerSlots::refreshStale();
@@ -111,8 +220,8 @@ class TrainerSearchController extends Controller
         $preference = $user?->role === UserRole::Client ? $user->clientPreference : null;
 
         $query = TrainerProfile::query()->published()->with(TrainerCard::RELATIONS);
-        $this->filter($query, $filters, $city, $favoriteIds);
-        $this->sort($query, $filters['ordina'], $city, $filters['modalita'], $preference);
+        $this->filter($query, $filters, $place, $favoriteIds);
+        $this->sort($query, $filters['ordina'], $place, $filters['modalita'], $preference);
 
         $page = $query->paginate(self::PER_PAGE, ['*'], 'pagina');
 
@@ -133,21 +242,46 @@ class TrainerSearchController extends Controller
             );
         }
 
-        $seo = $this->seo($filters, $city, $page, $disciplines);
+        $seo = $this->seo($filters, $place, $page, $disciplines);
 
         return Inertia::render('public/search', [
-            'city' => $city === null ? null : ['slug' => $city->slug, 'name' => $city->name],
+            // The place in the URL (a municipality, a province or a region); null = all of Italy.
+            'city' => $place === null ? null : ['slug' => $place['path'], 'name' => $city === null ? $place['name'] : $city->label, 'phrase' => $place['phrase']],
             // Merged: "Carica altri trainer" (phones) adds the next page below.
             'trainers' => Inertia::merge($this->cards($page->getCollection(), $favoriteIds)),
             'total' => $page->total(),
             'pagination' => ['currentPage' => $page->currentPage(), 'lastPage' => $page->lastPage()],
             'filters' => $filters,
-            'suggestions' => $page->total() === 0 ? $this->suggestions($filters, $city, $favoriteIds, $preference) : null,
+            'suggestions' => $page->total() === 0 ? $this->suggestions($filters, $place, $favoriteIds, $preference) : null,
             'disciplines' => $disciplines,
+            'goals' => CatalogOptions::goals(),
             // With the center of each city, for "Usa la mia posizione".
             'cities' => CatalogOptions::citiesWithCoordinates(),
+            // "Dove" also offers the provinces and the regions.
+            'areas' => self::areaOptions(),
             'seo' => $seo,
         ]);
+    }
+
+    /**
+     * The provinces and the regions for "Dove", after the municipalities:
+     * value = the path after /personal-trainer/.
+     *
+     * @return list<array{value: string, label: string}>
+     */
+    private static function areaOptions(): array
+    {
+        $options = [];
+
+        foreach (Areas::provinces() as $province) {
+            $options[] = ['value' => Areas::PROVINCE.'/'.$province['slug'], 'label' => Areas::provinceLabel($province['name'])];
+        }
+
+        foreach (Areas::regions() as $region) {
+            $options[] = ['value' => Areas::REGION.'/'.$region['slug'], 'label' => $region['name'].' (regione)'];
+        }
+
+        return $options;
     }
 
     /**
@@ -164,60 +298,61 @@ class TrainerSearchController extends Controller
             : null;
     }
 
-    /** A published trainer works in person in the city (with the discipline, if any). */
-    private static function hasLocalTrainers(int $cityId, ?string $disciplineSlug = null): bool
-    {
-        return TrainerProfile::query()
-            ->published()
-            ->basedIn($cityId)
-            ->when($disciplineSlug !== null, fn (Builder $query) => $query->whereHas('disciplines', fn (Builder $discipline) => $discipline->where('slug', $disciplineSlug)))
-            ->exists();
-    }
-
     /**
-     * Indexed: Italy or a city, with at most one discipline and no other
-     * filter, when there are trainers. Every other combination (and the empty
-     * pages) is `noindex`: endless variants of the same list, or thin pages.
-     * The later pages of a list are indexed with their own canonical.
+     * Indexed: Italy or a place (municipality, province, region), with at
+     * most one discipline and no other filter, when there are trainers. Every
+     * other combination (and the empty pages) is `noindex`: endless variants
+     * of the same list, or thin pages. The later pages of a list are indexed
+     * with their own canonical. Same pages as SitemapController.
      *
      * @param  Filters  $filters
+     * @param  Place|null  $place
      * @param  LengthAwarePaginator<int, TrainerProfile>  $page
      * @param  list<array{value: string, label: string}>  $disciplines
      * @return array<string, mixed>
      */
-    private function seo(array $filters, ?City $city, LengthAwarePaginator $page, array $disciplines): array
+    private function seo(array $filters, ?array $place, LengthAwarePaginator $page, array $disciplines): array
     {
         $discipline = $this->discipline($filters, $disciplines);
         $otherFilters = array_filter(Arr::except($filters, 'disciplina'), fn ($value) => $value !== null && $value !== []);
         $indexable = $page->total() > 0 && $otherFilters === [] && count($filters['disciplina']) <= 1
-            // The online-only trainers show up in every city: a city page needs a trainer of its own.
-            && ($city === null || self::hasLocalTrainers($city->id, $discipline['value'] ?? null));
+            // The online-only trainers show up everywhere: a place page needs a trainer of its own.
+            && ($place === null || Areas::hasLocalTrainers($place['cities'], $discipline['value'] ?? null));
 
-        $place = $city === null ? 'in Italia' : "a {$city->name}";
+        $where = $place['phrase'] ?? 'in Italia';
         $title = $discipline === null
-            ? "Personal trainer {$place}"
-            : "{$discipline['label']} {$place}: personal trainer";
+            ? "Personal trainer {$where}"
+            : "{$discipline['label']} {$where}: personal trainer";
 
         $total = $page->total();
         $count = $total === 1 ? '1 personal trainer verificato' : "{$total} personal trainer verificati";
         $topic = $discipline === null ? '' : ' di '.$discipline['label'];
         $description = $total === 0
-            ? "Cerca personal trainer{$topic} {$place} su MioPersonal: profili verificati, prezzi chiari e recensioni di clienti reali."
-            : "{$count}{$topic} {$place}. Confronta profili, prezzi e recensioni di clienti reali e prenota la prima seduta su MioPersonal.";
+            ? "Cerca personal trainer{$topic} {$where} su MioPersonal: profili verificati, prezzi chiari e recensioni di clienti reali."
+            : "{$count}{$topic} {$where}. Confronta profili, prezzi e recensioni di clienti reali e prenota la prima seduta su MioPersonal.";
 
-        $listUrl = route('trainers.search', $city?->slug);
+        $listUrl = self::placeUrl($place['path'] ?? null);
         $query = array_filter([
             'disciplina' => $discipline['value'] ?? null,
             'pagina' => $page->currentPage() > 1 ? $page->currentPage() : null,
         ]);
         $canonical = $listUrl.($query === [] ? '' : '?'.http_build_query($query));
 
+        // Home › Personal trainer › region › province › municipality: a place with trainers
+        // of its own means its province and region have some too, so their pages exist.
         $crumbs = ['Home' => route('home'), 'Personal trainer' => route('trainers.search')];
-        if ($city !== null) {
-            $crumbs["Personal trainer a {$city->name}"] = $listUrl;
+        $province = $place['province'] ?? null;
+        if ($province !== null) {
+            $crumbs["Personal trainer in {$province['region']}"] = self::placeUrl(Areas::REGION.'/'.$province['regionSlug']);
+        }
+        if ($province !== null && $place !== null && $place['kind'] === 'city') {
+            $crumbs["Personal trainer in provincia di {$province['name']}"] = self::placeUrl(Areas::PROVINCE.'/'.$province['slug']);
+        }
+        if ($place !== null) {
+            $crumbs["Personal trainer {$place['phrase']}"] = $listUrl;
         }
         if ($discipline !== null) {
-            $crumbs["{$discipline['label']} {$place}"] = $listUrl.'?disciplina='.$discipline['value'];
+            $crumbs["{$discipline['label']} {$where}"] = $listUrl.'?disciplina='.$discipline['value'];
         }
 
         $jsonLd = [Seo::breadcrumbs($crumbs)];
@@ -306,7 +441,7 @@ class TrainerSearchController extends Controller
         $filters = [
             'nome' => $name === '' ? null : $name,
             'disciplina' => $this->listFilter($request, 'disciplina', $disciplineSlugs),
-            'obiettivo' => $this->listFilter($request, 'obiettivo', array_column(TrainingGoal::cases(), 'value')),
+            'obiettivo' => $this->listFilter($request, 'obiettivo', CatalogOptions::goalSlugs()),
             'data' => $this->dateFilter($request->string('data')->value()),
         ];
 
@@ -361,8 +496,9 @@ class TrainerSearchController extends Controller
      * @param  Filters  $filters
      * @param  list<int>  $favoriteIds
      * @param  bool  $matchAll  false = at least one of the disciplines and one of the goals (suggestions)
+     * @param  Place|null  $place
      */
-    private function filter(Builder $query, array $filters, ?City $city, array $favoriteIds, bool $matchAll = true): void
+    private function filter(Builder $query, array $filters, ?array $place, array $favoriteIds, bool $matchAll = true): void
     {
         $disciplines = $filters['disciplina'];
         $goals = $filters['obiettivo'];
@@ -398,11 +534,11 @@ class TrainerSearchController extends Controller
             });
         }
 
-        // Online sessions work from anywhere: the city only counts in person.
-        if ($city !== null && $filters['modalita'] !== 'online') {
+        // Online sessions work from anywhere: the place only counts in person.
+        if ($place !== null && $filters['modalita'] !== 'online') {
             // basedIn(): main city, other cities, or a gym there.
             $query->where(fn (Builder $inCity) => $inCity
-                ->where(fn (Builder $based) => $based->basedIn($city->id))
+                ->where(fn (Builder $based) => $based->basedIn($place['cities']))
                 ->orWhere(fn (Builder $onlineOnly) => $onlineOnly->where('trains_online', true)->where('trains_in_person', false)));
         }
 
@@ -502,9 +638,10 @@ class TrainerSearchController extends Controller
      *
      * @param  Filters  $filters
      * @param  list<int>  $favoriteIds
+     * @param  Place|null  $place
      * @return array{step: string, trainers: list<array<string, mixed>>}|null
      */
-    private function suggestions(array $filters, ?City $city, array $favoriteIds, ?ClientPreference $preference): ?array
+    private function suggestions(array $filters, ?array $place, array $favoriteIds, ?ClientPreference $preference): ?array
     {
         $fewer = $filters;
 
@@ -520,8 +657,8 @@ class TrainerSearchController extends Controller
 
         foreach (array_filter($steps) as $step => $relaxed) {
             $query = TrainerProfile::query()->published();
-            $this->filter($query, $relaxed, $city, $favoriteIds, matchAll: false);
-            $this->sort($query, $relaxed['ordina'], $city, $relaxed['modalita'], $preference);
+            $this->filter($query, $relaxed, $place, $favoriteIds, matchAll: false);
+            $this->sort($query, $relaxed['ordina'], $place, $relaxed['modalita'], $preference);
 
             $ids = $this->closestIds($query, $relaxed);
 
@@ -584,18 +721,19 @@ class TrainerSearchController extends Controller
      * wins over the preferences.
      *
      * @param  Builder<TrainerProfile>  $query
+     * @param  Place|null  $place
      */
-    private function sort(Builder $query, ?string $sort, ?City $city, ?string $mode, ?ClientPreference $preference): void
+    private function sort(Builder $query, ?string $sort, ?array $place, ?string $mode, ?ClientPreference $preference): void
     {
         if ($sort === null && $preference !== null) {
-            $this->preferenceOrder($query, $preference, $city, $mode);
+            $this->preferenceOrder($query, $preference, $place, $mode);
         }
 
         match ($sort) {
             'slot' => $query->orderByRaw('next_free_slot_at is null')->orderBy('next_free_slot_at'),
             'prezzo' => $query->orderBy('price_from_cents'),
             'valutazione' => $query->orderByRaw('case when rating_count = 0 then 0 else rating_sum * 1.0 / rating_count end desc'),
-            default => $city !== null && $mode !== 'online'
+            default => $place !== null && $mode !== 'online'
                 ? $query->orderByRaw('case when trains_in_person then 0 else 1 end')->orderByDesc('rating_count')
                 : $query->orderByDesc('rating_count'),
         };
@@ -615,10 +753,11 @@ class TrainerSearchController extends Controller
      * The preferred times are left out: they would need every trainer's slots.
      *
      * @param  Builder<TrainerProfile>  $query
+     * @param  Place|null  $place
      */
-    private function preferenceOrder(Builder $query, ClientPreference $preference, ?City $city, ?string $mode): void
+    private function preferenceOrder(Builder $query, ClientPreference $preference, ?array $place, ?string $mode): void
     {
-        if ($city === null && $mode !== 'online' && $preference->city_id !== null && $preference->mode !== TrainingMode::Online) {
+        if ($place === null && $mode !== 'online' && $preference->city_id !== null && $preference->mode !== TrainingMode::Online) {
             $query->orderByRaw(
                 'case when trainer_profiles.city_id = ? or exists (select 1 from trainer_profile_city where trainer_profile_city.trainer_profile_id = trainer_profiles.id and trainer_profile_city.city_id = ?) then 0 else 1 end',
                 [$preference->city_id, $preference->city_id],
@@ -645,7 +784,7 @@ class TrainerSearchController extends Controller
             $query->orderByDesc(DB::table('trainer_profiles as same')
                 ->selectRaw('count(*)')
                 ->whereColumn('same.id', 'trainer_profiles.id')
-                ->whereJsonContains('same.goals', $preference->goal->value));
+                ->whereJsonContains('same.goals', $preference->goal));
         }
 
         // The end of the slider is "Nessun limite".

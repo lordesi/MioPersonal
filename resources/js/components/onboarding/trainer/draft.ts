@@ -1,4 +1,3 @@
-import type { TrainingGoal } from '@/lib/goals';
 import type { HourRange } from '@/lib/hours';
 import type { BookingRules } from '@/types';
 
@@ -20,8 +19,8 @@ export type TrainerDraft = {
     photoUrl: string | null;
     /** Discipline slugs from the catalog. */
     disciplines: string[];
-    /** The goals the trainer works on, see lib/goals.ts. */
-    goals: TrainingGoal[];
+    /** Slugs of the goals the trainer works on (table `goals`). */
+    goals: string[];
     places: PlaceType[];
     /** "In palestra": gyms of MioPersonal (each one gets a request, the gym confirms). */
     gyms: ChosenGym[];

@@ -33,13 +33,14 @@ import type {
     SavedPreferences,
 } from '@/components/client/preferences-fields';
 import { BrandMark } from '@/components/layout/brand-logo';
-import ComboField from '@/components/mp/combo-field';
+import CityField from '@/components/mp/city-field';
 import { Slider } from '@/components/ui/slider';
 import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
 import { useLocateCity } from '@/hooks/use-locate-city';
 import { formatPrice } from '@/lib/format';
-import { trainingGoals } from '@/lib/goals';
+import { groupByCategory } from '@/lib/catalog';
+import { rememberCities } from '@/lib/municipalities';
 import { cn } from '@/lib/utils';
 import { home as clientHome } from '@/routes/client';
 import { update } from '@/routes/client/complete-profile';
@@ -48,7 +49,11 @@ import type { CatalogOption, CityWithCoordinates } from '@/types';
 type CompleteProfileProps = {
     /** From the catalog. */
     disciplines: CatalogOption[];
+    goals: CatalogOption[];
+    /** The provincial capitals, for "Usa la mia posizione". */
     cities: CityWithCoordinates[];
+    /** The saved city, with its name. */
+    chosenCities: CatalogOption[];
     /** Null until the client saves the page once. */
     preferences: SavedPreferences | null;
     birthYears: BirthYears;
@@ -136,10 +141,13 @@ const ghostButton =
  */
 export default function CompleteProfile({
     disciplines,
+    goals,
     cities,
+    chosenCities,
     preferences,
     birthYears,
 }: CompleteProfileProps) {
+    rememberCities([...cities, ...chosenCities]);
     const form = useForm(preferencesFormData(preferences));
     const { data, setData } = form;
     const [step, setStep] = useState(1);
@@ -283,6 +291,7 @@ export default function CompleteProfile({
                         data={data}
                         setData={setData}
                         disciplines={disciplines}
+                        goals={goals}
                     />
                 )}
                 {step === 4 && <WhenStep data={data} setData={setData} />}
@@ -519,13 +528,9 @@ function WhereStep({
     setData,
     cities,
 }: StepProps & { cities: CityWithCoordinates[] }) {
-    const cityName = (slug: string | null) =>
-        cities.find((city) => city.value === slug)?.label ?? '';
-    const [text, setText] = useState(cityName(data.city));
-    const located = useLocateCity(cities, (city) => {
-        setData('city', city.value);
-        setText(city.label);
-    });
+    const located = useLocateCity(cities, (city) =>
+        setData('city', city.value),
+    );
     const inPerson = data.mode === 'in_person' || data.mode === 'both';
     const online = data.mode === 'online' || data.mode === 'both';
 
@@ -552,24 +557,14 @@ function WhereStep({
                 <span className="text-[15px] font-semibold">
                     In che città ti alleni
                 </span>
-                <ComboField
+                <CityField
                     label="In che città ti alleni"
                     icon={Search}
                     placeholder="Es. Milano"
-                    options={cities}
-                    text={text}
-                    onTextChange={(value) => {
-                        setText(value);
-
-                        if (value.trim() === '') {
-                            setData('city', null);
-                        }
-                    }}
-                    onSelect={(option) => {
-                        setText(option.label);
-                        setData('city', option.value);
-                    }}
-                    autoComplete="address-level2"
+                    value={data.city ?? ''}
+                    onChange={(slug) =>
+                        setData('city', slug === '' ? null : slug)
+                    }
                     tone="field"
                 />
                 <button
@@ -634,12 +629,13 @@ function WhatStep({
     data,
     setData,
     disciplines,
-}: StepProps & { disciplines: CatalogOption[] }) {
+    goals,
+}: StepProps & { disciplines: CatalogOption[]; goals: CatalogOption[] }) {
     return (
         <>
             <Group title="Il tuo obiettivo" hint="Scegline uno">
                 <div className="flex flex-wrap gap-2">
-                    {trainingGoals.map((goal) => (
+                    {goals.map((goal) => (
                         <Pill
                             key={goal.value}
                             pressed={data.goal === goal.value}
@@ -661,33 +657,48 @@ function WhatStep({
                 title="Discipline che ti interessano"
                 hint="Anche più di una"
             >
-                <div className="flex flex-wrap gap-2">
-                    {disciplines.map((discipline) => {
-                        const on = data.disciplines.includes(discipline.value);
+                <div className="flex flex-col gap-3">
+                    {groupByCategory(disciplines).map((group) => (
+                        <div
+                            key={group.category}
+                            className="flex flex-col gap-2"
+                        >
+                            <span className="text-[13px] font-semibold text-muted-foreground">
+                                {group.category}
+                            </span>
+                            <div className="flex flex-wrap gap-2">
+                                {group.options.map((discipline) => {
+                                    const on = data.disciplines.includes(
+                                        discipline.value,
+                                    );
 
-                        return (
-                            <Pill
-                                key={discipline.value}
-                                pressed={on}
-                                onClick={() =>
-                                    setData(
-                                        'disciplines',
-                                        on
-                                            ? data.disciplines.filter(
-                                                  (slug) =>
-                                                      slug !== discipline.value,
-                                              )
-                                            : [
-                                                  ...data.disciplines,
-                                                  discipline.value,
-                                              ],
-                                    )
-                                }
-                            >
-                                {discipline.label}
-                            </Pill>
-                        );
-                    })}
+                                    return (
+                                        <Pill
+                                            key={discipline.value}
+                                            pressed={on}
+                                            onClick={() =>
+                                                setData(
+                                                    'disciplines',
+                                                    on
+                                                        ? data.disciplines.filter(
+                                                              (slug) =>
+                                                                  slug !==
+                                                                  discipline.value,
+                                                          )
+                                                        : [
+                                                              ...data.disciplines,
+                                                              discipline.value,
+                                                          ],
+                                                )
+                                            }
+                                        >
+                                            {discipline.label}
+                                        </Pill>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    ))}
                 </div>
             </Group>
         </>

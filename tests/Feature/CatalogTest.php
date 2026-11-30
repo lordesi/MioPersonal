@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\City;
 use App\Models\Discipline;
+use App\Models\Goal;
 use App\Models\User;
 use Database\Seeders\CatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -45,7 +46,8 @@ class CatalogTest extends TestCase
         $this->seed(CatalogSeeder::class);
 
         $this->assertSame(109, City::count());
-        $this->assertSame(10, Discipline::count());
+        $this->assertSame(27, Discipline::count());
+        $this->assertSame(12, Goal::count());
     }
 
     public function test_the_admin_catalog_lists_cities_by_region()
@@ -57,7 +59,7 @@ class CatalogTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('admin/catalog')
-                ->has('disciplines', 10)
+                ->has('disciplines', 27)
                 ->has('citiesByRegion.Lombardia', 12)
                 ->has('citiesByRegion.Sardegna', 5)
             );

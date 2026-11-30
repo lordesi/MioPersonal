@@ -57,6 +57,12 @@ class SitemapTest extends TestCase
         $this->assertNotContains(route('trainers.search', ['milano', 'disciplina' => 'boxe']), $locations);
         // Only the online-only trainer shows up there.
         $this->assertNotContains(route('trainers.search', 'agrigento'), $locations);
+        // The provinces and regions with a trainer, with their disciplines; not the empty ones.
+        $this->assertContains(route('trainers.province', 'monza-e-della-brianza'), $locations);
+        $this->assertContains(route('trainers.region', 'lombardia'), $locations);
+        $this->assertContains(route('trainers.region', ['lazio', 'disciplina' => 'yoga']), $locations);
+        $this->assertNotContains(route('trainers.province', 'lodi'), $locations);
+        $this->assertNotContains(route('trainers.region', 'sicilia'), $locations);
         // Waiting for the team.
         $this->assertNotContains(route('trainers.show', 'marco-ferri'), $locations);
         $this->assertSame($locations, array_values(array_unique($locations)));

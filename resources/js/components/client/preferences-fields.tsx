@@ -3,7 +3,6 @@ import {
     CalendarDays,
     Check,
     Clock,
-    MapPin,
     Moon,
     Navigation,
     Sun,
@@ -22,22 +21,16 @@ import AboutFields from '@/components/client/about-fields';
 import PhotoCropDialog from '@/components/client/photo-crop-dialog';
 import { Field, pillClassName } from '@/components/client/profile-field';
 import AccordionSection from '@/components/client/accordion-section';
+import CityField from '@/components/mp/city-field';
 import UserAvatar from '@/components/shared/user-avatar';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
 import { Slider } from '@/components/ui/slider';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useInitials } from '@/hooks/use-initials';
 import { formatPrice } from '@/lib/format';
 import { closestCity, currentPosition, PositionError } from '@/lib/geo';
-import { trainingGoals } from '@/lib/goals';
+import { groupByCategory } from '@/lib/catalog';
+import { useCityLabels } from '@/lib/municipalities';
 import { cn } from '@/lib/utils';
 import type { CatalogOption, CityWithCoordinates } from '@/types';
 
@@ -80,9 +73,6 @@ const LOCATION_ERROR =
     'Non riusciamo a leggere la tua posizione: scegli la città dall’elenco.';
 const LOCATION_DENIED =
     'Hai bloccato la posizione: attivala dalle impostazioni del browser o scegli la città dall’elenco.';
-
-/** Radix Select doesn't accept '' as a value, so "no city" uses this one. */
-const NO_CITY = 'none';
 
 export function budgetLabel(cents: number | null): string {
     if (cents === null) {
@@ -179,8 +169,10 @@ type PreferencesFieldsProps = {
         key: K,
         value: PreferencesData[K],
     ) => void;
-    /** From the catalog. */
+    /** From the catalog (the disciplines with their category). */
     disciplines: CatalogOption[];
+    goals: CatalogOption[];
+    /** The provincial capitals, for "Usa la mia posizione". */
     cities: CityWithCoordinates[];
     birthYears: BirthYears;
 };
@@ -195,10 +187,11 @@ export default function PreferencesFields({
     data,
     setData,
     disciplines,
+    goals,
     cities,
     birthYears,
 }: PreferencesFieldsProps) {
-    const cityId = useId();
+    const cityName = useCityLabels(data.city ? [data.city] : []);
     const [locating, setLocating] = useState(false);
     // "Uso la tua posizione" until the city is changed by hand.
     const [located, setLocated] = useState(false);
@@ -232,13 +225,13 @@ export default function PreferencesFields({
     // Under the titles of the closed sections: what is chosen.
     const whereSummary =
         [
-            cities.find((city) => city.value === data.city)?.label,
+            data.city ? cityName(data.city) : null,
             trainingModes.find((mode) => mode.value === data.mode)?.label,
         ]
             .filter(Boolean)
             .join(' · ') || 'Città e modalità';
     const goalSummary =
-        trainingGoals.find((goal) => goal.value === data.goal)?.label ??
+        goals.find((goal) => goal.value === data.goal)?.label ??
         'Obiettivo e discipline';
     const whenSummary = [
         data.times.length === 0
@@ -266,43 +259,21 @@ export default function PreferencesFields({
                 defaultOpen
             >
                 <div className="flex flex-col gap-2">
-                    <Label htmlFor={cityId} className="font-semibold">
+                    <span className="text-sm leading-none font-semibold">
                         In che città ti alleni
-                    </Label>
+                    </span>
                     <div className="flex flex-wrap items-center gap-2.5">
-                        <Select
-                            value={data.city ?? NO_CITY}
-                            onValueChange={(city) => {
-                                setData('city', city === NO_CITY ? null : city);
+                        <CityField
+                            label="In che città ti alleni"
+                            placeholder="Scegli la città"
+                            value={data.city ?? ''}
+                            onChange={(slug) => {
+                                setData('city', slug === '' ? null : slug);
                                 setLocated(false);
                             }}
-                        >
-                            <SelectTrigger
-                                id={cityId}
-                                className="h-12! min-w-0 flex-[1_1_260px] rounded-xl bg-card px-3.5 text-[15px] font-medium"
-                            >
-                                <span className="flex min-w-0 items-center gap-2.5">
-                                    <MapPin
-                                        aria-hidden="true"
-                                        className="text-foreground"
-                                    />
-                                    <SelectValue />
-                                </span>
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value={NO_CITY}>
-                                    Scegli la città
-                                </SelectItem>
-                                {cities.map((city) => (
-                                    <SelectItem
-                                        key={city.value}
-                                        value={city.value}
-                                    >
-                                        {city.label}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
+                            tone="field"
+                            className="flex-[1_1_260px]"
+                        />
                         <Button
                             type="button"
                             variant="outline"
@@ -374,7 +345,7 @@ export default function PreferencesFields({
                             }
                             className="flex-wrap gap-2"
                         >
-                            {trainingGoals.map((goal) => (
+                            {goals.map((goal) => (
                                 <ToggleGroupItem
                                     key={goal.value}
                                     value={goal.value}
@@ -414,34 +385,66 @@ export default function PreferencesFields({
                     )}
                 >
                     {(labelId) => (
-                        <ToggleGroup
-                            type="multiple"
-                            aria-labelledby={labelId}
-                            value={data.disciplines}
-                            onValueChange={(chosen) =>
-                                setData('disciplines', chosen)
-                            }
-                            className="flex-wrap gap-2"
-                        >
-                            {disciplines.map((discipline) => (
-                                <ToggleGroupItem
-                                    key={discipline.value}
-                                    value={discipline.value}
-                                    className={pillClassName}
-                                >
-                                    {data.disciplines.includes(
-                                        discipline.value,
-                                    ) && (
-                                        <Check
-                                            aria-hidden="true"
-                                            strokeWidth={3}
-                                            className="size-3.5"
-                                        />
-                                    )}
-                                    {discipline.label}
-                                </ToggleGroupItem>
-                            ))}
-                        </ToggleGroup>
+                        <div className="flex flex-col gap-3">
+                            {groupByCategory(disciplines).map((group) => {
+                                const inGroup = group.options.map(
+                                    (option) => option.value,
+                                );
+
+                                return (
+                                    <div
+                                        key={group.category}
+                                        className="flex flex-col gap-2"
+                                    >
+                                        <span
+                                            id={`${labelId}-${inGroup[0]}`}
+                                            className="text-[13px] font-semibold text-muted-foreground"
+                                        >
+                                            {group.category}
+                                        </span>
+                                        <ToggleGroup
+                                            type="multiple"
+                                            aria-labelledby={`${labelId} ${labelId}-${inGroup[0]}`}
+                                            value={data.disciplines.filter(
+                                                (slug) =>
+                                                    inGroup.includes(slug),
+                                            )}
+                                            onValueChange={(chosen) =>
+                                                setData('disciplines', [
+                                                    ...data.disciplines.filter(
+                                                        (slug) =>
+                                                            !inGroup.includes(
+                                                                slug,
+                                                            ),
+                                                    ),
+                                                    ...chosen,
+                                                ])
+                                            }
+                                            className="flex-wrap gap-2"
+                                        >
+                                            {group.options.map((discipline) => (
+                                                <ToggleGroupItem
+                                                    key={discipline.value}
+                                                    value={discipline.value}
+                                                    className={pillClassName}
+                                                >
+                                                    {data.disciplines.includes(
+                                                        discipline.value,
+                                                    ) && (
+                                                        <Check
+                                                            aria-hidden="true"
+                                                            strokeWidth={3}
+                                                            className="size-3.5"
+                                                        />
+                                                    )}
+                                                    {discipline.label}
+                                                </ToggleGroupItem>
+                                            ))}
+                                        </ToggleGroup>
+                                    </div>
+                                );
+                            })}
+                        </div>
                     )}
                 </Field>
             </AccordionSection>

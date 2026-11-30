@@ -51,7 +51,8 @@ class GymRegistrationController extends Controller
         return Inertia::render('onboarding/gym-registration', [
             'submitted' => $submitted,
             'otherAccount' => $otherAccount,
-            'cities' => CatalogOptions::cities(),
+            // The chosen city with its name: the field asks the others while typing.
+            'cities' => CatalogOptions::cityOptions([$profile?->city?->slug]),
             'amenities' => GymAmenity::options(),
             // A gym fixing the profile starts from step 2, with what was sent.
             'editing' => $user?->role === UserRole::Gym,

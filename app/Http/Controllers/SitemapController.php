@@ -8,6 +8,7 @@ use App\Models\GroupSession;
 use App\Models\GymCourse;
 use App\Models\GymProfile;
 use App\Models\TrainerProfile;
+use App\Support\Areas;
 use App\Support\Features;
 use Carbon\CarbonInterface;
 use Illuminate\Http\Response;
@@ -16,9 +17,9 @@ use Illuminate\Support\Facades\Cache;
 /**
  * /sitemap.xml: the pages search engines should know, the same ones the pages
  * mark as indexed (see the `seo` prop of TrainerSearchController and
- * TrainerProfileController). No page without trainers: the cities and the
- * "discipline in a city" pages with at least one trainer working there in
- * person, and the published profiles.
+ * TrainerProfileController). No page without trainers: the municipalities,
+ * provinces and regions (and their "discipline in…" pages) with at least one
+ * trainer based there, and the published profiles.
  *
  * Computed again at most once an hour.
  */
@@ -73,19 +74,35 @@ class SitemapController extends Controller
             return $urls;
         }
 
-        $activeCities = City::query()->active()->pluck('slug', 'id');
+        // Only the municipalities where a trainer is based, not the ~7,900 of Italy.
+        $cityIds = $profiles->flatMap(fn (TrainerProfile $profile) => array_filter([$profile->city_id, ...$profile->otherCities->pluck('id')->all()]))->unique();
+        $activeCities = City::query()->active()->whereIn('id', $cityIds->all())->get(['id', 'slug', 'province_code', 'region'])->keyBy('id');
         $activeDisciplines = Discipline::query()->active()->pluck('slug', 'id');
 
-        // Every discipline, and every city with its disciplines, that has a trainer.
+        // Every discipline, and every municipality, province and region with its disciplines, that has a trainer.
+        // The paths after /personal-trainer/: "roma", "provincia/roma", "regione/lazio".
         $disciplines = [];
-        $cities = [];
+        $places = [];
         foreach ($profiles as $profile) {
             $slugs = $profile->disciplines->pluck('slug', 'id')->intersectByKeys($activeDisciplines)->values()->all();
             $disciplines = [...$disciplines, ...$slugs];
 
             foreach (array_filter([$profile->city_id, ...$profile->otherCities->pluck('id')->all()]) as $cityId) {
-                if (isset($activeCities[$cityId])) {
-                    $cities[$activeCities[$cityId]] = [...$cities[$activeCities[$cityId]] ?? [], ...$slugs];
+                $city = $activeCities->get($cityId);
+
+                if ($city === null) {
+                    continue;
+                }
+
+                $province = Areas::provinceByCode($city->province_code);
+                $paths = array_filter([
+                    $city->slug,
+                    $province === null ? null : Areas::PROVINCE.'/'.$province['slug'],
+                    Areas::REGION.'/'.City::slugFor($city->region),
+                ]);
+
+                foreach ($paths as $path) {
+                    $places[$path] = [...$places[$path] ?? [], ...$slugs];
                 }
             }
         }
@@ -95,11 +112,11 @@ class SitemapController extends Controller
             $urls[] = ['loc' => route('trainers.search', ['disciplina' => $discipline]), 'lastmod' => null];
         }
 
-        ksort($cities);
-        foreach ($cities as $city => $cityDisciplines) {
-            $urls[] = ['loc' => route('trainers.search', $city), 'lastmod' => null];
-            foreach (array_unique($cityDisciplines) as $discipline) {
-                $urls[] = ['loc' => route('trainers.search', [$city, 'disciplina' => $discipline]), 'lastmod' => null];
+        ksort($places);
+        foreach ($places as $path => $placeDisciplines) {
+            $urls[] = ['loc' => TrainerSearchController::placeUrl($path), 'lastmod' => null];
+            foreach (array_unique($placeDisciplines) as $discipline) {
+                $urls[] = ['loc' => TrainerSearchController::placeUrl($path, ['disciplina' => $discipline]), 'lastmod' => null];
             }
         }
 

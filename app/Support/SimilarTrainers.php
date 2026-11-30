@@ -23,6 +23,13 @@ final class SimilarTrainers
     /** At this distance the place is worth half: 1 / (1 + km / 50). */
     private const HALF_POINTS_KM = 50;
 
+    /** Two municipalities without coordinates: about this far apart. */
+    private const SAME_PROVINCE_KM = 25.0;
+
+    private const SAME_REGION_KM = 100.0;
+
+    private const FAR_KM = 400.0;
+
     /** Both train online: the place is worth at least this, online works from anywhere. */
     private const ONLINE_PLACE_POINTS = 0.5;
 
@@ -44,6 +51,23 @@ final class SimilarTrainers
         ['pilates', 'yoga', 0.6],
         ['pilates', 'postura', 0.6],
         ['yoga', 'postura', 0.6],
+        ['pesi-e-bodybuilding', 'powerlifting', 0.6],
+        ['functional', 'kettlebell', 0.6],
+        ['functional', 'trx-sospensione', 0.6],
+        ['functional', 'hiit-e-circuit-training', 0.6],
+        ['crossfit', 'hiit-e-circuit-training', 0.6],
+        ['yoga', 'stretching-e-mobilita', 0.6],
+        ['postura', 'stretching-e-mobilita', 0.6],
+        ['postura', 'ginnastica-dolce-over-60', 0.6],
+        ['yoga', 'tai-chi', 0.6],
+        ['boxe', 'kickboxing-e-muay-thai', 0.6],
+        ['kickboxing-e-muay-thai', 'mma', 0.6],
+        ['mma', 'arti-marziali-judo-karate-bjj', 0.6],
+        ['running', 'triathlon', 0.6],
+        ['nuoto', 'triathlon', 0.6],
+        ['ciclismo-e-spinning', 'triathlon', 0.6],
+        ['running', 'nordic-walking', 0.3],
+        ['preparazione-atletica', 'padel-e-tennis-preparazione-fisica', 0.6],
         ['functional', 'pesi-e-bodybuilding', 0.3],
         ['functional', 'boxe', 0.3],
         ['functional', 'running', 0.3],
@@ -55,8 +79,16 @@ final class SimilarTrainers
         ['preparazione-atletica', 'boxe', 0.3],
     ];
 
-    /** Same idea for the goals (App\Enums\TrainingGoal values). */
+    /** Same idea for the goals (slugs of the `goals` table). */
     private const GOAL_AFFINITY = [
+        ['muscle', 'strength_gain', 0.6],
+        ['weight_loss', 'recomposition', 0.6],
+        ['muscle', 'recomposition', 0.6],
+        ['posture', 'mobility', 0.6],
+        ['wellbeing', 'over_60', 0.6],
+        ['athletic', 'competition', 0.6],
+        ['endurance', 'competition', 0.6],
+        ['wellbeing', 'beginner', 0.3],
         ['weight_loss', 'endurance', 0.6],
         ['muscle', 'athletic', 0.6],
         ['athletic', 'endurance', 0.6],
@@ -187,9 +219,25 @@ final class SimilarTrainers
         return array_values(array_filter([$profile->city, ...$profile->otherCities->all()]));
     }
 
-    /** Straight-line distance in km (haversine formula), like distanceKm() in geo.ts. */
+    /**
+     * Straight-line distance in km (haversine formula), like distanceKm() in
+     * geo.ts. Only the provincial capitals have coordinates: for the other
+     * municipalities a guess from the province and the region.
+     */
     private static function distanceKm(City $a, City $b): float
     {
+        if ($a->is($b)) {
+            return 0.0;
+        }
+
+        if ($a->lat === null || $a->lng === null || $b->lat === null || $b->lng === null) {
+            return match (true) {
+                $a->province_code === $b->province_code => self::SAME_PROVINCE_KM,
+                $a->region === $b->region => self::SAME_REGION_KM,
+                default => self::FAR_KM,
+            };
+        }
+
         $latDelta = deg2rad($b->lat - $a->lat);
         $lngDelta = deg2rad($b->lng - $a->lng);
         $h = sin($latDelta / 2) ** 2 + cos(deg2rad($a->lat)) * cos(deg2rad($b->lat)) * sin($lngDelta / 2) ** 2;

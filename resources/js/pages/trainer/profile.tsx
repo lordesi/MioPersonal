@@ -25,6 +25,7 @@ import ProfilePage, {
 } from '@/components/trainer/profile-pages/profile-page';
 import type { GymOption } from '@/components/onboarding/trainer/draft';
 import { register } from '@/routes/trainer';
+import { rememberCities, useCityLabels } from '@/lib/municipalities';
 import type { CatalogOption, CityOption } from '@/types';
 
 type ProfileProps = {
@@ -34,6 +35,8 @@ type ProfileProps = {
     editable: boolean;
     /** Options of "Discipline, obiettivi, luoghi e città", from the catalog. */
     disciplines: CatalogOption[];
+    goals: CatalogOption[];
+    /** The chosen cities, with their names. */
     cities: CityOption[];
     /** "In palestra": the approved gyms of MioPersonal. */
     gyms: GymOption[];
@@ -46,6 +49,7 @@ export default function Profile({
     draft,
     editable,
     disciplines,
+    goals,
     cities,
     gyms,
     gallery,
@@ -75,6 +79,7 @@ export default function Profile({
                         saved={draft}
                         locked={!editable}
                         disciplines={disciplines}
+                        goals={goals}
                         cities={cities}
                         gyms={gyms}
                         gallery={gallery}
@@ -98,6 +103,7 @@ function ProfileForm({
     saved,
     locked,
     disciplines,
+    goals,
     cities,
     gyms,
     gallery,
@@ -106,11 +112,14 @@ function ProfileForm({
     saved: Omit<TrainerDraft, 'photo'>;
     locked: boolean;
     disciplines: CatalogOption[];
+    goals: CatalogOption[];
+    /** The chosen cities, with their names. */
     cities: CityOption[];
     gyms: GymOption[];
     gallery: GalleryPhoto[];
     maxGalleryPhotos: number;
 }) {
+    rememberCities(cities);
     const userName = usePage().props.auth?.user?.name ?? '';
     const [draft, setDraft] = useState<TrainerDraft>({
         ...saved,
@@ -147,6 +156,7 @@ function ProfileForm({
     const errors = Object.values(form.errors as Record<string, string>);
 
     // What is chosen, under the title of each section.
+    const cityName = useCityLabels([draft.city]);
     const labelOf = (
         options: { value: string; label: string }[],
         value: string,
@@ -156,7 +166,7 @@ function ProfileForm({
         .join(', ');
     const placesSummary = [
         draft.places.map((place) => labelOf(placeOptions, place)).join(', '),
-        draft.city === '' ? '' : labelOf(cities, draft.city),
+        draft.city === '' ? '' : cityName(draft.city),
     ]
         .filter(Boolean)
         .join(' · ');
@@ -272,7 +282,7 @@ function ProfileForm({
                             draft={draft}
                             update={update}
                             disciplines={disciplines}
-                            cities={cities}
+                            goals={goals}
                             gymOptions={gyms}
                         />
                     </AccordionSection>
@@ -286,7 +296,7 @@ function ProfileForm({
                             draft={draft}
                             update={update}
                             disciplines={disciplines}
-                            cities={cities}
+                            goals={goals}
                             gymOptions={gyms}
                         />
                     </AccordionSection>

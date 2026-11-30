@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Booking;
+use App\Models\City;
 use App\Models\Review;
 use App\Models\TrainerProfile;
 use App\Models\User;
@@ -162,14 +163,63 @@ class SeoTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->where('total', 0)->where('seo.index', false));
     }
 
-    public function test_a_city_with_only_online_trainers_is_not_indexed()
+    public function test_a_municipality_without_trainers_of_its_own_goes_to_its_province_or_region()
     {
-        // Sara Colombo (online only) shows up in Agrigento too: not a page of its own.
-        $this->get(route('trainers.search', 'agrigento'))
+        // Sara Colombo (online only) would show up in Agrigento too: not a page of its own.
+        // Nobody in the province of Agrigento nor in Sicily: all of Italy, with the filters.
+        $this->get(route('trainers.search', ['agrigento', 'disciplina' => 'yoga', 'pagina' => 2]))
+            ->assertStatus(301)
+            ->assertRedirect(route('trainers.search', ['disciplina' => 'yoga']));
+
+        // Lodi has nobody, its region (Lombardia) has: the region. Its province (LO) has nobody.
+        $this->get(route('trainers.search', 'lodi'))
+            ->assertStatus(301)
+            ->assertRedirect(route('trainers.search').'/regione/lombardia');
+
+        // Fiumicino (not a capital) is in the province of Roma, which has Chiara and Francesca.
+        City::factory()->create(['name' => 'Fiumicino', 'slug' => 'fiumicino', 'province_code' => 'RM', 'province_name' => 'Roma', 'region' => 'Lazio', 'lat' => null, 'lng' => null]);
+        $this->get(route('trainers.search', 'fiumicino'))
+            ->assertStatus(301)
+            ->assertRedirect(route('trainers.search').'/provincia/roma');
+    }
+
+    public function test_province_and_region_pages_have_their_trainers_and_breadcrumbs()
+    {
+        // Milano (4 based there, one of them also in Monza) and Monza (Elena, also in Milano).
+        $this->get(route('trainers.province', 'milano'))
+            ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->where('total', 1)
-                ->where('seo.index', false)
+                ->where('city.slug', 'provincia/milano')
+                ->where('city.phrase', 'in provincia di Milano')
+                ->where('seo.title', 'Personal trainer in provincia di Milano')
+                ->where('seo.index', true)
+                ->where('seo.canonical', route('trainers.province', 'milano'))
+                ->where('seo.jsonLd.0.itemListElement.2.name', 'Personal trainer in Lombardia')
+                ->where('seo.jsonLd.0.itemListElement.3.name', 'Personal trainer in provincia di Milano')
             );
+
+        $this->get(route('trainers.region', 'lombardia'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('seo.title', 'Personal trainer in Lombardia')
+                ->where('seo.canonical', route('trainers.region', 'lombardia'))
+                ->where('seo.index', true)
+                ->where('total', fn (int $total) => $total >= 6)
+            );
+
+        // The municipality: Italy › Lombardia › provincia di Milano › Milano.
+        $this->get(route('trainers.search', 'milano'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('seo.jsonLd.0.itemListElement.2.item', route('trainers.region', 'lombardia'))
+                ->where('seo.jsonLd.0.itemListElement.3.item', route('trainers.province', 'milano'))
+                ->where('seo.jsonLd.0.itemListElement.4.name', 'Personal trainer a Milano')
+            );
+
+        // Without trainers: the region, then Italy. Unknown: 404.
+        $this->get(route('trainers.province', 'lodi'))->assertStatus(301)->assertRedirect(route('trainers.region', 'lombardia'));
+        $this->get(route('trainers.region', 'sicilia'))->assertStatus(301)->assertRedirect(route('trainers.search'));
+        $this->get(route('trainers.province', 'atlantide'))->assertNotFound();
+        $this->get(route('trainers.region', 'baviera'))->assertNotFound();
     }
 
     public function test_a_trainer_profile_has_its_name_city_and_rating()

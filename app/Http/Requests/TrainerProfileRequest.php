@@ -7,10 +7,10 @@ use App\Actions\Gym\GymLinks;
 use App\Enums\PlaceType;
 use App\Enums\TrainerExperience;
 use App\Enums\TrainerProfileStatus;
-use App\Enums\TrainingGoal;
 use App\Enums\UserRole;
 use App\Models\City;
 use App\Models\Discipline;
+use App\Models\Goal;
 use App\Models\GymProfile;
 use App\Models\Service;
 use App\Models\TrainerProfile;
@@ -112,7 +112,7 @@ class TrainerProfileRequest extends FormRequest
             'disciplines' => ['required', 'array', 'min:1', 'max:'.TrainerProfile::MAX_DISCIPLINES],
             'disciplines.*' => ['string', 'distinct', Rule::exists(Discipline::class, 'slug')->where('is_active', true)],
             'goals' => ['required', 'array', 'min:1', 'max:'.self::MAX_GOALS],
-            'goals.*' => [Rule::enum(TrainingGoal::class), 'distinct'],
+            'goals.*' => ['string', 'distinct', Rule::exists(Goal::class, 'slug')->where('is_active', true)],
             'places' => ['required', 'array', 'min:1'],
             'places.*' => [Rule::enum(PlaceType::class), 'distinct'],
             // "In palestra": gyms of MioPersonal, by id. Each one gets a request (GymLinks).

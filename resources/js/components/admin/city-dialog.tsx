@@ -156,8 +156,8 @@ export default function CityDialog({
                             </div>
 
                             <FormField
-                                label="Coordinate"
-                                hint="Su Google Maps: tasto destro sulla città, poi clicca le coordinate per copiarle e incollale qui."
+                                label="Coordinate (facoltative)"
+                                hint="Servono a «Usa la mia posizione». Su Google Maps: tasto destro sulla città, poi clicca le coordinate per copiarle e incollale qui."
                                 error={errors.coordinates}
                             >
                                 {({ id, describedBy }) => (
@@ -165,7 +165,6 @@ export default function CityDialog({
                                         id={id}
                                         name="coordinates"
                                         defaultValue={city?.coordinates}
-                                        required
                                         placeholder="45.4642, 9.1900"
                                         aria-describedby={describedBy}
                                         aria-invalid={!!errors.coordinates}

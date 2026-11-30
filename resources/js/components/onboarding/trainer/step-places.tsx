@@ -9,8 +9,7 @@ import {
     X,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { useState } from 'react';
-import ComboField from '@/components/mp/combo-field';
+import CityField from '@/components/mp/city-field';
 import {
     Optional,
     pillBoxClassName,
@@ -40,16 +39,17 @@ import {
 import OptionsMenu from '@/components/search/options-menu';
 import type { GymOption } from '@/components/onboarding/trainer/draft';
 import { useFeatures } from '@/lib/features';
-import { trainingGoals } from '@/lib/goals';
+import { groupByCategory } from '@/lib/catalog';
+import { useCityLabels } from '@/lib/municipalities';
 import { cn } from '@/lib/utils';
-import type { CatalogOption, CityOption } from '@/types';
+import type { CatalogOption } from '@/types';
 
 type StepProps = {
     draft: TrainerDraft;
     update: (changes: Partial<TrainerDraft>) => void;
-    /** From the catalog. */
+    /** From the catalog, with their category. */
     disciplines: CatalogOption[];
-    cities: CityOption[];
+    goals: CatalogOption[];
     /** "In palestra": the approved gyms of MioPersonal. */
     gymOptions: GymOption[];
 };
@@ -127,7 +127,7 @@ export default function StepPlaces({
     draft,
     update,
     disciplines,
-    cities,
+    goals,
     gymOptions,
 }: StepProps & {
     /** "Discipline" (step 4) or "Dove alleni" (step 5); left out: both. */
@@ -166,12 +166,7 @@ export default function StepPlaces({
                 ))}
             </div>
 
-            <CitySection
-                draft={draft}
-                update={update}
-                cities={cities}
-                optional={!cityNeeded}
-            />
+            <CitySection draft={draft} update={update} optional={!cityNeeded} />
 
             {withGyms && draft.places.includes('gym') && (
                 <GymPicker
@@ -200,24 +195,38 @@ export default function StepPlaces({
                     </Counter>
                 }
             >
-                <ChipRow
-                    label="Discipline"
-                    options={disciplines}
-                    isOn={(value) => draft.disciplines.includes(value)}
-                    isDisabled={(value) =>
-                        !draft.disciplines.includes(value) &&
-                        draft.disciplines.length >= MAX_DISCIPLINES
-                    }
-                    onToggle={(value) =>
-                        update({
-                            disciplines: toggle(
-                                draft.disciplines,
-                                value,
-                                MAX_DISCIPLINES,
-                            ),
-                        })
-                    }
-                />
+                <div className="flex flex-col gap-4">
+                    {groupByCategory(disciplines).map((group) => (
+                        <div
+                            key={group.category}
+                            className="flex flex-col gap-2"
+                        >
+                            <span className="text-[13px] leading-4.5 font-semibold text-muted-foreground">
+                                {group.category}
+                            </span>
+                            <ChipRow
+                                label={`Discipline: ${group.category}`}
+                                options={group.options}
+                                isOn={(value) =>
+                                    draft.disciplines.includes(value)
+                                }
+                                isDisabled={(value) =>
+                                    !draft.disciplines.includes(value) &&
+                                    draft.disciplines.length >= MAX_DISCIPLINES
+                                }
+                                onToggle={(value) =>
+                                    update({
+                                        disciplines: toggle(
+                                            draft.disciplines,
+                                            value,
+                                            MAX_DISCIPLINES,
+                                        ),
+                                    })
+                                }
+                            />
+                        </div>
+                    ))}
+                </div>
             </Section>
 
             <Section
@@ -230,7 +239,7 @@ export default function StepPlaces({
             >
                 <ChipRow
                     label="Obiettivi"
-                    options={trainingGoals}
+                    options={goals}
                     isOn={(value) => draft.goals.includes(value)}
                     isDisabled={(value) =>
                         !draft.goals.includes(value) &&
@@ -495,27 +504,16 @@ function Studios({ draft, update }: Pick<StepProps, 'draft' | 'update'>) {
 }
 
 /**
- * "Città": the main city (from the catalog, suggested while typing) and up
- * to 2 more where the trainer goes. Optional for online only.
+ * "Città": the main city (one of the ~7,900 municipalities, suggested while
+ * typing) and up to 2 more where the trainer goes. Optional for online only.
  */
 function CitySection({
     draft,
     update,
-    cities,
     optional,
-}: Pick<StepProps, 'draft' | 'update' | 'cities'> & { optional: boolean }) {
-    const nameOf = (slug: string) =>
-        cities.find((city) => city.value === slug)?.label ?? '';
-    const [text, setText] = useState(() => nameOf(draft.city));
-    const [otherText, setOtherText] = useState('');
+}: Pick<StepProps, 'draft' | 'update'> & { optional: boolean }) {
+    const nameOf = useCityLabels(draft.otherCities);
     const chosen = [draft.city, ...draft.otherCities].filter(Boolean);
-    const others = cities.filter((city) => !chosen.includes(city.value));
-
-    // The typed name of a city of the catalog counts as choosing it.
-    const findCity = (typed: string) =>
-        cities.find(
-            (city) => city.label.toLowerCase() === typed.trim().toLowerCase(),
-        );
 
     return (
         <Section
@@ -527,23 +525,12 @@ function CitySection({
             }
         >
             <div className="md:max-w-110">
-                <ComboField
+                <CityField
                     label="Città"
-                    icon={MapPin}
                     placeholder="Es. Bergamo"
-                    options={cities.filter(
-                        (city) => !draft.otherCities.includes(city.value),
-                    )}
-                    text={text}
-                    onTextChange={(value) => {
-                        setText(value);
-                        update({ city: findCity(value)?.value ?? '' });
-                    }}
-                    onSelect={(option) => {
-                        setText(option.label);
-                        update({ city: option.value });
-                    }}
-                    autoComplete="address-level2"
+                    value={draft.city}
+                    exclude={draft.otherCities}
+                    onChange={(slug) => update({ city: slug })}
                     tone="field"
                 />
             </div>
@@ -591,38 +578,24 @@ function CitySection({
                     )}
                     {draft.otherCities.length < MAX_OTHER_CITIES && (
                         <div className="md:max-w-110">
-                            <ComboField
+                            <CityField
                                 label="Aggiungi un’altra città"
                                 icon={Plus}
                                 placeholder="Aggiungi un’altra città"
-                                options={others}
-                                text={otherText}
-                                onTextChange={(value) => {
-                                    const city = findCity(value);
-
-                                    if (city && !chosen.includes(city.value)) {
+                                value=""
+                                exclude={chosen}
+                                clearOnSelect
+                                onChange={(slug) => {
+                                    if (slug !== '' && !chosen.includes(slug)) {
                                         update({
                                             otherCities: [
                                                 ...draft.otherCities,
-                                                city.value,
+                                                slug,
                                             ],
                                         });
-                                        setOtherText('');
-
-                                        return;
                                     }
-
-                                    setOtherText(value);
                                 }}
-                                onSelect={(option) => {
-                                    update({
-                                        otherCities: [
-                                            ...draft.otherCities,
-                                            option.value,
-                                        ],
-                                    });
-                                    setOtherText('');
-                                }}
+                                autoComplete="off"
                             />
                         </div>
                     )}

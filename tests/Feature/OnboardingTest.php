@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Enums\PreferredTime;
-use App\Enums\TrainingGoal;
 use App\Enums\TrainingMode;
 use App\Enums\UserRole;
 use App\Models\City;
@@ -112,7 +111,7 @@ class OnboardingTest extends TestCase
         $preference = $client->clientPreference()->firstOrFail();
         $this->assertSame($city->id, $preference->city_id);
         $this->assertSame(TrainingMode::Both, $preference->mode);
-        $this->assertSame(TrainingGoal::Posture, $preference->goal);
+        $this->assertSame('posture', $preference->goal);
         // In the client's order.
         $this->assertSame([$pilates->id, $yoga->id], $preference->discipline_ids);
         $this->assertSame([PreferredTime::Evening, PreferredTime::Weekend], $preference->times?->all());
@@ -136,13 +135,13 @@ class OnboardingTest extends TestCase
         $this->put(route('client.complete-profile.update'), ['goal' => 'weight_loss'])->assertSessionHasNoErrors();
 
         $this->assertSame(1, ClientPreference::count());
-        $this->assertSame(TrainingGoal::WeightLoss, $client->clientPreference()->firstOrFail()->goal);
+        $this->assertSame('weight_loss', $client->clientPreference()->firstOrFail()->goal);
     }
 
     public function test_edit_profile_page_shows_the_saved_answers_in_the_client_area()
     {
         $client = User::factory()->create();
-        $client->clientPreference()->create(['goal' => TrainingGoal::Muscle]);
+        $client->clientPreference()->create(['goal' => 'muscle']);
 
         $this->actingAs($client)
             ->get(route('client.profile.edit'))
@@ -166,7 +165,7 @@ class OnboardingTest extends TestCase
             ->assertRedirect(route('client.profile.edit'));
 
         $preference = $client->clientPreference()->firstOrFail();
-        $this->assertSame(TrainingGoal::Wellbeing, $preference->goal);
+        $this->assertSame('wellbeing', $preference->goal);
         $this->assertSame(TrainingMode::Online, $preference->mode);
     }
 
@@ -182,7 +181,7 @@ class OnboardingTest extends TestCase
 
         $this->put(route('client.profile.update'), ['goal' => 'endurance'])->assertSessionHasNoErrors();
 
-        $this->assertSame(TrainingGoal::Endurance, $client->clientPreference()->firstOrFail()->goal);
+        $this->assertSame('endurance', $client->clientPreference()->firstOrFail()->goal);
     }
 
     public function test_complete_profile_rejects_unknown_values()

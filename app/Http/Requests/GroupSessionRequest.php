@@ -47,6 +47,12 @@ class GroupSessionRequest extends FormRequest
         $this->merge([
             'price_cents' => is_numeric($price) ? (int) round((float) $price * 100) : $price,
         ]);
+
+        // The form sends the slug of the municipality (the field suggests them while typing).
+        if ($this->has('city')) {
+            $slug = (string) $this->input('city');
+            $this->merge(['city_id' => $slug === '' ? null : (City::query()->where('slug', $slug)->value('id') ?? 0)]);
+        }
     }
 
     /**

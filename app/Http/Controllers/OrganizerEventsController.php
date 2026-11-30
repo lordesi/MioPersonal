@@ -172,7 +172,7 @@ class OrganizerEventsController extends Controller
                 'place' => $session->place->value,
                 'gymProfileId' => $session->gym_profile_id,
                 'address' => $session->address ?? '',
-                'cityId' => $session->city_id,
+                'citySlug' => $session->city?->slug,
                 'date' => $start->toDateString(),
                 'start' => $start->format('H:i'),
                 'end' => $end->format('H:i'),
@@ -340,8 +340,6 @@ class OrganizerEventsController extends Controller
                 ->map(fn (GymProfile $gym) => ['value' => (string) $gym->id, 'label' => "{$gym->name} · {$gym->city->name}"])->values(),
             'disciplines' => Discipline::query()->active()->orderBy('sort')->orderBy('name')->get(['id', 'name'])
                 ->map(fn (Discipline $discipline) => ['value' => (string) $discipline->id, 'label' => $discipline->name])->values(),
-            'cities' => City::query()->active()->orderBy('name')->get(['id', 'name'])
-                ->map(fn (City $city) => ['value' => (string) $city->id, 'label' => $city->name])->values(),
             'maxDates' => GroupSession::MAX_DATES,
             'maxCapacity' => GroupSession::MAX_CAPACITY,
             'approved' => $this->organizer($request)->isApproved(),

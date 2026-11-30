@@ -4,12 +4,13 @@ namespace Database\Seeders;
 
 use App\Models\City;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
- * The provincial capitals from database/data/cities.csv: names and provinces
- * from the official ISTAT list, coordinates from Wikidata.
+ * The provincial capitals from database/data/cities.csv: names, ISTAT codes
+ * and provinces from the official ISTAT list, coordinates from Wikidata. Enough
+ * for the tests; every other municipality comes from `php artisan
+ * municipalities:import` (DatabaseSeeder runs it for the local database).
  * Safe to run again: existing cities are updated, none is duplicated.
  */
 class CitySeeder extends Seeder
@@ -30,14 +31,18 @@ class CitySeeder extends Seeder
         $rows = [];
 
         while (($line = fgetcsv($file, escape: '')) !== false) {
-            /** @var array{name: string, province_code: string, region: string, lat: string, lng: string} $city */
+            /** @var array{istat_code: string, name: string, province_code: string, province_name: string, region: string, lat: string, lng: string} $city */
             $city = array_combine($header, $line);
 
             $rows[] = [
+                'istat_code' => $city['istat_code'],
                 'name' => $city['name'],
-                'slug' => self::slug($city['name']),
+                'slug' => City::slugFor($city['name']),
                 'province_code' => $city['province_code'],
+                'province_name' => $city['province_name'],
                 'region' => $city['region'],
+                'search_name' => City::searchName($city['name']),
+                'is_province_capital' => true,
                 'lat' => $city['lat'],
                 'lng' => $city['lng'],
                 'is_active' => true,
@@ -48,12 +53,6 @@ class CitySeeder extends Seeder
 
         fclose($file);
 
-        City::upsert($rows, ['slug'], ['name', 'province_code', 'region', 'lat', 'lng', 'updated_at']);
-    }
-
-    /** "L'Aquila" → "l-aquila", "Forlì" → "forli". */
-    public static function slug(string $name): string
-    {
-        return Str::slug(str_replace("'", ' ', $name));
+        City::upsert($rows, ['slug'], ['istat_code', 'name', 'province_code', 'province_name', 'region', 'search_name', 'is_province_capital', 'lat', 'lng', 'updated_at']);
     }
 }

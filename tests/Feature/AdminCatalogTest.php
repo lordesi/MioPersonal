@@ -6,6 +6,7 @@ use App\Models\City;
 use App\Models\Discipline;
 use App\Models\User;
 use App\Support\CatalogOptions;
+use App\Support\MunicipalitySearch;
 use Database\Seeders\CatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -31,33 +32,50 @@ class AdminCatalogTest extends TestCase
     {
         $pilates = Discipline::where('slug', 'pilates')->firstOrFail();
 
-        $this->post(route('admin.disciplines.store'), ['name' => 'Nuoto'])
+        $this->post(route('admin.disciplines.store'), ['name' => 'Acquagym'])
             ->assertRedirect(route('login'));
 
         foreach ([User::factory()->create(), User::factory()->trainer()->create()] as $user) {
             $this->actingAs($user)
-                ->post(route('admin.disciplines.store'), ['name' => 'Nuoto'])
+                ->post(route('admin.disciplines.store'), ['name' => 'Acquagym'])
                 ->assertForbidden();
             $this->actingAs($user)
                 ->patch(route('admin.disciplines.update', $pilates), ['name' => 'X'])
                 ->assertForbidden();
         }
 
-        $this->assertDatabaseMissing('disciplines', ['slug' => 'nuoto']);
+        $this->assertDatabaseMissing('disciplines', ['slug' => 'acquagym']);
     }
 
     public function test_a_new_discipline_goes_at_the_end()
     {
         $this->actingAs($this->admin())
             ->from(route('admin.catalog'))
-            ->post(route('admin.disciplines.store'), ['name' => ' Nuoto '])
+            ->post(route('admin.disciplines.store'), ['name' => ' Acquagym '])
             ->assertSessionHasNoErrors()
             ->assertRedirect(route('admin.catalog'));
 
-        $nuoto = Discipline::where('slug', 'nuoto')->firstOrFail();
-        $this->assertSame('Nuoto', $nuoto->name);
-        $this->assertSame((int) Discipline::max('sort'), $nuoto->sort);
-        $this->assertContains(['value' => 'nuoto', 'label' => 'Nuoto'], CatalogOptions::disciplines());
+        $acquagym = Discipline::where('slug', 'acquagym')->firstOrFail();
+        $this->assertSame('Acquagym', $acquagym->name);
+        $this->assertSame((int) Discipline::max('sort'), $acquagym->sort);
+        // No category: in "Altro", after the others.
+        $this->assertSame(['value' => 'acquagym', 'label' => 'Acquagym', 'category' => 'Altro'], collect(CatalogOptions::disciplines())->last());
+    }
+
+    public function test_a_new_discipline_can_go_in_a_category()
+    {
+        $this->actingAs($this->admin())
+            ->from(route('admin.catalog'))
+            ->post(route('admin.disciplines.store'), ['name' => 'Acquagym', 'category' => 'Cardio e outdoor'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('Cardio e outdoor', Discipline::where('slug', 'acquagym')->value('category'));
+        $this->assertContains(['value' => 'acquagym', 'label' => 'Acquagym', 'category' => 'Cardio e outdoor'], CatalogOptions::disciplines());
+
+        $this->actingAs($this->admin())
+            ->from(route('admin.catalog'))
+            ->post(route('admin.disciplines.store'), ['name' => 'Altra', 'category' => 'Inventata'])
+            ->assertSessionHasErrors('category');
     }
 
     public function test_a_discipline_needs_a_new_name()
@@ -88,23 +106,21 @@ class AdminCatalogTest extends TestCase
         $this->assertNotContains('pilates', array_column(CatalogOptions::disciplines(), 'value'));
     }
 
-    public function test_the_arrows_swap_two_disciplines()
+    public function test_the_arrows_swap_two_disciplines_of_the_same_category()
     {
-        // Seeded order: functional, pesi-e-bodybuilding, pilates…
-        $pilates = Discipline::where('slug', 'pilates')->firstOrFail();
+        // Seeded order of "Mente-corpo e mobilità": pilates, yoga, postura…
+        $yoga = Discipline::where('slug', 'yoga')->firstOrFail();
+        $mindBody = fn () => array_slice(array_column(array_values(array_filter(CatalogOptions::disciplines(), fn (array $discipline) => $discipline['category'] === 'Mente-corpo e mobilità')), 'value'), 0, 3);
 
         $this->actingAs($this->admin())
-            ->post(route('admin.disciplines.move', $pilates), ['direction' => 'up'])
+            ->post(route('admin.disciplines.move', $yoga), ['direction' => 'up'])
             ->assertSessionHasNoErrors();
 
-        $this->assertSame(
-            ['functional', 'pilates', 'pesi-e-bodybuilding'],
-            array_slice(array_column(CatalogOptions::disciplines(), 'value'), 0, 3),
-        );
+        $this->assertSame(['yoga', 'pilates', 'postura'], $mindBody());
 
-        // The first one can't go further up.
-        $functional = Discipline::where('slug', 'functional')->firstOrFail();
-        $this->actingAs($this->admin())->post(route('admin.disciplines.move', $functional), ['direction' => 'up']);
+        // The first one of its category can't go further up, not even into "Forza" before it.
+        $this->actingAs($this->admin())->post(route('admin.disciplines.move', $yoga), ['direction' => 'up']);
+        $this->assertSame(['yoga', 'pilates', 'postura'], $mindBody());
         $this->assertSame('functional', CatalogOptions::disciplines()[0]['value']);
     }
 
@@ -124,7 +140,28 @@ class AdminCatalogTest extends TestCase
         $this->assertSame('SS', $olbia->province_code);
         $this->assertEqualsWithDelta(40.9233, $olbia->lat, 0.00001);
         $this->assertEqualsWithDelta(9.4974, $olbia->lng, 0.00001);
-        $this->get(route('trainers.search', 'olbia'))->assertOk();
+        // No trainer there yet: its page goes to all of Italy.
+        $this->get(route('trainers.search', 'olbia'))->assertStatus(301)->assertRedirect(route('trainers.search'));
+    }
+
+    public function test_the_coordinates_are_optional_and_two_municipalities_can_share_a_name()
+    {
+        City::factory()->create(['name' => 'Castro', 'slug' => 'castro', 'province_code' => 'BG', 'region' => 'Lombardia']);
+
+        $this->actingAs($this->admin())
+            ->from(route('admin.catalog'))
+            ->post(route('admin.cities.store'), ['name' => 'Castro', 'province_code' => 'LE', 'region' => 'Puglia', 'coordinates' => ''])
+            ->assertSessionHasNoErrors();
+
+        $castro = City::where('province_code', 'LE')->where('name', 'Castro')->firstOrFail();
+        $this->assertSame('castro-le', $castro->slug);
+        $this->assertNull($castro->lat);
+
+        // The same name in the same province: no.
+        $this->actingAs($this->admin())
+            ->from(route('admin.catalog'))
+            ->post(route('admin.cities.store'), ['name' => 'Castro', 'province_code' => 'BG', 'region' => 'Lombardia'])
+            ->assertSessionHasErrors('name');
     }
 
     public function test_a_city_needs_valid_coordinates_province_and_region()
@@ -133,12 +170,21 @@ class AdminCatalogTest extends TestCase
             ->from(route('admin.catalog'))
             ->post(route('admin.cities.store'), [
                 'name' => 'Milano',
-                'province_code' => 'Milano',
+                'province_code' => 'MI',
                 'region' => 'Baviera',
                 // Paris: outside Italy.
                 'coordinates' => '48.8566, 2.3522',
             ])
-            ->assertSessionHasErrors(['name', 'province_code', 'region', 'coordinates']);
+            ->assertSessionHasErrors(['name', 'region', 'coordinates']);
+
+        $this->actingAs($this->admin())
+            ->from(route('admin.catalog'))
+            ->post(route('admin.cities.store'), [
+                'name' => 'Olbia',
+                'province_code' => 'Sassari',
+                'region' => 'Sardegna',
+            ])
+            ->assertSessionHasErrors('province_code');
 
         $this->actingAs($this->admin())
             ->from(route('admin.catalog'))
@@ -169,7 +215,7 @@ class AdminCatalogTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $this->assertFalse($bergamo->refresh()->is_active);
-        $this->assertNotContains('bergamo', array_column(CatalogOptions::cities(), 'value'));
+        $this->assertNotContains('bergamo', array_column(MunicipalitySearch::search('bergamo'), 'slug'));
         $this->get(route('trainers.search', 'bergamo'))->assertNotFound();
     }
 }

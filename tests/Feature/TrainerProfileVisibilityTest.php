@@ -38,7 +38,9 @@ class TrainerProfileVisibilityTest extends TestCase
             $this->profile($status);
         }
 
-        $this->get(route('trainers.search', 'milano'))
+        // Not one of them counts: Milano has no page of its own (it goes to all of Italy, empty).
+        $this->get(route('trainers.search', 'milano'))->assertStatus(301)->assertRedirect(route('trainers.search'));
+        $this->get(route('trainers.search'))
             ->assertInertia(fn (Assert $page) => $page->where('total', 0));
         $this->get(route('home'))
             ->assertInertia(fn (Assert $page) => $page->has('trainers.items', 0));
@@ -54,7 +56,8 @@ class TrainerProfileVisibilityTest extends TestCase
         // "Visibile nella ricerca" off: out of the search, the link still works.
         $profile->update(['visible_in_search' => false]);
 
-        $this->get(route('trainers.search', 'milano'))
+        $this->get(route('trainers.search', 'milano'))->assertStatus(301);
+        $this->get(route('trainers.search'))
             ->assertInertia(fn (Assert $page) => $page->where('total', 0));
         $this->get(route('trainers.show', $profile->slug))
             ->assertOk()

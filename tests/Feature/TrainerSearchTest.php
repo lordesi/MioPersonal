@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Enums\TrainingGoal;
 use App\Enums\TrainingMode;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\City;
@@ -55,11 +54,16 @@ class TrainerSearchTest extends TestCase
                     ->whereType('nextSlotLabel', 'string')
                     ->etc()
                 )
-                ->has('disciplines', 10)
+                ->has('disciplines', 27)
+                ->where('disciplines.0', ['value' => 'functional', 'label' => 'Functional', 'category' => 'Forza'])
+                ->has('goals', 12)
+                // The provinces and the regions for "Dove".
+                ->where('areas', fn ($areas) => collect($areas)->contains(['value' => 'provincia/milano', 'label' => 'Provincia di Milano'])
+                    && collect($areas)->contains(['value' => 'regione/lombardia', 'label' => 'Lombardia (regione)']))
+                // The capitals with their center, for "Usa la mia posizione".
                 ->has('cities', 109)
-                // With the center, for "Usa la mia posizione".
                 ->where('cities.0.value', 'agrigento')
-                ->where('cities.0.label', 'Agrigento')
+                ->where('cities.0.label', 'Agrigento (AG)')
                 ->where('cities.0.region', 'Sicilia')
                 ->whereType('cities.0.lat', 'double')
                 ->whereType('cities.0.lng', 'double')
@@ -71,7 +75,7 @@ class TrainerSearchTest extends TestCase
         $this->get(route('trainers.search', 'milano'))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->where('city', ['slug' => 'milano', 'name' => 'Milano'])
+                ->where('city', ['slug' => 'milano', 'name' => 'Milano (MI)', 'phrase' => 'a Milano'])
                 // Giulia, Marco, Andrea (Milano), Elena (Monza, also goes to Milano), Sara (online).
                 ->where('total', 5)
                 // In person first, the most reviewed first.
@@ -413,6 +417,8 @@ class TrainerSearchTest extends TestCase
             return count(DB::getQueryLog());
         };
 
+        // The first request also fills the cache of the catalog (disciplines, goals, provinces).
+        $queries();
         $before = $queries();
 
         // Five more trainers free every evening: five more candidates to compute.
@@ -495,7 +501,7 @@ class TrainerSearchTest extends TestCase
         ]))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->where('city', ['slug' => 'milano', 'name' => 'Milano'])
+                ->where('city', ['slug' => 'milano', 'name' => 'Milano (MI)', 'phrase' => 'a Milano'])
                 ->where('total', 2)
             );
 
@@ -585,10 +591,12 @@ class TrainerSearchTest extends TestCase
 
     public function test_unknown_filter_values_are_ignored()
     {
-        $this->get(route('trainers.search', ['disciplina' => 'nuoto', 'zona' => 'brera', 'pagina' => 99]))
+        $this->get(route('trainers.search', ['disciplina' => 'acquagym', 'obiettivo' => 'fitness', 'zona' => 'brera', 'pagina' => 99]))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('filters.disciplina', [])
+                // A goal of the old list.
+                ->where('filters.obiettivo', [])
                 ->missing('filters.zona')
                 ->where('total', 9)
                 ->where('pagination.currentPage', 1)
@@ -625,7 +633,7 @@ class TrainerSearchTest extends TestCase
     {
         $milano = $this->cityId('milano');
 
-        $byGoal = $this->namesFor(['city_id' => $milano, 'goal' => TrainingGoal::from('muscle')]);
+        $byGoal = $this->namesFor(['city_id' => $milano, 'goal' => 'muscle']);
         $this->assertSame(['Marco Bianchi', 'Andrea Conti', 'Giulia Rossi', 'Elena Ricci'], array_slice($byGoal, 0, 4));
 
         // 40 €: Andrea and Elena are within the budget, Giulia (45 €) and Marco (50 €) aren't.

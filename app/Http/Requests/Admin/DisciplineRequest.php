@@ -27,6 +27,7 @@ class DisciplineRequest extends FormRequest
                 'required', 'string', 'max:100',
                 Rule::unique(Discipline::class)->ignore($discipline instanceof Discipline ? $discipline->id : null),
             ],
+            'category' => ['nullable', 'string', Rule::in(Discipline::CATEGORIES)],
             'is_active' => ['sometimes', 'boolean'],
         ];
     }

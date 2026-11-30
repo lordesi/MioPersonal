@@ -1,6 +1,7 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { ArrowLeft, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import CityField from '@/components/mp/city-field';
 import InputError from '@/components/input-error';
 import ChoiceChips from '@/components/shared/choice-chips';
 import SwitchRow from '@/components/shared/switch-row';
@@ -30,7 +31,8 @@ type EditedEvent = {
     place: string;
     gymProfileId: number | null;
     address: string;
-    cityId: number | null;
+    /** Slug of the municipality (place "address"). */
+    citySlug: string | null;
     /** "YYYY-MM-DD", Rome */
     date: string;
     /** "18:30" */
@@ -54,7 +56,6 @@ export type OrganizerEventFormProps = {
     /** The gym itself, or the gyms where the trainer works. */
     gyms: CatalogOption[];
     disciplines: CatalogOption[];
-    cities: CatalogOption[];
     maxDates: number;
     maxCapacity: number;
     approved: boolean;
@@ -86,7 +87,6 @@ export default function OrganizerEventForm({
     places,
     gyms,
     disciplines,
-    cities,
     maxDates,
     maxCapacity,
 }: OrganizerEventFormProps) {
@@ -103,7 +103,7 @@ export default function OrganizerEventForm({
             event?.gymProfileId ??
             (gyms.length > 0 ? Number(gyms[0].value) : (null as number | null)),
         address: event?.address ?? '',
-        city_id: event?.cityId ?? (null as number | null),
+        city: event?.citySlug ?? '',
         date: event?.date ?? tomorrow(),
         start: event?.start ?? '10:00',
         end: event?.end ?? '11:00',
@@ -452,33 +452,15 @@ export default function OrganizerEventForm({
                             </div>
                             <div className="flex flex-col gap-1.5">
                                 <Label>Città</Label>
-                                <Select
-                                    value={
-                                        form.data.city_id === null
-                                            ? undefined
-                                            : String(form.data.city_id)
+                                <CityField
+                                    label="Città"
+                                    placeholder="Scegli il comune"
+                                    value={form.data.city}
+                                    onChange={(slug) =>
+                                        form.setData('city', slug)
                                     }
-                                    onValueChange={(value) =>
-                                        form.setData('city_id', Number(value))
-                                    }
-                                >
-                                    <SelectTrigger
-                                        aria-label="Città"
-                                        className="w-full"
-                                    >
-                                        <SelectValue placeholder="Scegli" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {cities.map((item) => (
-                                            <SelectItem
-                                                key={item.value}
-                                                value={item.value}
-                                            >
-                                                {item.label}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
+                                    tone="field"
+                                />
                                 <InputError message={errors.city_id} />
                             </div>
                         </div>

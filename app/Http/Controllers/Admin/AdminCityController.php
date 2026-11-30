@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\CityRequest;
 use App\Models\AdminActivity;
 use App\Models\City;
-use Database\Seeders\CitySeeder;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 
@@ -24,7 +23,7 @@ class AdminCityController extends Controller
         $city = City::create([
             'name' => $name,
             // Fixed from now on: it is in the search URL (/personal-trainer/{slug}).
-            'slug' => CitySeeder::slug($name),
+            'slug' => self::freeSlug($name, $request->string('province_code')->value()),
             ...$this->fields($request),
         ]);
 
@@ -50,15 +49,32 @@ class AdminCityController extends Controller
     }
 
     /**
-     * @return array{province_code: string, region: string, lat: float, lng: float}
+     * @return array{province_code: string, region: string, lat: float|null, lng: float|null}
      */
     private function fields(CityRequest $request): array
     {
         return [
             'province_code' => $request->string('province_code')->value(),
             'region' => $request->string('region')->value(),
-            'lat' => $request->float('lat'),
-            'lng' => $request->float('lng'),
+            'lat' => $request->filled('lat') ? $request->float('lat') : null,
+            'lng' => $request->filled('lng') ? $request->float('lng') : null,
         ];
+    }
+
+    /** "castro", or "castro-le" when another municipality already has it. */
+    private static function freeSlug(string $name, string $provinceCode): string
+    {
+        $slug = City::slugFor($name);
+
+        if (City::where('slug', $slug)->exists()) {
+            $slug .= '-'.strtolower($provinceCode);
+        }
+
+        $base = $slug;
+        for ($suffix = 2; City::where('slug', $slug)->exists(); $suffix++) {
+            $slug = "{$base}-{$suffix}";
+        }
+
+        return $slug;
     }
 }

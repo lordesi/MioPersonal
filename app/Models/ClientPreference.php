@@ -7,7 +7,6 @@ use App\Enums\FitnessLevel;
 use App\Enums\PreferredTime;
 use App\Enums\Sex;
 use App\Enums\TrainingExperience;
-use App\Enums\TrainingGoal;
 use App\Enums\TrainingMode;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -27,7 +26,7 @@ use Illuminate\Support\Collection;
  * @property int $user_id
  * @property int|null $city_id
  * @property TrainingMode|null $mode
- * @property TrainingGoal|null $goal
+ * @property string|null $goal slug of a training goal (table `goals`)
  * @property Collection<int, PreferredTime>|null $times
  * @property list<int>|null $discipline_ids
  * @property int|null $budget_max_cents
@@ -64,7 +63,6 @@ class ClientPreference extends Model
     {
         return [
             'mode' => TrainingMode::class,
-            'goal' => TrainingGoal::class,
             'times' => AsEnumCollection::of(PreferredTime::class),
             'discipline_ids' => 'array',
             'budget_max_cents' => 'integer',

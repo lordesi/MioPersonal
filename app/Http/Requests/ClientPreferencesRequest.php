@@ -7,10 +7,10 @@ use App\Enums\FitnessLevel;
 use App\Enums\PreferredTime;
 use App\Enums\Sex;
 use App\Enums\TrainingExperience;
-use App\Enums\TrainingGoal;
 use App\Enums\TrainingMode;
 use App\Models\City;
 use App\Models\Discipline;
+use App\Models\Goal;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
@@ -59,7 +59,7 @@ class ClientPreferencesRequest extends FormRequest
             // Slugs, as in the select menus and chips of the page.
             'city' => ['nullable', 'string', Rule::exists(City::class, 'slug')->where('is_active', true)],
             'mode' => ['nullable', Rule::enum(TrainingMode::class)],
-            'goal' => ['nullable', Rule::enum(TrainingGoal::class)],
+            'goal' => ['nullable', 'string', Rule::exists(Goal::class, 'slug')->where('is_active', true)],
             'disciplines' => ['array'],
             'disciplines.*' => ['string', 'distinct', Rule::exists(Discipline::class, 'slug')->where('is_active', true)],
             'times' => ['array'],
