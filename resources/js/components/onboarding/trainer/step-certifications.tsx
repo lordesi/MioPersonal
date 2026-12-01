@@ -3,6 +3,7 @@ import {
     Field,
     pillFieldClassName,
     Section,
+    useAreaLook,
 } from '@/components/onboarding/dark-fields';
 import {
     AddButton,
@@ -142,6 +143,7 @@ function CertificationCard({
             ? `Scrivi un anno tra il ${FIRST_CERTIFICATION_YEAR} e il ${new Date().getFullYear()}.`
             : undefined);
     const withFile = !!certification.file || !!certification.hasFile;
+    const area = useAreaLook();
 
     return (
         <DarkCard className="gap-4">
@@ -232,7 +234,9 @@ function CertificationCard({
                         'inline-flex h-11 cursor-pointer items-center gap-2 rounded-full px-4.5 text-[15px] font-semibold focus-within:ring-[3px] focus-within:ring-ring/50',
                         withFile
                             ? 'text-brand shadow-[inset_0_0_0_1.5px_var(--brand)]'
-                            : 'shadow-[inset_0_0_0_1px_var(--field)] hover:shadow-[inset_0_0_0_1.5px_var(--brand)]',
+                            : area
+                              ? 'rounded-xl bg-card hover:text-brand'
+                              : 'shadow-[inset_0_0_0_1px_var(--field)] hover:shadow-[inset_0_0_0_1.5px_var(--brand)]',
                     )}
                 >
                     {withFile ? (

@@ -236,7 +236,11 @@ export function ClientSection({
                                                 : 'bg-transparent hover:bg-white/[0.03]',
                                         )}
                                     >
-                                        <Avatar name={client.name} size={36} />
+                                        <Avatar
+                                            name={client.name}
+                                            src={client.avatar}
+                                            size={36}
+                                        />
                                         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                                             <b className="truncate text-[15px] font-semibold">
                                                 {client.name}

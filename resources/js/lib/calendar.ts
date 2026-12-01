@@ -122,6 +122,8 @@ export type CalendarItem = {
     to: number;
     /** The client's name. */
     title: string;
+    /** The client's profile photo; null = the initials. */
+    avatar: string | null;
     /** The service, e.g. "Seduta singola". */
     detail: string;
     place: string;
@@ -204,6 +206,7 @@ export function calendarItems(events: CalendarEvent[]): CalendarItem[] {
             // A session ending at midnight ends at 24, not at 0.
             to: end.date === start.date ? end.hour : 24,
             title: event.clientName,
+            avatar: event.clientAvatar,
             detail: event.serviceName,
             place: event.placeLabel,
             kind: event.kind,

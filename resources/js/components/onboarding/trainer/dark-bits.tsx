@@ -1,6 +1,11 @@
 import { Plus, Trash2 } from 'lucide-react';
 import { useId } from 'react';
 import type { ComponentProps, ReactNode } from 'react';
+import {
+    areaChipClassName,
+    areaLinkButtonClassName,
+    useAreaLook,
+} from '@/components/onboarding/dark-fields';
 import EuroInput from '@/components/trainer/services/euro-input';
 import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
@@ -28,10 +33,14 @@ export function DarkCard({
     children: ReactNode;
     className?: string;
 }) {
+    const area = useAreaLook();
+
     return (
         <div
             className={cn(
                 'flex flex-col gap-3 border-b border-separator py-4',
+                // The trainer area: no line, only spacing.
+                area && 'border-b-0',
                 className,
             )}
         >
@@ -50,6 +59,20 @@ export function AddButton({
     className,
     ...props
 }: Omit<ComponentProps<'button'>, 'type'>) {
+    const area = useAreaLook();
+
+    if (area) {
+        return (
+            <button
+                type="button"
+                {...props}
+                className={cn(areaLinkButtonClassName, className)}
+            >
+                + {children}
+            </button>
+        );
+    }
+
     return (
         <button
             type="button"
@@ -169,6 +192,9 @@ export function ChipRow<T extends string | number>({
     /** In place of the outlined .chip, e.g. the filled pills of the trainer area. */
     chipClassName?: (on: boolean) => string;
 }) {
+    const area = useAreaLook();
+    const chip = chipClassName ?? (area ? areaChipClassName : undefined);
+
     return (
         <div
             role="group"
@@ -183,7 +209,7 @@ export function ChipRow<T extends string | number>({
                     disabled={isDisabled?.(option.value)}
                     onClick={() => onToggle(option.value)}
                     className={cn(
-                        chipClassName?.(isOn(option.value)) ?? 'chip',
+                        chip?.(isOn(option.value)) ?? 'chip',
                         'disabled:opacity-40',
                     )}
                 >

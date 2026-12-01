@@ -131,7 +131,7 @@ export default function GalleryPhotos({
                             type="button"
                             disabled={uploading}
                             onClick={() => fileInput.current?.click()}
-                            className="flex aspect-8/5 w-full flex-col items-center justify-center gap-1.5 rounded-[20px] border border-dashed border-field bg-transparent text-[15px] font-semibold text-foreground transition-colors hover:border-brand hover:text-brand disabled:cursor-default"
+                            className="flex aspect-8/5 w-full flex-col items-center justify-center gap-1.5 rounded-[20px] bg-card text-[15px] font-semibold text-brand transition-colors hover:bg-[#1c1e21] disabled:cursor-default"
                         >
                             {uploading ? (
                                 <Spinner />

@@ -366,6 +366,8 @@ export type CalendarEvent = SessionChange & {
     /** null once the client deleted the account: no link to the profile. */
     clientId: number | null;
     clientName: string;
+    /** The client's profile photo; null = the initials. */
+    clientAvatar: string | null;
     /** "Seduta singola · 3 persone" for a session of more people. */
     serviceName: string;
     placeLabel: string;
@@ -393,6 +395,8 @@ export type SessionOptions = {
     clients: {
         id: number;
         name: string;
+        /** The profile photo; null = the initials. */
+        avatar: string | null;
         registered: boolean;
         /** The package still going, "Boxe · 7 di 10"; null without one. */
         detail: string | null;

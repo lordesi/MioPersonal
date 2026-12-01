@@ -88,6 +88,8 @@ class TrainerCalendarController extends Controller
                     // For the link to the client's profile; null once the account is deleted.
                     'clientId' => $booking->client_id,
                     'clientName' => $booking->clientName(),
+                    // The client's profile photo; null = the initials.
+                    'clientAvatar' => $booking->client?->avatar,
                     // "Pacchetto 10 sedute · seduta 2 di 10" for the sessions of a package.
                     'serviceName' => BookingLabels::serviceForTrainer($booking),
                     // "Invita un amico": who comes with the client.
@@ -183,6 +185,8 @@ class TrainerCalendarController extends Controller
                     return [
                         'id' => $record->id,
                         'name' => $record->user->name ?? $record->name,
+                        // The profile photo; null = the initials.
+                        'avatar' => $record->user?->avatar,
                         'registered' => $record->isRegistered(),
                         'detail' => $package === null ? null : "{$package->name} · ".($package->done_count ?? 0)." di {$package->sessions_total}",
                         'package' => $next === null ? null : [

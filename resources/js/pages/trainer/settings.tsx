@@ -31,6 +31,7 @@ import ProfileVisibilitySection, {
     visibilityValue,
 } from '@/components/account/trainer/profile-visibility-section';
 import { AreaRow, AreaRowGroup } from '@/components/mp/area-bits';
+import { AreaLook } from '@/components/onboarding/dark-fields';
 import { DangerRow, PrivacyPage } from '@/components/account/settings-rows';
 import { profile } from '@/routes/trainer';
 import type {
@@ -205,64 +206,67 @@ export default function TrainerSettings({
                         : `${VIEWS[view]} · Impostazioni`
                 }
             />
-            <SettingsShell
-                wide={wide}
-                backHref={profile()}
-                list={list}
-                title={view === null ? null : VIEWS[view]}
-                onBack={() => open(null)}
-            >
-                <BareSettingsSection.Provider value>
-                    {view === 'dati' && (
-                        <PersonalDataSection
-                            firstName={account.firstName}
-                            lastName={account.lastName}
-                            phone={account.phone}
-                        />
-                    )}
-                    {view === 'contatti' && contacts && (
-                        <ClientContactsSection {...contacts} />
-                    )}
-                    {(view === 'email' || view === 'password') && (
-                        <AccessSection
-                            part={view}
-                            email={account.email}
-                            pendingEmail={account.pendingEmail}
-                            hasPassword={account.hasPassword}
-                            passwordChangedAt={account.passwordChangedAt}
-                            providers={account.providers}
-                        />
-                    )}
-                    {view === 'calendario' && googleCalendar && (
-                        <GoogleCalendarSection {...googleCalendar} />
-                    )}
-                    {view === 'notifiche' && (
-                        <NotificationsSection
-                            role="trainer"
-                            reminders={account.notifications.reminders}
-                            push={account.notifications.push}
-                        />
-                    )}
-                    {view === 'visibilita' && visibility && (
-                        <ProfileVisibilitySection {...visibility} />
-                    )}
-                    {view === 'pausa' && visibility && (
-                        <ProfilePauseSection {...visibility} />
-                    )}
-                    {view === 'privacy' && <PrivacyPage />}
-                    {view === 'chiudi' && (
-                        <CloseTrainerProfileSection
-                            canPause={visibility !== null}
-                        />
-                    )}
-                    {view === 'elimina' && (
-                        <DeleteAccountSection
-                            description="Cancelliamo account, profilo, preferiti e recensioni dopo 30 giorni, il tempo per ripensarci. Le sedute future vengono annullate subito."
-                            hasPassword={account.hasPassword}
-                        />
-                    )}
-                </BareSettingsSection.Provider>
-            </SettingsShell>
+            {/* Drawn like "Servizi e prezzi" and "Modifica profilo". */}
+            <AreaLook>
+                <SettingsShell
+                    wide={wide}
+                    backHref={profile()}
+                    list={list}
+                    title={view === null ? null : VIEWS[view]}
+                    onBack={() => open(null)}
+                >
+                    <BareSettingsSection.Provider value>
+                        {view === 'dati' && (
+                            <PersonalDataSection
+                                firstName={account.firstName}
+                                lastName={account.lastName}
+                                phone={account.phone}
+                            />
+                        )}
+                        {view === 'contatti' && contacts && (
+                            <ClientContactsSection {...contacts} />
+                        )}
+                        {(view === 'email' || view === 'password') && (
+                            <AccessSection
+                                part={view}
+                                email={account.email}
+                                pendingEmail={account.pendingEmail}
+                                hasPassword={account.hasPassword}
+                                passwordChangedAt={account.passwordChangedAt}
+                                providers={account.providers}
+                            />
+                        )}
+                        {view === 'calendario' && googleCalendar && (
+                            <GoogleCalendarSection {...googleCalendar} />
+                        )}
+                        {view === 'notifiche' && (
+                            <NotificationsSection
+                                role="trainer"
+                                reminders={account.notifications.reminders}
+                                push={account.notifications.push}
+                            />
+                        )}
+                        {view === 'visibilita' && visibility && (
+                            <ProfileVisibilitySection {...visibility} />
+                        )}
+                        {view === 'pausa' && visibility && (
+                            <ProfilePauseSection {...visibility} />
+                        )}
+                        {view === 'privacy' && <PrivacyPage />}
+                        {view === 'chiudi' && (
+                            <CloseTrainerProfileSection
+                                canPause={visibility !== null}
+                            />
+                        )}
+                        {view === 'elimina' && (
+                            <DeleteAccountSection
+                                description="Cancelliamo account, profilo, preferiti e recensioni dopo 30 giorni, il tempo per ripensarci. Le sedute future vengono annullate subito."
+                                hasPassword={account.hasPassword}
+                            />
+                        )}
+                    </BareSettingsSection.Provider>
+                </SettingsShell>
+            </AreaLook>
         </>
     );
 }

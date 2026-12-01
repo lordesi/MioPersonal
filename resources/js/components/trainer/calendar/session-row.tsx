@@ -26,14 +26,36 @@ import { withdraw } from '@/routes/trainer/sessions/reschedule';
 /** As TrainerSessionNoteController::NOTE_MAX. */
 const NOTE_MAX = 1000;
 
-/** The round initials of the client (`.av` of the design). */
+/** The client's photo, or the round initials (`.av` of the design). */
 export function Avatar({
     name,
+    src,
     size = 40,
 }: {
     name: string;
+    src?: string | null;
     size?: 36 | 40 | 44;
 }) {
+    const sizeClassName = cn(
+        size === 36 && 'size-9 text-xs',
+        size === 40 && 'size-10 text-sm',
+        size === 44 && 'size-11 text-[15px]',
+    );
+
+    if (src) {
+        return (
+            <img
+                src={src}
+                alt=""
+                loading="lazy"
+                className={cn(
+                    'shrink-0 rounded-full bg-[#1F2124] object-cover',
+                    sizeClassName,
+                )}
+            />
+        );
+    }
+
     const letters = name
         .trim()
         .split(/\s+/u)
@@ -46,9 +68,7 @@ export function Avatar({
             aria-hidden="true"
             className={cn(
                 'flex shrink-0 items-center justify-center rounded-full bg-[rgba(66,215,217,0.14)] font-bold text-[#42D7D9]',
-                size === 36 && 'size-9 text-xs',
-                size === 40 && 'size-10 text-sm',
-                size === 44 && 'size-11 text-[15px]',
+                sizeClassName,
             )}
         >
             {letters}
@@ -146,7 +166,7 @@ export function SessionRow({
                     sessionSurface(kind, open),
                 )}
             >
-                <Avatar name={item.title} />
+                <Avatar name={item.title} src={item.avatar} />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <b className="truncate text-base leading-5.5 font-semibold">
                         {item.title}

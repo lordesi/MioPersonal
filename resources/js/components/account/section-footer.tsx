@@ -1,4 +1,6 @@
 import { areaButtonClassName } from '@/components/mp/area-bits';
+import { useAreaLook } from '@/components/onboarding/dark-fields';
+import { cn } from '@/lib/utils';
 
 type SectionFooterProps = {
     /** Something changed: the button lights up. */
@@ -17,8 +19,13 @@ export default function SectionFooter({
     processing = false,
     onSave,
 }: SectionFooterProps) {
+    // "Servizi e prezzi" look: the button on the left, as their "Salva modifiche".
+    const area = useAreaLook();
+
     return (
-        <div className="flex justify-end pt-2">
+        <div
+            className={cn('flex pt-2', area ? 'justify-start' : 'justify-end')}
+        >
             <button
                 type={onSave ? 'button' : 'submit'}
                 disabled={!dirty || processing}
