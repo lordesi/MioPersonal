@@ -202,7 +202,7 @@ function SessionPanel({
             className="sticky top-6 flex w-85 shrink-0 flex-col gap-4 rounded-3xl bg-[#121315] p-5"
         >
             <div className="flex items-center gap-3">
-                <Avatar name={item.title} size={44} />
+                <Avatar name={item.title} src={item.avatar} size={44} />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <b className="truncate text-lg leading-5.5 font-semibold">
                         {item.title}

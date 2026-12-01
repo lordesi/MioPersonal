@@ -54,6 +54,23 @@ class TrainerCalendarTest extends TestCase
             );
     }
 
+    public function test_the_calendar_shows_the_photo_of_the_client()
+    {
+        $trainer = TrainerProfile::factory()->approved()->create();
+        $withPhoto = Booking::factory()->for($trainer)->confirmed()->at($this->now->setTime(18, 0))->create();
+        $withPhoto->client->forceFill(['avatar_path' => 'avatars/foto.jpg'])->save();
+        Booking::factory()->for($trainer)->confirmed()->at($this->now->setTime(20, 0))->create();
+
+        $this->actingAs($trainer->user)
+            ->get(route('trainer.calendar', ['vista' => 'settimana']))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('events.0.clientAvatar', $withPhoto->client->refresh()->avatar)
+                ->whereNot('events.0.clientAvatar', null)
+                // Without a photo: the initials.
+                ->where('events.1.clientAvatar', null)
+            );
+    }
+
     /** "Pagamento" in the details, and the package under the name in "Nuova seduta". */
     public function test_the_price_of_each_session_and_the_package_of_each_client()
     {

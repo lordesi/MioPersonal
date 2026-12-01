@@ -167,9 +167,11 @@ export default function MessageActions({
             <DialogPrimitive.Portal>
                 {/* A light veil: the chat stays in sight behind. */}
                 <DialogPrimitive.Overlay className="theme-dark fixed inset-0 z-50 bg-black/30! data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+                {/* bg-transparent!: .theme-dark paints the black of the
+                    dark pages, and this layer covers the whole screen. */}
                 <DialogPrimitive.Content
                     aria-describedby={undefined}
-                    className="theme-dark pointer-events-none fixed inset-0 z-50 outline-none"
+                    className="theme-dark pointer-events-none fixed inset-0 z-50 bg-transparent! outline-none"
                 >
                     <DialogPrimitive.Title className="sr-only">
                         Azioni sul messaggio

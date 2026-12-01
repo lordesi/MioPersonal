@@ -1,5 +1,5 @@
 import { LoaderCircle, Pause, Play } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { formatDuration } from '@/lib/chat';
 import { cn } from '@/lib/utils';
 
@@ -14,7 +14,8 @@ type VoiceNoteProps = {
 let playing: HTMLAudioElement | null = null;
 
 /**
- * A voice message in the bubble: play/pause, the bar to move through it and
+ * A voice message in the bubble: play/pause, the vertical lines of the
+ * sound to move through it (they fill as it plays) and
  * the time (what is left while playing, the length otherwise). The file is
  * downloaded only when played.
  */
@@ -75,6 +76,7 @@ export default function VoiceNote({ src, duration, mine }: VoiceNoteProps) {
     };
 
     const progress = length > 0 ? Math.min(1, current / length) : 0;
+    const bars = useMemo(() => waveform(src), [src]);
 
     return (
         <div className="flex w-60 max-w-full items-center gap-2.5 py-0.5">
@@ -131,21 +133,27 @@ export default function VoiceNote({ src, duration, mine }: VoiceNoteProps) {
                 )}
             </button>
             <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <div className="relative flex h-5 items-center">
+                <div className="relative flex h-7 items-center">
                     <div
                         aria-hidden="true"
-                        className={cn(
-                            'h-1 w-full overflow-hidden rounded-full',
-                            mine ? 'bg-primary-foreground/25' : 'bg-white/15',
-                        )}
+                        className="flex h-full w-full items-center justify-between gap-px"
                     >
-                        <div
-                            className={cn(
-                                'h-full rounded-full',
-                                mine ? 'bg-primary-foreground' : 'bg-brand',
-                            )}
-                            style={{ width: `${progress * 100}%` }}
-                        />
+                        {bars.map((height, index) => (
+                            <span
+                                key={index}
+                                className={cn(
+                                    'w-0.75 flex-none rounded-full transition-colors duration-100',
+                                    (index + 0.5) / bars.length <= progress
+                                        ? mine
+                                            ? 'bg-primary-foreground'
+                                            : 'bg-brand'
+                                        : mine
+                                          ? 'bg-primary-foreground/35'
+                                          : 'bg-white/25',
+                                )}
+                                style={{ height: `${height * 100}%` }}
+                            />
+                        ))}
                     </div>
                     <input
                         type="range"
@@ -167,4 +175,32 @@ export default function VoiceNote({ src, duration, mine }: VoiceNoteProps) {
             </div>
         </div>
     );
+}
+
+const BARS = 30;
+
+/**
+ * The heights (0.2 to 1) of the vertical lines: drawn from the address of
+ * the file, so the same voice message always has the same shape, without
+ * downloading it before it's played.
+ */
+function waveform(src: string): number[] {
+    let seed = 0;
+
+    for (let index = 0; index < src.length; index++) {
+        seed = (seed * 31 + src.charCodeAt(index)) | 0;
+    }
+
+    const random = () => {
+        seed = (seed * 1103515245 + 12345) | 0;
+
+        return ((seed >>> 16) & 0x7fff) / 0x7fff;
+    };
+
+    return Array.from({ length: BARS }, (_, index) => {
+        // Softer at the start and the end, as a voice is.
+        const edge = Math.min(index + 1, BARS - index) / 4;
+
+        return Math.max(0.2, Math.min(1, edge) * (0.3 + random() * 0.7));
+    });
 }

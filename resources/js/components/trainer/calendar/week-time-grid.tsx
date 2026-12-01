@@ -158,9 +158,19 @@ export default function WeekTimeGrid({
                                                 ),
                                             }}
                                         >
-                                            <b className="truncate text-[13px] leading-4 font-bold">
-                                                {item.title}
-                                            </b>
+                                            <span className="flex min-w-0 items-center gap-1.5">
+                                                {item.avatar && (
+                                                    <img
+                                                        src={item.avatar}
+                                                        alt=""
+                                                        loading="lazy"
+                                                        className="size-4 shrink-0 rounded-full object-cover"
+                                                    />
+                                                )}
+                                                <b className="truncate text-[13px] leading-4 font-bold">
+                                                    {item.title}
+                                                </b>
+                                            </span>
                                             <span className="text-[11px] leading-3.5 whitespace-nowrap text-muted-foreground tabular-nums">
                                                 {hourLabel(item.from)}–
                                                 {hourLabel(item.to)}

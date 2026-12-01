@@ -1,5 +1,5 @@
 import { ChevronDown } from 'lucide-react';
-import { useId } from 'react';
+import { createContext, useContext, useId } from 'react';
 import type { ReactNode } from 'react';
 import InputError from '@/components/input-error';
 import { timeOptions } from '@/components/onboarding/gym/draft';
@@ -10,6 +10,46 @@ import { cn } from '@/lib/utils';
  * trainer"): the fields of the design system (56px, grey outline, turquoise
  * while typing).
  */
+
+const AreaLookContext = createContext(false);
+
+/**
+ * The same pieces in the look of the trainer area ("Disponibilità",
+ * "Servizi e prezzi"): grey chips and fields without an outline, no lines
+ * between the blocks, "+ Aggiungi" as a turquoise link. The sign-ups keep
+ * their own look.
+ */
+export function AreaLook({ children }: { children: ReactNode }) {
+    return (
+        <AreaLookContext.Provider value={true}>
+            {/* The fields lose their grey outline (app.css, .area-look). */}
+            <div className="area-look contents">{children}</div>
+        </AreaLookContext.Provider>
+    );
+}
+
+/** True inside AreaLook. */
+export function useAreaLook(): boolean {
+    return useContext(AreaLookContext);
+}
+
+/** A chip of the trainer area: turquoise when on, grey when off. */
+export function areaChipClassName(on: boolean): string {
+    return cn(
+        'inline-flex min-h-10 items-center rounded-xl px-3.5 py-2 text-[15px] leading-5 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        on
+            ? 'bg-primary text-primary-foreground'
+            : 'bg-card text-muted-foreground hover:text-foreground',
+    );
+}
+
+/** "+ Fascia" of "Disponibilità": a turquoise link-button. */
+export const areaLinkButtonClassName =
+    'inline-flex h-10 items-center self-start rounded-xl px-1 text-[15px] font-semibold text-brand outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40';
+
+/** The titles of the sections of the trainer area pages. */
+export const areaSectionTitleClassName =
+    'text-[22px] leading-7 font-bold tracking-[-0.01em]';
 
 /** A field: 56px, on the card color. */
 export const pillFieldClassName =

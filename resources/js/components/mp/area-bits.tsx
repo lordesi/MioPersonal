@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import { ArrowUpRight, ChevronRight } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { useAreaLook } from '@/components/onboarding/dark-fields';
 import { Switch } from '@/components/ui/switch';
 import { hoverPrefetch } from '@/lib/prefetch';
 import { cn } from '@/lib/utils';
@@ -235,9 +236,18 @@ export function AreaRowGroup({
     children: ReactNode;
     className?: string;
 }) {
+    // "Servizi e prezzi" look: a bold title instead of the grey capitals.
+    const area = useAreaLook();
+
     return (
         <section className={cn('flex flex-col', className)}>
-            <h2 className={cn(areaEyebrowClassName, 'mb-1 uppercase')}>
+            <h2
+                className={
+                    area
+                        ? 'mb-1 text-lg leading-6 font-bold tracking-[-0.01em]'
+                        : cn(areaEyebrowClassName, 'mb-1 uppercase')
+                }
+            >
                 {title}
             </h2>
             {children}

@@ -22,7 +22,11 @@ export default function Services({ pricing }: ServicesProps) {
         <>
             <Head title="Servizi e prezzi" />
 
-            <ProfilePage title="Servizi e prezzi" className="max-w-170">
+            <ProfilePage
+                title="Servizi e prezzi"
+                intro="Le sedute che offri e i loro prezzi: i clienti li vedono nel tuo profilo."
+                className="lg:max-w-none"
+            >
                 {pricing === null ? (
                     <p className="text-[15px] text-muted-foreground">
                         Scegli i tuoi servizi nella{' '}

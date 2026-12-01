@@ -1,14 +1,18 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
+import type { ReactNode } from 'react';
+import {
+    AreaLook,
+    areaSectionTitleClassName,
+} from '@/components/onboarding/dark-fields';
 import TrainerProfileEditController from '@/actions/App/Http/Controllers/TrainerProfileEditController';
-import AccordionSection from '@/components/client/accordion-section';
 import type { TrainerDraft } from '@/components/onboarding/trainer/draft';
 import {
     isCertificationValid,
     isProfileComplete,
+    MAX_CERTIFICATIONS,
     MAX_GOALS,
     needsCity,
-    placeOptions,
     toProfilePayload,
 } from '@/components/onboarding/trainer/draft';
 import StepCertifications from '@/components/onboarding/trainer/step-certifications';
@@ -25,7 +29,7 @@ import ProfilePage, {
 } from '@/components/trainer/profile-pages/profile-page';
 import type { GymOption } from '@/components/onboarding/trainer/draft';
 import { register } from '@/routes/trainer';
-import { rememberCities, useCityLabels } from '@/lib/municipalities';
+import { rememberCities } from '@/lib/municipalities';
 import type { CatalogOption, CityOption } from '@/types';
 
 type ProfileProps = {
@@ -62,6 +66,7 @@ export default function Profile({
             <ProfilePage
                 title="Modifica profilo"
                 intro="Quello che vedono i clienti sul tuo profilo pubblico."
+                className="lg:max-w-none"
             >
                 {draft === null ? (
                     <p className="text-[15px] text-muted-foreground">
@@ -155,21 +160,6 @@ function ProfileForm({
 
     const errors = Object.values(form.errors as Record<string, string>);
 
-    // What is chosen, under the title of each section.
-    const cityName = useCityLabels([draft.city]);
-    const labelOf = (
-        options: { value: string; label: string }[],
-        value: string,
-    ) => options.find((option) => option.value === value)?.label ?? value;
-    const disciplinesSummary = draft.disciplines
-        .map((value) => labelOf(disciplines, value))
-        .join(', ');
-    const placesSummary = [
-        draft.places.map((place) => labelOf(placeOptions, place)).join(', '),
-        draft.city === '' ? '' : cityName(draft.city),
-    ]
-        .filter(Boolean)
-        .join(' · ');
     const certifications = draft.certifications.length;
 
     // The button and Enter in a field only open the dialog.
@@ -223,103 +213,100 @@ function ProfileForm({
             >
                 <StepErrors errors={errors} title="Da sistemare nel profilo:" />
                 {/* Disabled: the browser turns off every field and button inside. */}
-                <fieldset
-                    disabled={locked}
-                    className="flex min-w-0 flex-col border-t border-separator"
-                >
-                    <AccordionSection
-                        title="Foto profilo"
-                        summary={photo ? 'Caricata' : 'Nessuna foto'}
-                        defaultOpen
-                    >
-                        <StepProfile
-                            part="photo"
-                            compact
-                            draft={draft}
-                            update={update}
-                            name={userName}
-                            photo={photo}
-                        />
-                    </AccordionSection>
-                    <AccordionSection
-                        title="Foto della galleria"
-                        summary={
-                            gallery.length === 0
-                                ? 'Nessuna foto'
-                                : `${gallery.length} di ${maxGalleryPhotos}`
-                        }
-                        defaultOpen
-                    >
-                        {/* Its buttons don't submit this form: each action is saved right away. */}
-                        <GalleryPhotos
-                            hideTitle
-                            photos={gallery}
-                            max={maxGalleryPhotos}
-                        />
-                    </AccordionSection>
-                    <AccordionSection
-                        title="Presentazione"
-                        summary={
-                            draft.headline.trim() || 'Titolo, bio ed esperienza'
-                        }
-                        defaultOpen
-                    >
-                        <StepProfile
-                            part="about"
-                            draft={draft}
-                            update={update}
-                            name={userName}
-                            photo={photo}
-                        />
-                    </AccordionSection>
-                    <AccordionSection
-                        title="Discipline e obiettivi"
-                        summary={disciplinesSummary || 'Nessuna disciplina'}
-                        defaultOpen
-                    >
-                        <StepPlaces
-                            part="disciplines"
-                            draft={draft}
-                            update={update}
-                            disciplines={disciplines}
-                            goals={goals}
-                            gymOptions={gyms}
-                        />
-                    </AccordionSection>
-                    <AccordionSection
-                        title="Dove alleni"
-                        summary={placesSummary || 'Nessun luogo'}
-                        defaultOpen
-                    >
-                        <StepPlaces
-                            part="places"
-                            draft={draft}
-                            update={update}
-                            disciplines={disciplines}
-                            goals={goals}
-                            gymOptions={gyms}
-                        />
-                    </AccordionSection>
-                    <AccordionSection
-                        title="Certificazioni"
-                        summary={
-                            certifications === 0
-                                ? 'Nessuna certificazione'
-                                : certifications === 1
-                                  ? '1 certificazione'
-                                  : `${certifications} certificazioni`
-                        }
-                        defaultOpen
-                    >
-                        <StepCertifications
-                            hideTitle
-                            draft={draft}
-                            update={update}
-                        />
-                    </AccordionSection>
+                {/* Disabled: the browser turns off every field and button inside. */}
+                <fieldset disabled={locked} className="min-w-0">
+                    <AreaLook>
+                        <div className="flex flex-col gap-12 lg:grid lg:grid-cols-2 lg:items-start lg:gap-14">
+                            <div className="flex min-w-0 flex-col gap-12">
+                                <AreaSection
+                                    title="Foto profilo"
+                                    note="La prima cosa che vedono i clienti."
+                                >
+                                    <StepProfile
+                                        part="photo"
+                                        compact
+                                        draft={draft}
+                                        update={update}
+                                        name={userName}
+                                        photo={photo}
+                                    />
+                                </AreaSection>
+                                <AreaSection
+                                    title="Foto della galleria"
+                                    note="Allenamenti, studio, attrezzi: si salvano subito."
+                                    aside={`${gallery.length} di ${maxGalleryPhotos}`}
+                                >
+                                    {/* Its buttons don't submit this form: each action is saved right away. */}
+                                    <GalleryPhotos
+                                        hideTitle
+                                        photos={gallery}
+                                        max={maxGalleryPhotos}
+                                    />
+                                </AreaSection>
+                                <AreaSection
+                                    title="Presentazione"
+                                    note="Il titolo sotto il tuo nome, chi sei e la tua esperienza."
+                                >
+                                    <div className="flex flex-col gap-6">
+                                        <StepProfile
+                                            part="about"
+                                            draft={draft}
+                                            update={update}
+                                            name={userName}
+                                            photo={photo}
+                                        />
+                                    </div>
+                                </AreaSection>
+                                <AreaSection
+                                    title="Certificazioni"
+                                    note="Lauree, diplomi, corsi e attestati."
+                                    aside={
+                                        certifications === 0
+                                            ? undefined
+                                            : `${certifications} di ${MAX_CERTIFICATIONS}`
+                                    }
+                                >
+                                    <StepCertifications
+                                        hideTitle
+                                        draft={draft}
+                                        update={update}
+                                    />
+                                </AreaSection>
+                            </div>
+                            <div className="flex min-w-0 flex-col gap-12">
+                                <AreaSection
+                                    title="Discipline e obiettivi"
+                                    note="Cosa insegni e cosa aiuti a raggiungere: servono a farti trovare."
+                                >
+                                    <StepPlaces
+                                        part="disciplines"
+                                        draft={draft}
+                                        update={update}
+                                        disciplines={disciplines}
+                                        goals={goals}
+                                        gymOptions={gyms}
+                                    />
+                                </AreaSection>
+                                <AreaSection
+                                    title="Dove alleni"
+                                    note="Tocca i posti dove fai lezione, poi la città."
+                                >
+                                    <StepPlaces
+                                        part="places"
+                                        draft={draft}
+                                        update={update}
+                                        disciplines={disciplines}
+                                        goals={goals}
+                                        gymOptions={gyms}
+                                    />
+                                </AreaSection>
+                            </div>
+                        </div>
+                    </AreaLook>
                 </fieldset>
 
                 <SaveBar
+                    start
                     status={status}
                     disabled={locked || !changed || !complete}
                     saving={form.processing}
@@ -334,6 +321,41 @@ function ProfileForm({
                 onConfirm={save}
             />
         </>
+    );
+}
+
+/** A section of the page, as in "Servizi e prezzi": the big title, a grey line, then its fields. */
+function AreaSection({
+    title,
+    note,
+    aside,
+    children,
+}: {
+    title: string;
+    note: string;
+    /** On the right of the title, e.g. "2 di 10". */
+    aside?: string;
+    children: ReactNode;
+}) {
+    const id = useId();
+
+    return (
+        <section aria-labelledby={id} className="flex flex-col gap-4">
+            <div className="flex flex-col gap-1">
+                <div className="flex items-baseline justify-between gap-3">
+                    <h2 id={id} className={areaSectionTitleClassName}>
+                        {title}
+                    </h2>
+                    {aside && (
+                        <span className="shrink-0 text-[13px] text-muted-foreground tabular-nums">
+                            {aside}
+                        </span>
+                    )}
+                </div>
+                <p className="text-sm text-muted-foreground">{note}</p>
+            </div>
+            {children}
+        </section>
     );
 }
 

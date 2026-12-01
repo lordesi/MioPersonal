@@ -15,6 +15,7 @@ import {
     pillBoxClassName,
     pillInnerClassName,
     Section,
+    useAreaLook,
 } from '@/components/onboarding/dark-fields';
 import {
     AddButton,
@@ -268,6 +269,7 @@ function PlaceCard({
     onToggle: () => void;
 }) {
     const Icon = placeIcons[place];
+    const area = useAreaLook();
 
     return (
         <button
@@ -279,7 +281,9 @@ function PlaceCard({
                 'flex min-h-30 w-full flex-col items-start justify-between gap-3.5 rounded-2xl p-4 text-left text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring',
                 on
                     ? 'bg-brand/8 shadow-[inset_0_0_0_1.5px_var(--brand)]'
-                    : 'shadow-[inset_0_0_0_1px_var(--input)] hover:bg-foreground/4',
+                    : area
+                      ? 'bg-card hover:bg-[#1c1e21]'
+                      : 'shadow-[inset_0_0_0_1px_var(--input)] hover:bg-foreground/4',
             )}
         >
             <span
