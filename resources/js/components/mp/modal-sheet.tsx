@@ -44,9 +44,9 @@ export default function ModalSheet({
                     // Each window has a visible title; no description.
                     aria-describedby={undefined}
                     className={cn(
-                        // Phones: a line on the top edge only, as the sheet of the design.
-                        'theme-dark fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] flex-col rounded-t-[26px] bg-card! shadow-[inset_0_1px_0_0_var(--border),0_24px_64px_-12px_rgba(0,0,0,0.8)] outline-none data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom',
-                        'md:top-1/2 md:bottom-auto md:left-1/2 md:max-h-[88dvh] md:w-[calc(100%-4rem)] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-[26px] md:shadow-[inset_0_0_0_1px_var(--field),0_24px_64px_-12px_rgba(0,0,0,0.8)] md:data-[state=closed]:slide-out-to-bottom-0 md:data-[state=closed]:zoom-out-95 md:data-[state=open]:slide-in-from-bottom-0 md:data-[state=open]:zoom-in-95',
+                        // No outline: the card on the dimmed page, as the trainer pages.
+                        'theme-dark fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] flex-col rounded-t-[26px] bg-card! shadow-[0_24px_64px_-12px_rgba(0,0,0,0.8)] outline-none data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom',
+                        'md:top-1/2 md:bottom-auto md:left-1/2 md:max-h-[88dvh] md:w-[calc(100%-4rem)] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-[26px] md:data-[state=closed]:slide-out-to-bottom-0 md:data-[state=closed]:zoom-out-95 md:data-[state=open]:slide-in-from-bottom-0 md:data-[state=open]:zoom-in-95',
                         widths[size],
                     )}
                 >
@@ -78,11 +78,11 @@ export default function ModalSheet({
                             aria-label="Chiudi"
                             className="group flex size-11 shrink-0 items-center justify-center rounded-full outline-none"
                         >
-                            {/* Phones: a grey disc; desktop: a white ring. */}
-                            <span className="flex size-7.5 items-center justify-center rounded-full bg-[#7878805c] group-hover:bg-[#78788080] group-focus-visible:ring-[3px] group-focus-visible:ring-ring/50 md:size-8 md:border-[1.5px] md:border-foreground md:bg-transparent md:group-hover:bg-foreground/10">
+                            {/* A grey disc, no ring. */}
+                            <span className="flex size-8 items-center justify-center rounded-full bg-secondary group-hover:bg-[#2a2c30] group-focus-visible:ring-[3px] group-focus-visible:ring-ring/50">
                                 <X
                                     aria-hidden="true"
-                                    className="size-4 md:size-3.5"
+                                    className="size-4"
                                     strokeWidth={2.4}
                                 />
                             </span>

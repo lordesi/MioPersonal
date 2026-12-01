@@ -17,6 +17,10 @@ import type { LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import CategoryNav from '@/components/mp/category-nav';
+import {
+    filterTitleClassName,
+    optionChipClassName,
+} from '@/components/mp/filter-chips';
 import { Spinner } from '@/components/ui/spinner';
 import { useLocateCity } from '@/hooks/use-locate-city';
 import { useMunicipalitySearch } from '@/lib/municipalities';
@@ -252,7 +256,7 @@ function MobileSearch({
                         ? value.city.slug
                         : null
                 }
-                className="mx-2 mt-4.5 border-b border-separator"
+                className="mx-2 mt-4.5"
             />
         </div>
     );
@@ -286,7 +290,7 @@ function MobilePanel({
                 />
                 <DialogPrimitive.Close
                     aria-label="Chiudi"
-                    className="ml-auto flex size-11 shrink-0 items-center justify-center rounded-full border border-white/12 bg-card text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="ml-auto flex size-11 shrink-0 items-center justify-center rounded-full bg-card text-foreground outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
                 >
                     <X aria-hidden="true" className="size-5" />
                 </DialogPrimitive.Close>
@@ -328,11 +332,11 @@ function MobilePanel({
                 />
             )}
 
-            <div className="fixed inset-x-0 bottom-0 flex h-26 items-center justify-between border-t border-separator bg-glass px-4 pb-6 pl-6 backdrop-blur-xl backdrop-saturate-[1.8]">
+            <div className="fixed inset-x-0 bottom-0 flex h-26 items-center justify-between bg-glass px-4 pb-6 pl-6 backdrop-blur-xl backdrop-saturate-[1.8]">
                 <button
                     type="button"
                     onClick={state.clear}
-                    className="h-11 text-[17px] font-semibold text-foreground underline outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="h-11 rounded-full px-2 text-[17px] font-semibold text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                 >
                     Cancella tutto
                 </button>
@@ -350,7 +354,7 @@ function PanelCard({
     children: ReactNode;
 }) {
     return (
-        <section className="mx-3 mt-4.5 rounded-[32px] border border-separator bg-card px-5 pt-6 pb-3 shadow-[inset_0_1px_0_0_rgba(237,238,240,0.06),0_20px_40px_0_rgba(0,0,0,0.5)]">
+        <section className="mx-4 mt-6 mb-2">
             <h2 className="mb-4 text-[28px] leading-[1.15] font-bold tracking-[-0.03em]">
                 {title}
             </h2>
@@ -372,7 +376,7 @@ function SectionRow({
         <button
             type="button"
             onClick={onClick}
-            className="mx-3 mt-2.5 flex h-16 items-center justify-between gap-4 rounded-[22px] border border-separator bg-card px-5 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="mx-4 mt-2.5 flex h-15 items-center justify-between gap-4 rounded-2xl bg-card px-5 text-base outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
         >
             <span className="text-muted-foreground">{label}</span>
             <span className="truncate font-semibold">{value}</span>
@@ -386,7 +390,7 @@ function SubmitButton({ onClick }: { onClick: () => void }) {
         <button
             type="button"
             onClick={onClick}
-            className="inline-flex h-14 shrink-0 items-center gap-2.5 rounded-full bg-brand px-7 text-lg font-semibold text-black shadow-[0_0_28px_rgba(66,215,217,0.3)] outline-none hover:brightness-105 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            className="inline-flex h-14 shrink-0 items-center gap-2.5 rounded-full bg-brand px-7 text-lg font-semibold text-[#0a0a0a] shadow-[0_8px_24px_0_rgba(66,215,217,0.28)] transition-colors outline-none hover:bg-[#7fe6e7] focus-visible:ring-[3px] focus-visible:ring-ring/50"
         >
             <Search aria-hidden="true" className="size-5" strokeWidth={2.2} />
             Cerca
@@ -421,9 +425,9 @@ function SuggestionRow({
         >
             <span
                 className={cn(
-                    'flex size-14 shrink-0 items-center justify-center rounded-2xl md:size-12 md:rounded-[14px]',
+                    'flex size-13 shrink-0 items-center justify-center rounded-xl md:size-12',
                     brand || selected
-                        ? 'bg-brand-soft text-brand'
+                        ? 'bg-brand/12 text-brand'
                         : 'bg-secondary text-foreground',
                 )}
             >
@@ -448,6 +452,13 @@ function SuggestionRow({
     );
 }
 
+/**
+ * A grey field as in "Disponibilità": no outline, turquoise when typing.
+ * `secondary` grey, so it shows on the black and in the panels alike.
+ */
+const fieldClassName =
+    'flex h-12.5 items-center gap-3 rounded-[14px] border border-transparent bg-secondary px-4 focus-within:border-brand';
+
 /** The field of "Cosa": a discipline, a goal or a trainer's name. */
 function WhatField({
     text,
@@ -457,8 +468,11 @@ function WhatField({
     onTextChange: (text: string) => void;
 }) {
     return (
-        <label className="flex h-13.5 items-center gap-3 rounded-2xl border border-white/22 bg-background px-4.5 focus-within:border-brand">
-            <Search aria-hidden="true" className="size-5 shrink-0" />
+        <label className={fieldClassName}>
+            <Search
+                aria-hidden="true"
+                className="size-5 shrink-0 text-muted-foreground"
+            />
             <input
                 type="search"
                 aria-label="Cerca disciplina, trainer o obiettivo"
@@ -534,7 +548,7 @@ function MobileWhat({
     return (
         <>
             <WhatField text={text} onTextChange={setText} />
-            <p className="mt-4.5 mb-1.5 text-[15px] text-muted-foreground">
+            <p className="mt-6 mb-2 text-[17px] leading-5.5 font-bold">
                 Suggerimenti
             </p>
             {!typing && (
@@ -579,7 +593,6 @@ function MobileWhat({
             )}
             {!typing && (
                 <>
-                    <div className="mt-2 h-px bg-separator" />
                     <button
                         type="button"
                         aria-expanded={more}
@@ -642,7 +655,7 @@ function WhereContent({ state }: { state: Draft }) {
 
     return (
         <div className="flex flex-col">
-            <label className="flex h-13 items-center gap-3 rounded-2xl border border-white/20 bg-surface-sunken px-4 focus-within:border-brand">
+            <label className={fieldClassName}>
                 <MapPin
                     aria-hidden="true"
                     className="size-5 shrink-0 text-muted-foreground"
@@ -733,7 +746,7 @@ function WhereContent({ state }: { state: Draft }) {
 }
 
 /**
- * "Come vuoi allenarti": the four places, as chips that light up turquoise.
+ * "Come vuoi allenarti": the four places, as grey chips filled turquoise when chosen.
  * More than one can be chosen; none = all of them.
  */
 function ModeContent({ state }: { state: Draft }) {
@@ -765,7 +778,9 @@ function ModeContent({ state }: { state: Draft }) {
                                     ),
                             })
                         }
-                        className="chip h-11 px-4"
+                        className={optionChipClassName(
+                            draft.modalita.includes(mode.value),
+                        )}
                     >
                         <Icon aria-hidden="true" className="size-4.5" />
                         {mode.label}
@@ -846,7 +861,7 @@ function DesktopSearch({
     ];
 
     return (
-        <div className="hidden border-b border-separator pt-22 md:block">
+        <div className="hidden pt-22 md:block">
             <div
                 ref={ref}
                 role="search"
@@ -911,7 +926,9 @@ function DesktopSearch({
                 )}
                 {open === 'modalita' && (
                     <DesktopPanel className="right-8 w-110 p-6">
-                        <p className={eyebrow}>Come vuoi allenarti</p>
+                        <p className={filterTitleClassName}>
+                            Come vuoi allenarti
+                        </p>
                         <ModeContent state={state} />
                     </DesktopPanel>
                 )}
@@ -919,9 +936,6 @@ function DesktopSearch({
         </div>
     );
 }
-
-const eyebrow =
-    'mb-2.5 text-[13px] font-bold tracking-[0.06em] text-muted-foreground uppercase';
 
 function DesktopPanel({
     className,
@@ -933,7 +947,7 @@ function DesktopPanel({
     return (
         <div
             className={cn(
-                'absolute top-[calc(100%+12px)] rounded-[32px] border border-border bg-card shadow-[0_30px_80px_rgba(0,0,0,0.7)]',
+                'absolute top-[calc(100%+12px)] rounded-[30px] border border-border bg-[#141414] shadow-[0_30px_80px_rgba(0,0,0,0.7)]',
                 className,
             )}
         >
@@ -942,7 +956,7 @@ function DesktopPanel({
     );
 }
 
-/** An outlined chip of the desktop panel, turquoise when chosen. */
+/** A grey chip of the desktop panel, filled turquoise when chosen. */
 function Chip({
     label,
     pressed,
@@ -957,12 +971,7 @@ function Chip({
             type="button"
             aria-pressed={pressed}
             onClick={onClick}
-            className={cn(
-                'h-9.5 rounded-full border px-3.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                pressed
-                    ? 'border-brand bg-brand/16 font-semibold text-brand'
-                    : 'border-white/14 bg-surface-sunken text-foreground hover:border-white/30',
-            )}
+            className={optionChipClassName(pressed)}
         >
             {label}
         </button>
@@ -991,7 +1000,7 @@ function DesktopWhat({
             ) : (
                 <div className="mt-6 grid grid-cols-2 gap-7">
                     <div>
-                        <p className={eyebrow}>Discipline</p>
+                        <p className={filterTitleClassName}>Discipline</p>
                         <div className="flex flex-wrap gap-2">
                             {matches.disciplines.map((option) => (
                                 <Chip
@@ -1013,7 +1022,7 @@ function DesktopWhat({
                         </div>
                     </div>
                     <div>
-                        <p className={eyebrow}>Obiettivi</p>
+                        <p className={filterTitleClassName}>Obiettivi</p>
                         <div className="flex flex-wrap gap-2">
                             {matches.goals.map((option) => (
                                 <Chip

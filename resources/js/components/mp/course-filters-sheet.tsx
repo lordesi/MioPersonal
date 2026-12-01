@@ -47,18 +47,16 @@ export default function CourseFiltersSheet({
 }) {
     return (
         <ModalSheet open={open} onOpenChange={onOpenChange} title="Filtri">
-            {/* Mounted only while open: it starts again from the page's filters. */}
-            {open && (
-                <CourseFiltersForm
-                    initial={filters}
-                    disciplines={disciplines}
-                    levels={levels}
-                    onApply={(next) => {
-                        onApply(next);
-                        onOpenChange(false);
-                    }}
-                />
-            )}
+            {/* Radix mounts the content only while open (and while it closes): it starts again from the page's filters. */}
+            <CourseFiltersForm
+                initial={filters}
+                disciplines={disciplines}
+                levels={levels}
+                onApply={(next) => {
+                    onApply(next);
+                    onOpenChange(false);
+                }}
+            />
         </ModalSheet>
     );
 }

@@ -52,17 +52,15 @@ export default function DateSheet({
             title="Scegli data"
             size="lg"
         >
-            {/* Mounted only while open: it starts again from the chosen day. */}
-            {open && (
-                <DatePicker
-                    initialDate={date}
-                    initialBand={band}
-                    onApply={(day, part) => {
-                        onApply(day, part);
-                        onOpenChange(false);
-                    }}
-                />
-            )}
+            {/* Radix mounts the content only while open (and while it closes): it starts again from the chosen day. */}
+            <DatePicker
+                initialDate={date}
+                initialBand={band}
+                onApply={(day, part) => {
+                    onApply(day, part);
+                    onOpenChange(false);
+                }}
+            />
         </ModalSheet>
     );
 }

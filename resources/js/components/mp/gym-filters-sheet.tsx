@@ -57,18 +57,16 @@ export default function GymFiltersSheet({
 }) {
     return (
         <ModalSheet open={open} onOpenChange={onOpenChange} title="Filtri">
-            {/* Mounted only while open: it starts again from the page's filters. */}
-            {open && (
-                <GymFiltersForm
-                    initial={filters}
-                    amenities={amenities}
-                    showFavorites={showFavorites}
-                    onApply={(next) => {
-                        onApply(next);
-                        onOpenChange(false);
-                    }}
-                />
-            )}
+            {/* Radix mounts the content only while open (and while it closes): it starts again from the page's filters. */}
+            <GymFiltersForm
+                initial={filters}
+                amenities={amenities}
+                showFavorites={showFavorites}
+                onApply={(next) => {
+                    onApply(next);
+                    onOpenChange(false);
+                }}
+            />
         </ModalSheet>
     );
 }

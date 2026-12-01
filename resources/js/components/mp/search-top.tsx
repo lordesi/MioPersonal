@@ -83,7 +83,7 @@ export default function SearchTop({
                     <FiltersButton
                         count={filterCount}
                         onClick={onOpenFilters}
-                        className="size-11 bg-secondary"
+                        className="size-11"
                     />
                 </MobileSearch>
             </div>
@@ -115,7 +115,7 @@ export default function SearchTop({
                     <FiltersButton
                         count={filterCount}
                         onClick={onOpenFilters}
-                        className="h-12 px-4.5 shadow-[inset_0_0_0_1px_var(--field)] hover:bg-foreground/10"
+                        className="h-12 px-4.5"
                     />
                 </WhatWhereSearch>
             </div>
@@ -123,7 +123,10 @@ export default function SearchTop({
     );
 }
 
-/** "Filtri": round icon on phones (number on the corner), pill with text on desktop. */
+/**
+ * "Filtri": round icon on phones (number on the corner), pill with text on
+ * desktop. Grey fill as the trainer pages; light turquoise with filters on.
+ */
 export function FiltersButton({
     count,
     onClick,
@@ -140,7 +143,10 @@ export function FiltersButton({
             aria-label={count > 0 ? `Filtri, ${count} applicati` : 'Filtri'}
             onClick={onClick}
             className={cn(
-                'relative flex shrink-0 items-center justify-center gap-2 rounded-full text-[15px] font-semibold text-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                'relative flex shrink-0 items-center justify-center gap-2 rounded-full text-[15px] font-semibold transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                count > 0
+                    ? 'bg-brand/12 text-brand hover:bg-brand/18'
+                    : 'bg-card text-foreground hover:bg-secondary',
                 className,
             )}
         >
@@ -162,7 +168,7 @@ export function FiltersButton({
             {count > 0 && (
                 <span
                     aria-hidden="true"
-                    className="flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-brand px-1.25 text-[11px] font-bold text-primary-foreground tabular-nums shadow-[0_0_0_2px_var(--background)] max-md:absolute max-md:-top-0.5 max-md:-right-0.5 md:h-5 md:min-w-5 md:bg-transparent md:px-1.5 md:text-xs md:text-brand md:shadow-[inset_0_0_0_1.5px_var(--brand)]"
+                    className="flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-brand px-1.25 text-[11px] font-bold text-primary-foreground tabular-nums max-md:absolute max-md:-top-0.5 max-md:-right-0.5 max-md:shadow-[0_0_0_2px_var(--background)] md:h-5 md:min-w-5 md:px-1.5 md:text-xs"
                 >
                     {count}
                 </span>

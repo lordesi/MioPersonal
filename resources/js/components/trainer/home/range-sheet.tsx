@@ -45,18 +45,16 @@ export default function RangeSheet({
             title="Scegli intervallo"
             size="lg"
         >
-            {/* Mounted only while open: it starts again from the saved range. */}
-            {open && (
-                <RangePicker
-                    today={today}
-                    initialFrom={from}
-                    initialTo={to}
-                    onApply={(start, end) => {
-                        onApply(start, end);
-                        onOpenChange(false);
-                    }}
-                />
-            )}
+            {/* Radix mounts the content only while open (and while it closes): it starts again from the saved range. */}
+            <RangePicker
+                today={today}
+                initialFrom={from}
+                initialTo={to}
+                onApply={(start, end) => {
+                    onApply(start, end);
+                    onOpenChange(false);
+                }}
+            />
         </ModalSheet>
     );
 }
