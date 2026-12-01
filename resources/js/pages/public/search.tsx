@@ -193,7 +193,7 @@ export default function Search({
                 cities={cities}
                 areas={areas}
                 onSearch={search}
-                filters={filtersButton('size-14 border border-border bg-card')}
+                filters={filtersButton('size-14')}
             />
 
             <div className="mx-auto flex w-full max-w-300 flex-1 flex-col gap-4 px-4 pt-5 pb-16 md:gap-6 md:px-8 md:pt-8">
@@ -205,9 +205,7 @@ export default function Search({
                     }
                     sort={
                         <div className="flex items-center gap-2">
-                            {filtersButton(
-                                'h-11 px-4.5 shadow-[inset_0_0_0_1px_var(--field)] hover:bg-foreground/10 max-md:hidden',
-                            )}
+                            {filtersButton('h-11 px-4.5 max-md:hidden')}
                             <SortMenu
                                 options={sortOptions}
                                 value={ordina ?? 'pertinenza'}

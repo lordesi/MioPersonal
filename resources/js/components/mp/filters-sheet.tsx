@@ -3,7 +3,12 @@ import DateSheet, {
     romeToday,
     timeBandOptions,
 } from '@/components/mp/date-sheet';
-import { FilterFooter, FilterGroup } from '@/components/mp/filter-chips';
+import {
+    FilterFooter,
+    FilterGroup,
+    filterTitleClassName,
+    optionChipClassName,
+} from '@/components/mp/filter-chips';
 import ModalSheet, { ModalSheetBody } from '@/components/mp/modal-sheet';
 import SegmentedControl from '@/components/mp/segmented-control';
 import {
@@ -93,17 +98,15 @@ export default function FiltersSheet({
 }: FiltersSheetProps) {
     return (
         <ModalSheet open={open} onOpenChange={onOpenChange} title="Filtri">
-            {/* Mounted only while open: it starts again from the page's filters. */}
-            {open && (
-                <FiltersForm
-                    initial={filters}
-                    showFavorites={showFavorites}
-                    onApply={(next) => {
-                        onApply(next);
-                        onOpenChange(false);
-                    }}
-                />
-            )}
+            {/* Radix mounts the content only while open (and while it closes): it starts again from the page's filters. */}
+            <FiltersForm
+                initial={filters}
+                showFavorites={showFavorites}
+                onApply={(next) => {
+                    onApply(next);
+                    onOpenChange(false);
+                }}
+            />
         </ModalSheet>
     );
 }
@@ -168,7 +171,7 @@ function FiltersForm({
             }}
             className="flex min-h-0 flex-1 flex-col"
         >
-            <ModalSheetBody className="flex flex-col gap-5.5">
+            <ModalSheetBody className="flex flex-col gap-7">
                 <FilterGroup title="Quando" scroll>
                     {whenOptions.map((option) => (
                         <button
@@ -179,7 +182,9 @@ function FiltersForm({
                                 option.value === 'data' ? 'dialog' : undefined
                             }
                             onClick={() => chooseWhen(option.value)}
-                            className="chip"
+                            className={optionChipClassName(
+                                when === option.value,
+                            )}
                         >
                             {option.label}
                         </button>
@@ -200,7 +205,9 @@ function FiltersForm({
                                             : option.value,
                                 })
                             }
-                            className="chip"
+                            className={optionChipClassName(
+                                draft.prezzo === option.value,
+                            )}
                         >
                             {option.label}
                         </button>
@@ -208,12 +215,13 @@ function FiltersForm({
                 </FilterGroup>
 
                 <fieldset>
-                    <legend className="mb-2.5 text-[15px] font-semibold">
+                    <legend className={filterTitleClassName}>
                         Valutazione
                     </legend>
                     <SegmentedControl
                         label="Valutazione minima"
                         options={ratingSegments}
+                        tone="fill"
                         value={draft.valutazione ?? 'tutte'}
                         onValueChange={(value) =>
                             set({
@@ -230,7 +238,9 @@ function FiltersForm({
                             type="button"
                             aria-pressed={draft.fascia === option.value}
                             onClick={() => set({ fascia: option.value })}
-                            className="chip"
+                            className={optionChipClassName(
+                                draft.fascia === option.value,
+                            )}
                         >
                             {option.label}
                         </button>
@@ -245,7 +255,9 @@ function FiltersForm({
                             onClick={() =>
                                 set({ preferiti: draft.preferiti ? null : '1' })
                             }
-                            className="chip"
+                            className={optionChipClassName(
+                                draft.preferiti === '1',
+                            )}
                         >
                             Solo i miei preferiti
                         </button>

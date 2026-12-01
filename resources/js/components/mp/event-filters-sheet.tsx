@@ -44,18 +44,16 @@ export default function EventFiltersSheet({
 }) {
     return (
         <ModalSheet open={open} onOpenChange={onOpenChange} title="Filtri">
-            {/* Mounted only while open: it starts again from the page's filters. */}
-            {open && (
-                <EventFiltersForm
-                    initial={filters}
-                    types={types}
-                    disciplines={disciplines}
-                    onApply={(next) => {
-                        onApply(next);
-                        onOpenChange(false);
-                    }}
-                />
-            )}
+            {/* Radix mounts the content only while open (and while it closes): it starts again from the page's filters. */}
+            <EventFiltersForm
+                initial={filters}
+                types={types}
+                disciplines={disciplines}
+                onApply={(next) => {
+                    onApply(next);
+                    onOpenChange(false);
+                }}
+            />
         </ModalSheet>
     );
 }

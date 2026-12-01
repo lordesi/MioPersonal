@@ -13,8 +13,9 @@ type SegmentedControlProps<T extends string> = {
     /**
      * white: the chosen one is white with dark text (search).
      * brand: the chosen one has a turquoise outline and text (forms, e.g. "Sei" of Contatti).
+     * fill: a grey track, the chosen one filled turquoise (the tabs of "Disponibilità").
      */
-    tone?: 'white' | 'brand';
+    tone?: 'white' | 'brand' | 'fill';
     className?: string;
 };
 
@@ -59,7 +60,9 @@ export default function SegmentedControl<T extends string>({
                 'flex w-full gap-0.5 rounded-full',
                 tone === 'white'
                     ? 'p-1 shadow-[inset_0_0_0_1px_var(--field)]'
-                    : 'p-0.5 shadow-[inset_0_0_0_1px_#26282c]',
+                    : tone === 'fill'
+                      ? 'bg-secondary p-1'
+                      : 'p-0.5 shadow-[inset_0_0_0_1px_#26282c]',
                 className,
             )}
         >
@@ -83,7 +86,9 @@ export default function SegmentedControl<T extends string>({
                             tone === 'white'
                                 ? // The trainer area has no white buttons: turquoise outline there.
                                   'min-h-9 font-semibold aria-checked:bg-foreground aria-checked:text-background aria-checked:shadow-[0_2px_6px_0_rgba(0,0,0,0.3)] in-[.trainer-area]:aria-checked:bg-transparent in-[.trainer-area]:aria-checked:text-brand in-[.trainer-area]:aria-checked:shadow-[inset_0_0_0_1.5px_var(--brand)]'
-                                : 'min-h-10 font-normal aria-checked:font-semibold aria-checked:text-brand aria-checked:shadow-[inset_0_0_0_1.5px_var(--brand)]',
+                                : tone === 'fill'
+                                  ? 'min-h-10 font-semibold aria-checked:bg-primary aria-checked:text-primary-foreground'
+                                  : 'min-h-10 font-normal aria-checked:font-semibold aria-checked:text-brand aria-checked:shadow-[inset_0_0_0_1.5px_var(--brand)]',
                         )}
                     >
                         {option.label}
