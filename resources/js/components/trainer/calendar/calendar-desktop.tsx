@@ -5,6 +5,7 @@ import {
     PeriodBar,
     ViewTabs,
     periodOf,
+    usePeriodSwipe,
 } from '@/components/trainer/calendar/calendar-bits';
 import {
     Avatar,
@@ -15,6 +16,7 @@ import type { CalendarViewProps } from '@/components/trainer/calendar/types';
 import WeekTimeGrid from '@/components/trainer/calendar/week-time-grid';
 import type { CalendarItem } from '@/lib/calendar';
 import { mondayOf, sessionsLabel, weekDates } from '@/lib/calendar';
+import { cn } from '@/lib/utils';
 
 /**
  * "Calendario" on desktop (design "Trainer · Calendario · nuovo ·
@@ -44,6 +46,7 @@ export default function CalendarDesktop(props: CalendarViewProps) {
     } = props;
     const week = weekDates(mondayOf(selectedDay));
     const period = periodOf(view, selectedDay, focus, minDate, maxDate);
+    const swipe = usePeriodSwipe(view, period, selectedDay, show);
     const dayItems = items
         .filter((item) => item.date === selectedDay)
         .sort((a, b) => a.from - b.from);
@@ -101,52 +104,83 @@ export default function CalendarDesktop(props: CalendarViewProps) {
                     title={period.title}
                     canGoBack={period.canGoBack}
                     canGoForward={period.canGoForward}
-                    onBack={() => show(view, period.previous)}
-                    onForward={() => show(view, period.next)}
+                    onBack={() => swipe.go(-1)}
+                    onForward={() => swipe.go(1)}
                 />
 
-                {view === 'day' && (
-                    <div className="flex flex-col gap-5">
-                        <DayStrip
-                            week={week}
-                            items={items}
-                            selectedDay={selectedDay}
-                            today={today}
-                            onPick={(date) => show('day', date)}
-                        />
-                        <span className="text-[15px] leading-5 text-muted-foreground">
-                            {sessionsLabel(dayItems.length)}
-                        </span>
-                        <HourRows
-                            date={selectedDay}
-                            today={today}
-                            items={dayItems}
-                            selectedId={selectedId}
-                            onToggle={toggle}
-                            onAddAt={canAdd ? onPickSlot : null}
-                            context={context}
-                        />
-                    </div>
-                )}
-
-                {view === 'week' && (
-                    <div className="flex flex-col gap-3">
-                        <span className="text-[15px] leading-5 text-muted-foreground">
-                            {sessionsLabel(weekCount)}
-                        </span>
-                        <div className="flex items-start gap-5">
-                            <WeekTimeGrid
-                                days={week}
+                {/* A swipe left or right: the next or the previous period. */}
+                <div
+                    key={`${view}-${period.title}`}
+                    {...swipe.area}
+                    className={cn('flex flex-col', swipe.className)}
+                >
+                    {view === 'day' && (
+                        <div className="flex flex-col gap-5">
+                            <DayStrip
+                                week={week}
                                 items={items}
-                                today={today}
                                 selectedDay={selectedDay}
+                                today={today}
+                                onPick={(date) => show('day', date)}
+                            />
+                            <span className="text-[15px] leading-5 text-muted-foreground">
+                                {sessionsLabel(dayItems.length)}
+                            </span>
+                            <HourRows
+                                date={selectedDay}
+                                today={today}
+                                items={dayItems}
                                 selectedId={selectedId}
-                                onSelect={onSelect}
-                                onPickDay={(date) => show('week', date)}
+                                onToggle={toggle}
                                 onAddAt={canAdd ? onPickSlot : null}
-                                draft={draft}
                                 context={context}
                             />
+                        </div>
+                    )}
+
+                    {view === 'week' && (
+                        <div className="flex flex-col gap-3">
+                            <span className="text-[15px] leading-5 text-muted-foreground">
+                                {sessionsLabel(weekCount)}
+                            </span>
+                            <div className="flex items-start gap-5">
+                                <WeekTimeGrid
+                                    days={week}
+                                    items={items}
+                                    today={today}
+                                    selectedDay={selectedDay}
+                                    selectedId={selectedId}
+                                    onSelect={onSelect}
+                                    onPickDay={(date) => show('week', date)}
+                                    onAddAt={canAdd ? onPickSlot : null}
+                                    draft={draft}
+                                    context={context}
+                                />
+                                {shown && (
+                                    <SessionPanel
+                                        item={shown}
+                                        context={context}
+                                        onClose={() => onSelect(null)}
+                                    />
+                                )}
+                            </div>
+                        </div>
+                    )}
+
+                    {view === 'month' && (
+                        <div className="flex items-start gap-5">
+                            <div className="min-w-0 flex-1">
+                                <BigMonth
+                                    month={focus.slice(0, 7)}
+                                    items={items}
+                                    selectedDay={selectedDay}
+                                    selectedId={shown?.id ?? null}
+                                    today={today}
+                                    onPick={(date) => show('day', date)}
+                                    onPickSession={toggle}
+                                    kindOf={context.kindOf}
+                                />
+                            </div>
                             {shown && (
                                 <SessionPanel
                                     item={shown}
@@ -155,32 +189,8 @@ export default function CalendarDesktop(props: CalendarViewProps) {
                                 />
                             )}
                         </div>
-                    </div>
-                )}
-
-                {view === 'month' && (
-                    <div className="flex items-start gap-5">
-                        <div className="min-w-0 flex-1">
-                            <BigMonth
-                                month={focus.slice(0, 7)}
-                                items={items}
-                                selectedDay={selectedDay}
-                                selectedId={shown?.id ?? null}
-                                today={today}
-                                onPick={(date) => show('day', date)}
-                                onPickSession={toggle}
-                                kindOf={context.kindOf}
-                            />
-                        </div>
-                        {shown && (
-                            <SessionPanel
-                                item={shown}
-                                context={context}
-                                onClose={() => onSelect(null)}
-                            />
-                        )}
-                    </div>
-                )}
+                    )}
+                </div>
             </div>
         </div>
     );

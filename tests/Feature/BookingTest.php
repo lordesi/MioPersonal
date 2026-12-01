@@ -96,6 +96,31 @@ class BookingTest extends TestCase
         $this->assertSame('', Booking::sole()->place_label);
     }
 
+    public function test_the_client_can_choose_online_among_the_places()
+    {
+        $trainer = $this->trainer();
+        $online = $trainer->places()->create(['type' => PlaceType::Online, 'sort' => 1]);
+
+        $this->actingAs(User::factory()->create())
+            ->post(route('trainers.book', $trainer->slug), [...$this->request($trainer), 'place_id' => $online->id])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('Online', Booking::sole()->place_label);
+    }
+
+    public function test_the_place_must_be_one_of_the_trainer()
+    {
+        $trainer = $this->trainer();
+        $other = $this->trainer();
+        $place = $other->places()->create(['type' => PlaceType::Online, 'sort' => 1]);
+
+        $this->actingAs(User::factory()->create())
+            ->post(route('trainers.book', $trainer->slug), [...$this->request($trainer), 'place_id' => $place->id])
+            ->assertSessionHasErrors('place_id');
+
+        $this->assertSame(0, Booking::count());
+    }
+
     public function test_clients_can_book_before_verifying_the_email()
     {
         $trainer = $this->trainer();

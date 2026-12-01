@@ -9,9 +9,13 @@ import type { ClientAbout as About } from '@/types';
  */
 export default function ClientAbout({
     about,
+    withoutTitle = false,
     className,
 }: {
     about: About;
+    /** In "Dati" of the card: the section has its own title, and the goal
+     * is shown in "Obiettivo". */
+    withoutTitle?: boolean;
     className?: string;
 }) {
     const titleId = useId();
@@ -22,7 +26,7 @@ export default function ClientAbout({
             value: about.age === null ? null : `${about.age} anni`,
         },
         { label: 'Sesso', value: about.sex },
-        { label: 'Obiettivo', value: about.goal },
+        { label: 'Obiettivo', value: withoutTitle ? null : about.goal },
         { label: 'Livello', value: about.level },
         { label: 'Si allena da', value: about.experience },
         { label: 'Attività', value: about.activity },
@@ -49,12 +53,17 @@ export default function ClientAbout({
 
     return (
         <section
-            aria-labelledby={titleId}
+            aria-labelledby={withoutTitle ? undefined : titleId}
             className={cn('flex flex-col gap-2.5', className)}
         >
-            <h3 id={titleId} className="text-[15px] leading-5.5 font-semibold">
-                Sul cliente
-            </h3>
+            {!withoutTitle && (
+                <h3
+                    id={titleId}
+                    className="text-[15px] leading-5.5 font-semibold"
+                >
+                    Sul cliente
+                </h3>
+            )}
             {rows.length > 0 && (
                 <dl className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-x-4 gap-y-2.5">
                     {rows.map((row) => (
@@ -68,7 +77,14 @@ export default function ClientAbout({
                 </dl>
             )}
             {about.note && (
-                <p className="rounded-lg bg-muted px-3 py-2.5 text-sm whitespace-pre-line">
+                <p
+                    className={cn(
+                        'text-sm whitespace-pre-line',
+                        withoutTitle
+                            ? 'rounded-2xl bg-card px-4 py-3 text-[15px]'
+                            : 'rounded-lg bg-muted px-3 py-2.5',
+                    )}
+                >
                     {about.note}
                 </p>
             )}

@@ -53,7 +53,7 @@ export default function TrainerSidebar({
         (section === 'inbox' && unreadChats + unreadNotifications > 0);
 
     return (
-        <aside className="sticky top-4 flex h-[calc(100dvh-2rem)] w-21 shrink-0 flex-col items-center gap-8 rounded-full border border-separator bg-[rgba(18,19,21,0.72)] pt-6 pb-3.5 backdrop-blur-[24px]">
+        <aside className="fixed top-4 bottom-4 left-4 z-30 flex w-21 transform-gpu flex-col items-center gap-8 rounded-full border border-separator bg-[rgba(18,19,21,0.72)] pt-6 pb-3.5 backdrop-blur-[24px]">
             <Link
                 prefetch={hoverPrefetch}
                 href={today()}

@@ -5,6 +5,7 @@ import ReportDialog from '@/components/shared/report-dialog';
 import { Spinner } from '@/components/ui/spinner';
 import { useInitials } from '@/hooks/use-initials';
 import { formatPastDate, formatRating } from '@/lib/format';
+import { profileTitle } from '@/components/trainer-profile/profile-sections';
 import { cn } from '@/lib/utils';
 import type { TrainerProfile, TrainerReview } from '@/types';
 
@@ -74,10 +75,7 @@ export default function ReviewsBlock({
             aria-labelledby="reviews-title"
             className="flex scroll-mt-6 flex-col gap-4 md:gap-5"
         >
-            <h2
-                id="reviews-title"
-                className="text-[22px] leading-7 font-bold md:text-[28px] md:leading-8.5"
-            >
+            <h2 id="reviews-title" className={profileTitle}>
                 Recensioni
             </h2>
 

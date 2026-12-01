@@ -7,7 +7,9 @@ import {
     MapPin,
     Share,
     Star,
+    Target,
     Video,
+    Zap,
 } from 'lucide-react';
 import HomeShelf from '@/components/home/home-shelf';
 import { courseCard, eventCard } from '@/components/mp/cards';
@@ -19,6 +21,7 @@ import {
     BookingAside,
     BookingBar,
     DayTimeSection,
+    PlacesSection,
     ServicesSection,
 } from '@/components/trainer-profile/profile-booking';
 import {
@@ -28,6 +31,7 @@ import {
 import {
     CertificationsList,
     ProfileBlock,
+    profileTitle,
 } from '@/components/trainer-profile/profile-sections';
 import ReviewsBlock from '@/components/trainer-profile/reviews-block';
 import { useFavorite } from '@/hooks/use-favorite';
@@ -66,11 +70,11 @@ type ProfileProps = {
 };
 
 /**
- * The public profile of a trainer (designs "V1 · Foto a scorrimento" and
- * "V1 · desktop · Griglia 1+4"): the photos, the name, who they are, the
- * services and the calendar right in the page, certifications and reviews.
- * The price and "Prenota" stay in the bar at the bottom (phones) or in the
- * summary on the right (desktop).
+ * The public profile of a trainer (designs "V3A" and "V3A · desktop"): the
+ * photos with the name, who they are, the services, where they train, the
+ * calendar right in the page (the times once a day is chosen),
+ * certifications and reviews. The price and "Prenota" stay in the bar at the
+ * bottom (phones) or in "La tua seduta" on the right (desktop).
  */
 export default function Profile({
     trainer,
@@ -108,25 +112,86 @@ export default function Profile({
               ? [{ caption: trainer.name, url: trainer.portraitUrl }]
               : [];
 
-    // Disciplines and goals in one row; "Postura" can be both: shown once.
-    const tags = [...new Set([...trainer.disciplines, ...trainer.goals])];
-    const tagList = (className: string) =>
-        tags.length > 0 && (
-            <ul className={cn('flex flex-wrap gap-1.5 md:gap-2', className)}>
-                {tags.map((tag) => (
-                    <li
-                        key={tag}
-                        className="flex h-6.5 items-center rounded-full border border-field px-2.5 text-[13px] md:h-7.5 md:px-3 md:text-sm md:font-semibold"
-                    >
-                        {tag}
+    const favoriteButton = favorite.canSave
+        ? { pressed: favorite.pressed, onChange: favorite.change }
+        : null;
+
+    /** Rating, cities or online, experience: on the photo (phones) or under the name. */
+    const facts = (className: string) => (
+        <div
+            className={cn(
+                'flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[15px] md:gap-x-4.5 md:text-base',
+                className,
+            )}
+        >
+            {trainer.rating !== null && (
+                <a
+                    href="#recensioni"
+                    className="flex items-center gap-1 font-semibold text-foreground md:gap-1.5"
+                >
+                    <Star
+                        aria-hidden="true"
+                        className="size-4 fill-brand text-brand md:size-4.5"
+                    />
+                    {formatRating(trainer.rating)}{' '}
+                    <span className="font-normal text-muted-foreground underline">
+                        {trainer.reviewCount}{' '}
+                        {trainer.reviewCount === 1
+                            ? 'recensione'
+                            : 'recensioni'}
+                    </span>
+                </a>
+            )}
+            {trainer.online !== 'only' && trainer.cities.length > 0 && (
+                <span className="flex items-center gap-1 md:gap-1.5">
+                    <MapPin aria-hidden="true" className="size-4 md:size-4.5" />
+                    {trainer.cities.join(', ')}
+                </span>
+            )}
+            {trainer.online && (
+                <span className="flex items-center gap-1 md:gap-1.5">
+                    <Video aria-hidden="true" className="size-4 md:size-4.5" />
+                    {trainer.online === 'only' ? 'Solo online' : 'Anche online'}
+                </span>
+            )}
+            <span className="flex items-center gap-1 md:gap-1.5">
+                <Award aria-hidden="true" className="size-4 md:size-4.5" />
+                {trainer.experienceLabel}
+            </span>
+        </div>
+    );
+
+    const socials = (className: string) =>
+        trainer.socials.length > 0 && (
+            <ul className={cn('-ml-2 flex gap-1', className)}>
+                {trainer.socials.map((social) => (
+                    <li key={social.provider}>
+                        <a
+                            href={social.url}
+                            target="_blank"
+                            rel="noopener noreferrer me"
+                            aria-label={`${socialLabels[social.provider]} di ${trainer.name}: @${social.handle} (si apre in una nuova scheda)`}
+                            title={`${socialLabels[social.provider]} · @${social.handle}`}
+                            className="flex size-9 items-center justify-center rounded-full text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-4.5"
+                        >
+                            <SocialIcon provider={social.provider} />
+                        </a>
                     </li>
                 ))}
             </ul>
         );
 
-    const favoriteButton = favorite.canSave
-        ? { pressed: favorite.pressed, onChange: favorite.change }
-        : null;
+    // "Postura" can be a discipline and a goal: shown once, as a discipline.
+    const goals = trainer.goals.filter(
+        (goal) => !trainer.disciplines.includes(goal),
+    );
+    const lists = [
+        { title: 'Discipline', items: trainer.disciplines, Icon: Zap },
+        { title: 'Obiettivi', items: goals, Icon: Target },
+    ].filter((list) => list.items.length > 0);
+
+    const linkButton =
+        'flex h-11 items-center gap-2 rounded-xl px-3.5 text-[15px] font-semibold underline outline-none hover:bg-foreground/6 focus-visible:ring-2 focus-visible:ring-ring';
 
     return (
         <>
@@ -138,102 +203,33 @@ export default function Profile({
                 backHref={citySearchHref}
                 onShare={share}
                 favorite={favoriteButton}
+                title={
+                    <h1 className="min-w-0 text-[34px] leading-10 font-bold tracking-[-0.02em] break-words">
+                        {trainer.name}
+                    </h1>
+                }
+                facts={facts('text-[#c4c7cc]')}
             />
 
-            <div className="mx-auto flex w-full max-w-300 flex-col px-4 pt-6 md:px-8 md:pt-26">
-                <Link
-                    prefetch={hoverPrefetch}
-                    href={citySearchHref}
-                    className="mb-2 hidden min-h-11 items-center gap-1.5 self-start text-[15px] text-muted-foreground hover:text-foreground md:flex"
-                >
-                    <ChevronLeft aria-hidden="true" className="size-4.5" />
-                    {trainer.city
-                        ? `Trainer a ${trainer.city.name}`
-                        : 'Trainer'}
-                </Link>
+            <div className="mx-auto flex w-full max-w-300 flex-col px-4 pt-3 md:px-8 md:pt-26">
+                {socials('md:hidden')}
 
-                <DesktopGallery name={trainer.name} slides={slides} />
-
-                <header className="flex flex-col gap-3 md:mt-7 md:flex-row md:flex-wrap md:items-end md:justify-between md:gap-4">
-                    <div className="flex flex-col gap-3 md:gap-2">
-                        <h1 className="text-[28px] leading-8.5 font-bold tracking-[0.01em] md:text-[40px] md:leading-11.5 md:tracking-[-0.02em]">
-                            {trainer.name}
-                        </h1>
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[15px] text-muted-foreground md:gap-x-4.5 md:text-base">
-                            {trainer.rating !== null && (
-                                <a
-                                    href="#recensioni"
-                                    className="flex items-center gap-1 font-semibold text-foreground md:gap-1.5"
-                                >
-                                    <Star
-                                        aria-hidden="true"
-                                        className="size-4.5 fill-brand text-brand"
-                                    />
-                                    {formatRating(trainer.rating)}{' '}
-                                    <span className="font-normal text-muted-foreground underline">
-                                        {trainer.reviewCount}{' '}
-                                        {trainer.reviewCount === 1
-                                            ? 'recensione'
-                                            : 'recensioni'}
-                                    </span>
-                                </a>
-                            )}
-                            {trainer.online !== 'only' &&
-                                trainer.cities.length > 0 && (
-                                    <span className="flex items-center gap-1 md:gap-1.5">
-                                        <MapPin
-                                            aria-hidden="true"
-                                            className="size-4.5"
-                                        />
-                                        {trainer.cities.join(', ')}
-                                    </span>
-                                )}
-                            {trainer.online && (
-                                <span className="flex items-center gap-1 md:gap-1.5">
-                                    <Video
-                                        aria-hidden="true"
-                                        className="size-4.5"
-                                    />
-                                    {trainer.online === 'only'
-                                        ? 'Solo online'
-                                        : 'Anche online'}
-                                </span>
-                            )}
-                            <span className="flex items-center gap-1 md:gap-1.5">
-                                <Award
-                                    aria-hidden="true"
-                                    className="size-4.5"
-                                />
-                                {trainer.experienceLabel}
-                            </span>
-                        </div>
-                        {tagList('md:hidden')}
-                        {trainer.socials.length > 0 && (
-                            <ul className="-ml-2 flex gap-1">
-                                {trainer.socials.map((social) => (
-                                    <li key={social.provider}>
-                                        <a
-                                            href={social.url}
-                                            target="_blank"
-                                            rel="noopener noreferrer me"
-                                            aria-label={`${socialLabels[social.provider]} di ${trainer.name}: @${social.handle} (si apre in una nuova scheda)`}
-                                            title={`${socialLabels[social.provider]} · @${social.handle}`}
-                                            className="flex size-9 items-center justify-center rounded-full text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-4.5"
-                                        >
-                                            <SocialIcon
-                                                provider={social.provider}
-                                            />
-                                        </a>
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
-                    </div>
-                    <div className="hidden gap-1 md:flex">
+                <div className="mb-2 hidden items-center justify-between gap-4 md:flex">
+                    <Link
+                        prefetch={hoverPrefetch}
+                        href={citySearchHref}
+                        className="flex min-h-11 items-center gap-1.5 text-[15px] text-muted-foreground hover:text-foreground"
+                    >
+                        <ChevronLeft aria-hidden="true" className="size-4" />
+                        {trainer.city
+                            ? `Trainer a ${trainer.city.name}`
+                            : 'Trainer'}
+                    </Link>
+                    <div className="flex gap-1">
                         <button
                             type="button"
                             onClick={share}
-                            className="flex h-11 items-center gap-2 rounded-xl px-3.5 text-[15px] font-semibold underline outline-none hover:bg-foreground/6 focus-visible:ring-2 focus-visible:ring-ring"
+                            className={linkButton}
                         >
                             <Share aria-hidden="true" className="size-4.5" />
                             Condividi
@@ -247,7 +243,7 @@ export default function Profile({
                                         !favoriteButton.pressed,
                                     )
                                 }
-                                className="flex h-11 items-center gap-2 rounded-xl px-3.5 text-[15px] font-semibold underline outline-none hover:bg-foreground/6 focus-visible:ring-2 focus-visible:ring-ring"
+                                className={linkButton}
                             >
                                 <Heart
                                     aria-hidden="true"
@@ -261,7 +257,51 @@ export default function Profile({
                             </button>
                         )}
                     </div>
-                </header>
+                </div>
+
+                <section
+                    aria-label="Presentazione"
+                    className="mt-2 hidden grid-cols-[minmax(0,5fr)_minmax(0,7fr)] items-center gap-10 md:grid"
+                >
+                    <div className="flex flex-col gap-4.5">
+                        <h1 className="text-[56px] leading-15 font-bold tracking-[-0.03em] break-words">
+                            {trainer.name}
+                        </h1>
+                        {facts('text-muted-foreground')}
+                        {lists.length > 0 && (
+                            <div className="mt-2 grid max-w-115 grid-cols-2 gap-4">
+                                {lists.map(({ title, items, Icon }) => (
+                                    <div
+                                        key={title}
+                                        className="flex flex-col gap-3"
+                                    >
+                                        <span className="text-[13px] font-semibold tracking-[0.6px] text-muted-foreground uppercase">
+                                            {title}
+                                        </span>
+                                        <ul className="flex flex-col gap-2.5">
+                                            {items.map((item) => (
+                                                <li
+                                                    key={item}
+                                                    className="flex items-center gap-3 text-[17px] font-semibold"
+                                                >
+                                                    <span
+                                                        aria-hidden="true"
+                                                        className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand"
+                                                    >
+                                                        <Icon className="size-4.5" />
+                                                    </span>
+                                                    {item}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                        {socials('')}
+                    </div>
+                    <DesktopGallery name={trainer.name} slides={slides} />
+                </section>
 
                 {invited && !preview && (
                     <p
@@ -286,12 +326,14 @@ export default function Profile({
                     </p>
                 )}
 
-                <div className="mt-10 md:grid md:grid-cols-[minmax(0,1fr)_360px] md:items-start md:gap-16">
-                    <div className="flex min-w-0 flex-col gap-10 md:gap-12">
-                        {tagList('hidden md:flex')}
-
+                <div className="mt-8 md:mt-18 md:grid md:grid-cols-[minmax(0,1fr)_360px] md:items-start md:gap-16">
+                    <div className="flex min-w-0 flex-col gap-10 md:gap-14">
                         {trainer.bio.length > 0 && (
-                            <ProfileBlock id="bio-title" title="Chi sono">
+                            <ProfileBlock
+                                id="bio-title"
+                                title="Chi sono"
+                                titleClassName={profileTitle}
+                            >
                                 {trainer.bio.map((paragraph) => (
                                     <p
                                         key={paragraph}
@@ -307,6 +349,11 @@ export default function Profile({
                         <ServicesSection
                             services={trainer.services}
                             booking={booking}
+                        />
+
+                        <PlacesSection
+                            booking={booking}
+                            trainerFirstName={firstName}
                         />
 
                         <DayTimeSection

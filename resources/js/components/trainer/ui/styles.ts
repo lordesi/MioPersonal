@@ -1,3 +1,5 @@
+import { cn } from '@/lib/utils';
+
 /*
  * The classes of the new trainer area (docs: the "Design" canvas): black
  * ground, cards #1c1c1c, panels #141414 with a thin border, turquoise for
@@ -85,3 +87,49 @@ export const stepRowClassName =
 /** A box as in "Diventa trainer": a dark card on phones, a thin outline on desktop. */
 export const stepBoxClassName =
     'rounded-[26px] bg-card p-4 md:rounded-[20px] md:bg-transparent md:p-5 md:shadow-[inset_0_0_0_1px_var(--border)]';
+
+/* The look of "Disponibilità" ("Servizi e prezzi", the card of a client): no
+   boxes around the sections, only spacing, the grey fields and chips. */
+
+/** The title of a section: "Orari abituali", "Seduta fissa". */
+export const sectionTitleClassName =
+    'text-[22px] leading-7 font-bold tracking-[-0.01em]';
+
+/** The label over a field. */
+export const fieldLabelClassName = 'text-sm font-semibold';
+
+/** The grey line under a title or a field. */
+export const noteClassName = 'text-sm text-muted-foreground';
+
+/** "+ Fascia" of "Disponibilità": turquoise text. */
+export const linkButtonClassName =
+    'inline-flex h-10 items-center self-start rounded-xl px-1 text-[15px] font-semibold text-brand outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40';
+
+/** "Copia" of "Disponibilità": the small grey button. */
+export const smallButtonClassName =
+    'inline-flex h-8.5 shrink-0 items-center gap-1.5 rounded-[10px] bg-card px-3 text-sm font-semibold text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40';
+
+/** The bin next to a row. */
+export const binClassName =
+    'flex size-8.5 shrink-0 items-center justify-center rounded-[10px] bg-card text-muted-foreground outline-none hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring';
+
+/** A grey field (add the height: h-12.5). */
+export const textFieldClassName =
+    'w-full min-w-0 rounded-[14px] border border-transparent bg-card px-4 text-base text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-brand aria-invalid:border-destructive';
+
+/** The grey pill button: "+ Aggiungi ferie o chiusura", "Annulla". */
+export const greyPillButtonClassName =
+    'inline-flex h-11 items-center justify-center gap-1.5 self-start rounded-full bg-card px-4.5 text-[15px] font-semibold text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40';
+
+/** A grey row of a list: "Ferie", a fixed session, a payment. */
+export const greyRowClassName = 'rounded-2xl bg-card';
+
+/** A chip to choose: turquoise when on, grey when off (the ranges of "Disponibilità"). */
+export function chipClassName(on: boolean): string {
+    return cn(
+        'inline-flex h-10 items-center rounded-xl px-3.5 text-[15px] font-semibold tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        on
+            ? 'bg-primary text-primary-foreground'
+            : 'bg-card text-muted-foreground hover:text-foreground',
+    );
+}

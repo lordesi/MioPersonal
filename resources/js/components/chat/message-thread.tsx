@@ -20,6 +20,7 @@ import type { DragEvent, ReactNode } from 'react';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import MessageActions from '@/components/chat/message-actions';
+import type { HeldMessage } from '@/components/chat/message-actions';
 import type { MessageAction } from '@/components/chat/message-actions';
 import MessageComposer from '@/components/chat/message-composer';
 import type { ComposerHandle } from '@/components/chat/message-composer';
@@ -109,10 +110,7 @@ export default function MessageThread({
     const [otherTyping, setOtherTyping] = useState(false);
     const [viewing, setViewing] = useState<number | null>(null);
     // As on WhatsApp: the held message and its menu, the answer, the edit.
-    const [held, setHeld] = useState<{
-        message: ChatMessage;
-        rect: DOMRect;
-    } | null>(null);
+    const [held, setHeld] = useState<HeldMessage | null>(null);
     const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
     const [editing, setEditing] = useState<ChatMessage | null>(null);
     // The message a quote brought to: it flashes.
@@ -555,7 +553,16 @@ export default function MessageThread({
                             <BubbleRow
                                 message={message}
                                 flash={flashId === message.id}
-                                onHold={(rect) => setHeld({ message, rect })}
+                                // Drawn over the veil while its menu is open.
+                                lifted={held?.message.id === message.id}
+                                onHold={(rect) =>
+                                    setHeld({
+                                        message,
+                                        rect,
+                                        tail: lastOfGroup,
+                                        showTime: lastOfGroup,
+                                    })
+                                }
                                 onReply={() => startReply(message)}
                             >
                                 <Bubble
@@ -652,12 +659,12 @@ export default function MessageThread({
                 target={held}
                 onClose={() => setHeld(null)}
                 onAction={(action, message) => void onAction(action, message)}
-                renderBubble={(message) => (
+                renderBubble={({ message, tail, showTime }) => (
                     <Bubble
                         message={message}
                         otherName={firstName}
-                        tail
-                        showTime
+                        tail={tail}
+                        showTime={showTime}
                     />
                 )}
             />
@@ -679,12 +686,14 @@ export default function MessageThread({
 function BubbleRow({
     message,
     flash,
+    lifted,
     onHold,
     onReply,
     children,
 }: {
     message: ChatMessage;
     flash: boolean;
+    lifted: boolean;
     onHold: (rect: DOMRect) => void;
     onReply: () => void;
     children: ReactNode;
@@ -700,6 +709,7 @@ function BubbleRow({
             className={cn(
                 'group relative flex max-w-[78%] scroll-my-24 flex-col md:max-w-[72%]',
                 message.mine ? 'self-end' : 'self-start',
+                lifted && 'invisible',
             )}
         >
             {offset > 0 && (

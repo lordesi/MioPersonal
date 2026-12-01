@@ -1,11 +1,8 @@
 import { Head, Link } from '@inertiajs/react';
-import { ChevronLeft } from 'lucide-react';
+import { ChevronLeft, Inbox } from 'lucide-react';
+import InboxEmpty from '@/components/chat/inbox-empty';
 import { useId, useState } from 'react';
-import {
-    CountPill,
-    areaTitleClassName,
-    carbCardClassName,
-} from '@/components/mp/area-bits';
+import { CountPill, areaTitleClassName } from '@/components/mp/area-bits';
 import HandledRequests from '@/components/trainer/area/handled-requests';
 import RequestCard from '@/components/trainer/home/request-card';
 import { useRequestAnswer } from '@/components/trainer/home/use-request-answer';
@@ -92,20 +89,12 @@ export default function Requests({ requests, handled }: RequestsProps) {
                     {tab === 'pending' && (
                         <>
                             {requests.length === 0 ? (
-                                <div
-                                    role="status"
-                                    className={cn(
-                                        carbCardClassName,
-                                        'flex flex-col gap-1 p-6',
-                                    )}
-                                >
-                                    <b className="text-[17px] font-semibold">
-                                        Nessuna richiesta da confermare
-                                    </b>
-                                    <span className="text-[15px] leading-5 text-muted-foreground">
-                                        Quando un cliente chiede una seduta la
-                                        trovi qui e in Oggi.
-                                    </span>
+                                <div role="status">
+                                    <InboxEmpty
+                                        icon={Inbox}
+                                        title="Nessuna richiesta da confermare"
+                                        description="Quando un cliente chiede una seduta la trovi qui e in Oggi."
+                                    />
                                 </div>
                             ) : (
                                 <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-2.5">
