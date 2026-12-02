@@ -33,6 +33,18 @@ class HomeTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->component('public/home'));
     }
 
+    public function test_a_trainer_keeps_the_dots_of_their_tab_bar_on_the_home()
+    {
+        // Guests and clients: no trainer's bar.
+        $this->get(route('home'))->assertInertia(fn (Assert $page) => $page->where('trainerTabs', null));
+        $this->actingAs(User::factory()->create())->get(route('home'))
+            ->assertInertia(fn (Assert $page) => $page->where('trainerTabs', null));
+
+        $trainer = TrainerProfile::where('status', 'approved')->firstOrFail();
+        $this->actingAs($trainer->user)->get(route('home'))
+            ->assertInertia(fn (Assert $page) => $page->where('trainerTabs', ['pendingCount' => 0, 'unreadChats' => 0]));
+    }
+
     public function test_home_receives_featured_trainers_in_the_card_format()
     {
         $this->get(route('home'))

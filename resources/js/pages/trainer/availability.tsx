@@ -130,7 +130,6 @@ function AvailabilityForm({
             hours: data.hours,
             notice_hours: data.rules.noticeHours,
             booking_window_days: data.rules.bookingWindowDays,
-            break_minutes: data.rules.breakMinutes,
             // Not on the page: sent back as it is.
             max_sessions_per_day: data.rules.maxSessionsPerDay,
             free_cancellation_hours: data.rules.freeCancellationHours,
@@ -795,31 +794,37 @@ function ClosuresSection({
 
 type RuleName = Exclude<keyof BookingRules, 'maxSessionsPerDay'>;
 
-/** The rules of the design, with its words; the values of bookingRuleOptions. */
+/**
+ * The rules of the design, with its words and what each one does; the
+ * values of bookingRuleOptions.
+ */
 const RULES: {
     name: RuleName;
     label: string;
+    hint: string;
     format: (n: number) => string;
 }[] = [
-    { name: 'noticeHours', label: 'Preavviso minimo', format: formatHours },
+    {
+        name: 'noticeHours',
+        label: 'Preavviso minimo',
+        hint: 'Quanto prima dell’inizio si può ancora prenotare: con 12 ore, alle 10 di mattina i clienti vedono gli orari dalle 22 in poi.',
+        format: formatHours,
+    },
     {
         name: 'bookingWindowDays',
         label: 'Prenotabile fino a',
+        hint: 'Quanto avanti nel calendario i clienti possono prenotare.',
         format: (n) => `${n} giorni`,
-    },
-    {
-        name: 'breakMinutes',
-        label: 'Pausa tra sedute',
-        format: (n) => (n === 0 ? 'Nessuna' : `${n} min`),
     },
     {
         name: 'freeCancellationHours',
         label: 'Cancellazione gratis',
+        hint: 'Fino a quando il cliente può annullare da solo una seduta confermata.',
         format: (n) => `${n} ore prima`,
     },
 ];
 
-/** "Regole di prenotazione": four menus and "Conferma automatica". */
+/** "Regole di prenotazione": three menus and "Conferma automatica". */
 function RulesSection({
     rules,
     autoConfirm,
@@ -836,7 +841,7 @@ function RulesSection({
     return (
         <section className="flex flex-col gap-4">
             <h2 className={sectionTitleClassName}>Regole di prenotazione</h2>
-            <div className="grid grid-cols-2 gap-x-2.5 gap-y-3.5">
+            <div className="flex flex-col gap-5">
                 {RULES.map((rule) => {
                     const options =
                         bookingRuleOptions.find(
@@ -848,15 +853,24 @@ function RulesSection({
                             key={rule.name}
                             className="flex min-w-0 flex-col gap-2"
                         >
-                            <label
-                                htmlFor={`${id}-${rule.name}`}
-                                className="text-sm font-semibold"
-                            >
-                                {rule.label}
-                            </label>
+                            <span className="flex flex-col gap-0.5">
+                                <label
+                                    htmlFor={`${id}-${rule.name}`}
+                                    className="text-sm font-semibold"
+                                >
+                                    {rule.label}
+                                </label>
+                                <span
+                                    id={`${id}-${rule.name}-hint`}
+                                    className="text-sm text-muted-foreground"
+                                >
+                                    {rule.hint}
+                                </span>
+                            </span>
                             <ChoiceSelect
                                 id={`${id}-${rule.name}`}
                                 aria-label={rule.label}
+                                aria-describedby={`${id}-${rule.name}-hint`}
                                 align="start"
                                 value={String(rules[rule.name])}
                                 options={options.flatMap((option) =>

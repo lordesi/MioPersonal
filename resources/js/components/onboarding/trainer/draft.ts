@@ -292,7 +292,6 @@ export const initialDraft: TrainerDraft = {
     rules: {
         noticeHours: 12,
         bookingWindowDays: 60,
-        breakMinutes: 15,
         maxSessionsPerDay: 6,
         freeCancellationHours: 24,
     },
@@ -496,7 +495,6 @@ export function toPayload(draft: TrainerDraft) {
         hours: draft.hours,
         notice_hours: draft.rules.noticeHours,
         booking_window_days: draft.rules.bookingWindowDays,
-        break_minutes: draft.rules.breakMinutes,
         // '' = "Nessun limite" (the server reads it as null).
         max_sessions_per_day: draft.rules.maxSessionsPerDay ?? '',
         free_cancellation_hours: draft.rules.freeCancellationHours,
@@ -579,7 +577,6 @@ export function toProfilePayload(draft: TrainerDraft) {
         'hours',
         'notice_hours',
         'booking_window_days',
-        'break_minutes',
         'max_sessions_per_day',
         'free_cancellation_hours',
         'auto_confirm',
@@ -614,7 +611,6 @@ const fieldSteps: [prefix: string, step: number][] = [
     ['hours', 5],
     ['notice_hours', 5],
     ['booking_window_days', 5],
-    ['break_minutes', 5],
     ['max_sessions_per_day', 5],
     ['free_cancellation_hours', 5],
     ['auto_confirm', 5],

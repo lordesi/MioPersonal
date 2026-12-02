@@ -32,6 +32,19 @@ class AuthenticationTest extends TestCase
         $response->assertRedirect(route('dashboard', absolute: false));
     }
 
+    public function test_after_logging_in_from_the_tab_bar_each_one_lands_in_their_area()
+    {
+        // "Accedi" and "Preferiti" of the guest's tab bar open the login page.
+        foreach ([[User::factory()->create(), 'client.home'], [User::factory()->trainer()->create(), 'trainer.today']] as [$user, $home]) {
+            $this->get(route('login'));
+            $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password'])
+                ->assertRedirect(route('dashboard', absolute: false));
+            $this->get(route('dashboard'))->assertRedirect(route($home));
+
+            $this->post(route('logout'));
+        }
+    }
+
     public function test_remember_me_sets_the_remember_cookie()
     {
         $user = User::factory()->create();

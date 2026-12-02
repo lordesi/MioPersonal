@@ -103,18 +103,6 @@ class GoogleCalendarBusyTest extends TestCase
         $this->assertFalse(TrainerSlots::isFree($profile, CarbonImmutable::parse('2026-10-12T17:00:00Z'), 60));
     }
 
-    public function test_the_break_counts_around_a_busy_time()
-    {
-        $this->fakeGoogle();
-        $profile = $this->linkedTrainer();
-        $profile->update(['break_minutes' => 15]);
-
-        app(SyncBusyTimes::class)->run($profile->calendarConnection);
-
-        // 18:00 must end 15 minutes before 19:00: no hour fits; 20:00 starts 15 minutes after the end.
-        $this->assertSame([], $this->todayStarts($profile->refresh()));
-    }
-
     public function test_a_busy_time_is_not_a_session_for_the_daily_maximum()
     {
         $this->fakeGoogle();

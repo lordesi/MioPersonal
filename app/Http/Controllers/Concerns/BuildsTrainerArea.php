@@ -4,9 +4,9 @@ namespace App\Http\Controllers\Concerns;
 
 use App\Enums\TrainerProfileStatus;
 use App\Enums\TrainerReviewDecision;
-use App\Models\Conversation;
 use App\Models\TrainerProfile;
 use App\Models\User;
+use App\Support\TrainerTabCounts;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 
@@ -57,13 +57,7 @@ trait BuildsTrainerArea
             : null;
 
         return [
-            'pendingCount' => $profile === null ? 0 : $profile->bookings()->awaitingAnswer()->fromClient()->count(),
-            // Conversations with messages the trainer hasn't read: the badge of "Clienti".
-            'unreadChats' => $profile === null ? 0 : Conversation::query()
-                ->whereNotNull('last_message_at')
-                ->where(fn ($unread) => $unread->whereNull('trainer_read_at')->orWhereColumn('trainer_read_at', '<', 'last_message_at'))
-                ->whereHas('trainerClient', fn ($record) => $record->where('trainer_profile_id', $profile->id)->whereNotNull('user_id'))
-                ->count(),
+            ...TrainerTabCounts::for($profile),
             'publicProfileHref' => $profile === null ? null : route('trainers.show', $profile->slug, false),
             'profile' => [
                 // 'missing': the registration was never sent (e.g. made trainer by the team).

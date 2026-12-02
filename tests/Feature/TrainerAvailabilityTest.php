@@ -27,7 +27,6 @@ class TrainerAvailabilityTest extends TestCase
             'hours' => [[9, 10, 11], [], [18, 19], [], [], [], []],
             'notice_hours' => 24,
             'booking_window_days' => 30,
-            'break_minutes' => 0,
             'max_sessions_per_day' => null,
             'free_cancellation_hours' => 48,
             'auto_confirm' => true,

@@ -44,7 +44,6 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property CarbonImmutable|null $paused_at "Metti in pausa" without an end; null = active
  * @property int $notice_hours
  * @property int $booking_window_days
- * @property int $break_minutes
  * @property int|null $max_sessions_per_day null = "Nessun limite"
  * @property int $free_cancellation_hours
  * @property int $confirm_hours
@@ -70,7 +69,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 #[Fillable([
     'headline', 'bio', 'experience', 'instagram', 'goals', 'city_id',
     'visible_in_search', 'accepts_new_clients', 'paused_until',
-    'notice_hours', 'booking_window_days', 'break_minutes',
+    'notice_hours', 'booking_window_days',
     'max_sessions_per_day', 'free_cancellation_hours', 'auto_confirm',
     'session_minutes',
     'show_phone', 'show_email', 'show_whatsapp', 'arrival_notes',
@@ -106,7 +105,6 @@ class TrainerProfile extends Model
             // Forms with files send numbers as text: always read them as integers.
             'notice_hours' => 'integer',
             'booking_window_days' => 'integer',
-            'break_minutes' => 'integer',
             'max_sessions_per_day' => 'integer',
             'free_cancellation_hours' => 'integer',
             'confirm_hours' => 'integer',

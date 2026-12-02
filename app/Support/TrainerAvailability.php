@@ -18,7 +18,7 @@ class TrainerAvailability
     /**
      * The saved hours and rules in the format of the page (TrainerDraft in draft.ts).
      *
-     * @return array{hours: array<int, list<array{start: int, end: int}>>, rules: array{noticeHours: int, bookingWindowDays: int, breakMinutes: int, maxSessionsPerDay: int|null, freeCancellationHours: int}, autoConfirm: bool}
+     * @return array{hours: array<int, list<array{start: int, end: int}>>, rules: array{noticeHours: int, bookingWindowDays: int, maxSessionsPerDay: int|null, freeCancellationHours: int}, autoConfirm: bool}
      */
     public static function fromProfile(TrainerProfile $profile): array
     {
@@ -33,7 +33,6 @@ class TrainerAvailability
             'rules' => [
                 'noticeHours' => $profile->notice_hours,
                 'bookingWindowDays' => $profile->booking_window_days,
-                'breakMinutes' => $profile->break_minutes,
                 // null = "Nessun limite".
                 'maxSessionsPerDay' => $profile->max_sessions_per_day,
                 'freeCancellationHours' => $profile->free_cancellation_hours,

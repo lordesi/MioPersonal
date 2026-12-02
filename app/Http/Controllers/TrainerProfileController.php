@@ -21,6 +21,7 @@ use App\Support\CatalogOptions;
 use App\Support\CourseCard;
 use App\Support\Features;
 use App\Support\GroupSessionCard;
+use App\Support\OpenPackages;
 use App\Support\ResponseTimes;
 use App\Support\Seo;
 use App\Support\ServiceBookings;
@@ -41,9 +42,6 @@ use Inertia\Response;
  */
 class TrainerProfileController extends Controller
 {
-    /** Days of free slots shown in the calendar. */
-    private const AVAILABILITY_DAYS = 21;
-
     private const SIMILAR = 3;
 
     /** Reviews shown before "Mostra tutte le recensioni". */
@@ -273,7 +271,8 @@ class TrainerProfileController extends Controller
             'ratingDistribution' => $this->ratingDistribution($profile),
             // The preview: the latest ones. All of them are in `allReviews`.
             'reviews' => $this->reviews($profile, self::REVIEWS_PREVIEW),
-            'availability' => TrainerSlots::days($profile, self::AVAILABILITY_DAYS),
+            // The whole "Prenotabile fino a" of the trainer: the calendar goes as far.
+            'availability' => TrainerSlots::days($profile, $profile->booking_window_days),
             // "Avvisami se si libera": the full days the viewer is waiting for.
             'waitlistDays' => $viewer === null ? [] : WaitlistEntry::query()
                 ->where('user_id', $viewer->id)->where('trainer_profile_id', $profile->id)
@@ -413,9 +412,11 @@ class TrainerProfileController extends Controller
     {
         $groups = [];
         $booked = $viewer !== null && $profile->hasBookingFrom($viewer);
+        // One package at a time: with one going on, no other to buy.
+        $holdsPackage = $viewer !== null && OpenPackages::heldBy($profile, null, $viewer->id);
 
         foreach ($profile->services->where('is_active', true)->sortBy('sort') as $service) {
-            if ($booked && $service->isFirstSession()) {
+            if (($booked && $service->isFirstSession()) || ($holdsPackage && $service->kind === 'package')) {
                 continue;
             }
 

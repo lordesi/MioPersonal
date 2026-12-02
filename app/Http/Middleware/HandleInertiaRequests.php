@@ -9,6 +9,7 @@ use App\Models\CookieConsent;
 use App\Models\User;
 use App\Support\Features;
 use App\Support\Stats;
+use App\Support\TrainerTabCounts;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 use Sentry\State\Scope;
@@ -111,6 +112,8 @@ class HandleInertiaRequests extends Middleware
             ],
             // The client area's menu: the dot on "Messaggi" (null for the other roles).
             'clientArea' => fn () => $this->clientArea($request),
+            // The dots of the trainer's tab bar on the public pages; null for the other roles.
+            'trainerTabs' => fn () => $this->trainerTabs($request),
             // For "Attiva le notifiche" (lib/push.ts); null hides it (no keys in the .env).
             'vapidPublicKey' => fn () => $request->user() === null ? null : (config('webpush.vapid.public_key') ?: null),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
@@ -165,6 +168,20 @@ class HandleInertiaRequests extends Middleware
                 ->whereHas('trainerClient', fn ($record) => $record->where('user_id', $user->id))
                 ->count(),
         ];
+    }
+
+    /**
+     * The dots of the trainer's tab bar, for the public pages (home, searches)
+     * where a trainer keeps the bar of the area.
+     *
+     * @return array{pendingCount: int, unreadChats: int}|null
+     */
+    private function trainerTabs(Request $request): ?array
+    {
+        /** @var User|null $user */
+        $user = $request->user();
+
+        return $user?->role === UserRole::Trainer ? TrainerTabCounts::for($user->trainerProfile) : null;
     }
 
     /** The trainer's or the gym's public page (also before it is published: a preview). */

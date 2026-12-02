@@ -149,7 +149,7 @@ class GenerateSeries
                     'place_label' => $series->place_label,
                     'starts_at' => $start,
                     'ends_at' => $end,
-                    'blocked_until' => $end->addMinutes($profile->break_minutes),
+                    'blocked_until' => $end,
                     'status' => BookingStatus::Confirmed,
                     'confirmed_at' => now(),
                 ]);

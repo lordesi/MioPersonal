@@ -14,6 +14,7 @@ use App\Models\TrainerPlace;
 use App\Models\TrainerProfile;
 use App\Models\User;
 use App\Notifications\BookingRequested;
+use App\Support\OpenPackages;
 use App\Support\TrainerSlots;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
@@ -147,7 +148,7 @@ class CreateBooking
                     'trainer_profile_id' => $profile->id,
                     'starts_at' => $start->utc(),
                     'ends_at' => $end->utc(),
-                    'blocked_until' => $end->addMinutes($profile->break_minutes)->utc(),
+                    'blocked_until' => $end->utc(),
                     'status' => BookingStatus::Pending,
                     'expires_at' => now()->addHours($profile->confirm_hours),
                 ]);
@@ -196,6 +197,11 @@ class CreateBooking
     /** Bought when its first session (this booking) is confirmed. */
     private function newPackage(User $client, TrainerProfile $profile, Service $service): ClientPackage
     {
+        // One package at a time: the sessions of the one going on are booked from "Il tuo pacchetto".
+        if (OpenPackages::heldBy($profile, null, $client->id)) {
+            throw ValidationException::withMessages(['service_id' => 'Hai già un pacchetto attivo con questo trainer: prenota le sedute da “Il tuo pacchetto”.']);
+        }
+
         return $profile->clientPackages()->create([
             'client_id' => $client->id,
             'service_id' => $service->id,

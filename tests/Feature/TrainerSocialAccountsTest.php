@@ -257,7 +257,6 @@ class TrainerSocialAccountsTest extends TestCase
             'hours' => [0 => [9, 10]],
             'notice_hours' => '12',
             'booking_window_days' => '60',
-            'break_minutes' => '15',
             'max_sessions_per_day' => '6',
             'free_cancellation_hours' => '24',
             'auto_confirm' => '0',

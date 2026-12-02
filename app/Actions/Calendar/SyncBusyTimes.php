@@ -58,7 +58,7 @@ class SyncBusyTimes
 
     /**
      * Live, when a client sends a request: whether the trainer is busy on
-     * Google during the session (breaks included). The times saved every few
+     * Google during the session. The times saved every few
      * minutes may be old: a commitment added a moment ago counts too, and is
      * saved so the slot disappears for everyone.
      *
@@ -72,8 +72,8 @@ class SyncBusyTimes
             return false;
         }
 
-        $from = $start->subMinutes($profile->break_minutes);
-        $to = $start->addMinutes($minutes + $profile->break_minutes);
+        $from = $start;
+        $to = $start->addMinutes($minutes);
 
         try {
             $google = new GoogleCalendar($connection, self::LIVE_TIMEOUT);

@@ -4,11 +4,20 @@ namespace App\Http\Controllers;
 
 use App\Actions\Bookings\CreateTrainerSession;
 use App\Actions\Trainer\AddClientRecord;
+use App\Enums\BookingActor;
 use App\Http\Controllers\Concerns\BuildsTrainerArea;
+use App\Models\Booking;
+use App\Models\BookingSeries;
 use App\Models\ClientPackage;
 use App\Models\TrainerClient;
+use App\Models\User;
+use App\Notifications\BookingChanged;
+use App\Support\OpenPackages;
+use App\Support\TrainerSlots;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
@@ -16,7 +25,8 @@ use Inertia\Inertia;
  * "Aggiungi pacchetto" in "Pacchetti attivi" of the trainer's Home: a
  * package the trainer sold outside the site, to someone of the list or
  * someone new. Bought at once: "Aggiungi seduta" uses it up, and a client
- * with an account books from it too ("Il tuo pacchetto").
+ * with an account books from it too ("Il tuo pacchetto"). One package at a
+ * time for each client; "Elimina" in the client's card removes it.
  */
 class TrainerPackageController extends Controller
 {
@@ -27,6 +37,8 @@ class TrainerPackageController extends Controller
 
     /** The highest price, in cents (€ 10.000). */
     public const MAX_PRICE_CENTS = 1_000_000;
+
+    public const ALREADY_HELD = 'Ha già un pacchetto attivo: eliminalo dalla sua scheda prima di aggiungerne un altro.';
 
     public function store(Request $request, AddClientRecord $addRecord): RedirectResponse
     {
@@ -60,9 +72,15 @@ class TrainerPackageController extends Controller
             ? $profile->services()->where('kind', 'package')->find((int) $data['service_id']) ?? throw ValidationException::withMessages(['service_id' => 'Scegli uno dei tuoi pacchetti.'])
             : null;
 
-        $record = isset($data['client_record_id'])
-            ? $profile->clientRecords()->findOrFail((int) $data['client_record_id'])
-            : $addRecord->handle($profile, $data['new_client']);
+        if (isset($data['client_record_id'])) {
+            $record = $profile->clientRecords()->findOrFail((int) $data['client_record_id']);
+
+            if (OpenPackages::heldBy($profile, $record->id, $record->user_id)) {
+                throw ValidationException::withMessages(['client_record_id' => self::ALREADY_HELD]);
+            }
+        } else {
+            $record = $addRecord->handle($profile, $data['new_client']);
+        }
 
         ClientPackage::create([
             'client_id' => $record->user_id,
@@ -78,6 +96,51 @@ class TrainerPackageController extends Controller
 
         $name = $record->user->name ?? $record->name;
         Inertia::flash('toast', ['type' => 'success', 'message' => "Pacchetto aggiunto a {$name}."]);
+
+        return back();
+    }
+
+    /**
+     * "Elimina" in the client's card: the package goes away. Its sessions
+     * still to come are called off (the client is told, as for any session
+     * the trainer cancels) and its "sedute fisse" end; the sessions done stay
+     * in the history, without the package.
+     */
+    public function destroy(Request $request, ClientPackage $package): RedirectResponse
+    {
+        /** @var User $trainer */
+        $trainer = $request->user();
+        $profile = $this->trainerProfile($request);
+        Gate::authorize('asTrainer', $package);
+
+        $cancelled = DB::transaction(function () use ($package, $trainer) {
+            BookingSeries::query()
+                ->where('client_package_id', $package->id)
+                ->active()
+                ->update(['status' => BookingSeries::ENDED, 'ended_at' => now()]);
+
+            $upcoming = $package->activeBookings()->where('starts_at', '>', now())->with(['client', 'trainerProfile.user'])->get();
+            $upcoming->each(fn (Booking $booking) => $booking->cancel(BookingActor::Trainer, $trainer));
+
+            $package->delete();
+
+            return $upcoming;
+        });
+
+        if ($cancelled->isNotEmpty()) {
+            TrainerSlots::refresh($profile);
+        }
+
+        $cancelled->each(function (Booking $booking) {
+            $booking->client?->notify(new BookingChanged($booking, 'cancelled-by-trainer'));
+            $booking->notifyGuests(new BookingChanged($booking, 'guest-cancelled'));
+        });
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => match ($cancelled->count()) {
+            0 => 'Pacchetto eliminato.',
+            1 => 'Pacchetto eliminato: la seduta in programma è annullata.',
+            default => "Pacchetto eliminato: le {$cancelled->count()} sedute in programma sono annullate.",
+        }]);
 
         return back();
     }

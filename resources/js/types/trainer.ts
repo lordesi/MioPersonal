@@ -508,7 +508,12 @@ export type TrainerClient = {
     done: number;
     missed: number;
     /** The package in progress, null when there is none. */
-    package: { name: string; done: number; total: number } | null;
+    package: {
+        id: number;
+        name: string;
+        done: number;
+        total: number;
+    } | null;
     attendance: ClientAttendance | null;
     /** What the client wrote in "Su di te"; null when nothing. */
     about: ClientAbout | null;
@@ -542,7 +547,6 @@ export type TrainerClient = {
 export type BookingRules = {
     noticeHours: number;
     bookingWindowDays: number;
-    breakMinutes: number;
     /** null = "Nessun limite". */
     maxSessionsPerDay: number | null;
     freeCancellationHours: number;
