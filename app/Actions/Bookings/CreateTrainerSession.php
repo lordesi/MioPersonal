@@ -69,7 +69,7 @@ class CreateTrainerSession
         }
 
         $end = $start->addMinutes($minutes);
-        $blockedUntil = $end->addMinutes($profile->break_minutes);
+        $blockedUntil = $end;
         $offApp = ! $record->isRegistered();
         $trainer = $profile->user;
 
@@ -139,7 +139,7 @@ class CreateTrainerSession
 
     /**
      * Another session of the trainer between `$start` and `$blockedUntil`
-     * (its break included), confirmed or still waiting for an answer.
+     * (when the session ends), confirmed or still waiting for an answer.
      */
     public static function overlaps(TrainerProfile $profile, \DateTimeInterface $start, \DateTimeInterface $blockedUntil, ?int $exceptBookingId = null): bool
     {

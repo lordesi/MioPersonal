@@ -1,23 +1,12 @@
 import { usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import ClientTabBar from '@/components/layout/client/client-tab-bar';
+import GuestTabBar from '@/components/layout/guest-tab-bar';
 import PublicFooter from '@/components/layout/public-footer';
 import PublicHeader from '@/components/layout/public-header';
+import TrainerTabBar from '@/components/layout/trainer/trainer-tab-bar';
 import DarkHeader from '@/components/mp/dark-header';
-
-/**
- * The pages to explore: a logged-in client keeps the tabs of the client area
- * at the bottom (phones), so "Prenotazioni" is always one tap away. Not on the
- * pages of a trainer, gym or event, which have their own bar at the bottom.
- */
-const EXPLORE_PAGES = [
-    'public/home',
-    'public/search',
-    'public/gym-search',
-    'public/course-search',
-    'public/events',
-    'public/news',
-];
+import { isExplorePage } from '@/lib/explore-pages';
 
 /**
  * The pages of the new dark design (.theme-dark in app.css). The header lies
@@ -56,16 +45,8 @@ export default function PublicLayout({
     hideHeaderOnMobile = false,
 }: PublicLayoutProps) {
     const page = usePage();
-    const showClientTabs =
-        page.props.auth?.user?.role === 'client' &&
-        EXPLORE_PAGES.includes(page.component);
-    // Phones only: the pages leave the room at the bottom (pb-28).
-    const tabs = showClientTabs && (
-        <ClientTabBar
-            current={page.component === 'public/home' ? null : 'search'}
-            className="md:hidden"
-        />
-    );
+    const tabs = exploreTabs(page.component, page.props);
+    const showTabs = tabs !== null;
 
     if (DARK_PAGES.includes(page.component)) {
         return (
@@ -78,7 +59,7 @@ export default function PublicLayout({
                 <main className="flex flex-1 flex-col">{children}</main>
                 <PublicFooter
                     variant="dark"
-                    className={showClientTabs ? 'max-md:pb-28' : undefined}
+                    className={showTabs ? 'max-md:pb-28' : undefined}
                 />
                 {tabs}
             </div>
@@ -91,10 +72,57 @@ export default function PublicLayout({
                 className={hideHeaderOnMobile ? 'hidden md:block' : undefined}
             />
             <main className="flex flex-1 flex-col">{children}</main>
-            <PublicFooter
-                className={showClientTabs ? 'max-md:pb-28' : undefined}
-            />
+            <PublicFooter className={showTabs ? 'max-md:pb-28' : undefined} />
             {tabs}
         </div>
     );
+}
+
+/**
+ * Phones, on the home and the searches: the bar of who is looking. The
+ * guest's (Cerca, Preferiti, Accedi), the client's or the trainer's, so the
+ * way back to the area is one tap away. The pages leave the room (pb-28).
+ */
+function exploreTabs(
+    component: string,
+    props: ReturnType<typeof usePage>['props'],
+): ReactNode | null {
+    if (!isExplorePage(component)) {
+        return null;
+    }
+
+    const user = props.auth?.user;
+    const role = user?.role;
+    const onSearch = component !== 'public/home';
+
+    if (!user) {
+        return (
+            <GuestTabBar
+                current={onSearch ? 'search' : null}
+                className="md:hidden"
+            />
+        );
+    }
+
+    if (role === 'client') {
+        return (
+            <ClientTabBar
+                current={onSearch ? 'search' : null}
+                className="md:hidden"
+            />
+        );
+    }
+
+    if (role === 'trainer') {
+        return (
+            <TrainerTabBar
+                current={null}
+                pendingCount={props.trainerTabs?.pendingCount ?? 0}
+                unreadChats={props.trainerTabs?.unreadChats ?? 0}
+                className="md:hidden"
+            />
+        );
+    }
+
+    return null;
 }

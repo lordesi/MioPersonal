@@ -50,7 +50,8 @@ class TrainerProfileTest extends TestCase
                     ->where('services.3.durationLabel', '10 × 1 ora')
                     // A package to buy says how many sessions it holds: "Pacchetto 10 sedute".
                     ->where('services.3.sessions', 10)
-                    ->has('availability', 21)
+                    // The whole booking window ("Prenotabile fino a", 60 days).
+                    ->has('availability', 60)
                     ->etc()
                 )
             );
@@ -160,9 +161,26 @@ class TrainerProfileTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->where('trainer.confirmLabel', 'Conferma immediata'));
     }
 
+    public function test_the_calendar_goes_as_far_as_the_booking_window()
+    {
+        foreach ([14, 90] as $window) {
+            $profile = TrainerProfile::factory()->approved()->bookable()->create(['booking_window_days' => $window]);
+
+            $this->get(route('trainers.show', $profile->slug))
+                ->assertInertia(function (Assert $page) use ($window) {
+                    $days = $page->toArray()['props']['trainer']['availability'];
+
+                    $this->assertCount($window, $days);
+                    $this->assertSame(now('Europe/Rome')->addDays($window - 1)->toDateString(), end($days)['date']);
+                    // Bookable until the last day.
+                    $this->assertNotSame([], end($days)['slots']);
+                });
+        }
+    }
+
     public function test_days_without_working_hours_are_closed()
     {
-        // All the 21 days shown are inside the booking window.
+        // All the days shown are inside the booking window.
         $profile = TrainerProfile::factory()->approved()->create(['booking_window_days' => 30]);
         // Only on Mondays.
         $profile->workingHours()->create(['weekday' => 1, 'starts_at' => '18:00', 'ends_at' => '21:00']);

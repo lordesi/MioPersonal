@@ -272,6 +272,8 @@ class TrainerClientsController extends Controller
             'done' => $past->whereNull('no_show_at')->count(),
             'missed' => $past->whereNotNull('no_show_at')->count(),
             'package' => $package === null ? null : [
+                // For "Elimina" in the card.
+                'id' => $package->id,
                 'name' => $package->name,
                 'done' => $package->done_count ?? 0,
                 'total' => $package->sessions_total,

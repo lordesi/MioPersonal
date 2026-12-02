@@ -34,7 +34,6 @@ class TrainerProfileRequest extends FormRequest
     public const RULE_OPTIONS = [
         'notice_hours' => [2, 6, 12, 24, 48],
         'booking_window_days' => [14, 30, 60, 90],
-        'break_minutes' => [0, 15, 30],
         'free_cancellation_hours' => [12, 24, 48],
     ];
 
@@ -335,7 +334,6 @@ class TrainerProfileRequest extends FormRequest
             'hours.*.*' => WorkingRange::MESSAGE,
             'notice_hours.*' => 'Scegli il preavviso minimo tra le opzioni.',
             'booking_window_days.*' => 'Scegli fino a quando si può prenotare.',
-            'break_minutes.*' => 'Scegli la pausa tra due sedute.',
             'max_sessions_per_day.*' => 'Scegli il massimo di sedute al giorno.',
             'free_cancellation_hours.*' => 'Scegli fino a quando si può cancellare.',
         ];

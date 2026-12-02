@@ -26,13 +26,6 @@ export const bookingRuleOptions: {
         format: (n) => `${n} giorni`,
     },
     {
-        name: 'breakMinutes',
-        field: 'break_minutes',
-        label: 'Pausa tra due sedute',
-        options: [0, 15, 30],
-        format: (n) => (n === 0 ? 'Nessuna' : `${n} min`),
-    },
-    {
         name: 'maxSessionsPerDay',
         field: 'max_sessions_per_day',
         label: 'Massimo sedute al giorno',

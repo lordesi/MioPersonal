@@ -9,6 +9,8 @@ type TrainerTabBarProps = {
     current: TrainerNavSection | null;
     pendingCount: number;
     unreadChats: number;
+    /** `md:hidden` on the public pages, which have no side menu. */
+    className?: string;
 };
 
 /**
@@ -21,12 +23,14 @@ export default function TrainerTabBar({
     current,
     pendingCount,
     unreadChats,
+    className,
 }: TrainerTabBarProps) {
     const unreadNotifications = usePage().props.auth?.unreadNotifications ?? 0;
 
     return (
         <AreaTabBar
             current={current}
+            className={className}
             tabs={trainerNavItems().map((item) => {
                 const base = {
                     key: item.section,

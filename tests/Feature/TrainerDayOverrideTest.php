@@ -51,7 +51,6 @@ class TrainerDayOverrideTest extends TestCase
             'hours' => array_fill(0, 7, [['start' => 1080, 'end' => 1200]]),
             'notice_hours' => 2,
             'booking_window_days' => 30,
-            'break_minutes' => 0,
             'max_sessions_per_day' => null,
             'free_cancellation_hours' => 24,
             'auto_confirm' => false,

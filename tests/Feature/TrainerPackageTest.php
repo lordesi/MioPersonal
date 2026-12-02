@@ -4,12 +4,15 @@ namespace Tests\Feature;
 
 use App\Actions\Trainer\LinkClient;
 use App\Enums\BookingStatus;
+use App\Http\Controllers\TrainerPackageController;
 use App\Models\Booking;
+use App\Models\BookingSeries;
 use App\Models\City;
 use App\Models\ClientPackage;
 use App\Models\TrainerClient;
 use App\Models\TrainerProfile;
 use App\Models\User;
+use App\Notifications\BookingChanged;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
@@ -204,5 +207,93 @@ class TrainerPackageTest extends TestCase
             ->get(route('trainer.clients'))
             ->assertInertia(fn (Assert $page) => $page
                 ->where('clients', fn ($clients) => collect($clients)->firstWhere('recordId', $this->offApp->id)['package']['total'] === 3));
+    }
+
+    public function test_one_package_at_a_time()
+    {
+        $this->addPackage()->assertSessionHasNoErrors();
+
+        // Still going: no second one.
+        $this->addPackage(['name' => 'Altro'])->assertSessionHasErrors(['client_record_id' => TrainerPackageController::ALREADY_HELD]);
+        $this->assertSame(1, ClientPackage::count());
+
+        // Someone else of the list can have theirs.
+        $this->addPackage(['client_record_id' => $this->registered->id])->assertSessionHasNoErrors();
+
+        // All its sessions done: a new one can start.
+        $package = ClientPackage::where('trainer_client_id', $this->offApp->id)->sole();
+        foreach (range(1, 3) as $day) {
+            Booking::factory()->for($this->trainer)->for($package, 'clientPackage')->confirmed()
+                ->at(now()->subDays($day), 45)->create(['client_id' => null, 'trainer_client_id' => $this->offApp->id]);
+        }
+        $this->addPackage(['name' => 'Rinnovo'])->assertSessionHasNoErrors();
+        $this->assertSame(3, ClientPackage::count());
+    }
+
+    public function test_a_package_bought_on_the_site_counts_too()
+    {
+        // The first session of a package bought on the site, waiting for an answer.
+        $service = $this->trainer->services()->create([
+            'name' => 'Pacchetto 5', 'kind' => 'package', 'minutes' => 60, 'price_cents' => 20000,
+            'fixed_duration' => true, 'package_sessions' => 5, 'sort' => 10,
+        ]);
+        $this->actingAs($this->client)->post(route('trainers.book', $this->trainer->slug), [
+            'service_id' => $service->id, 'start' => '2026-10-20T16:00:00Z', 'minutes' => 60,
+        ])->assertSessionHasNoErrors();
+
+        $this->addPackage(['client_record_id' => $this->registered->id])->assertSessionHasErrors('client_record_id');
+
+        // Nor a second one from the profile: it isn't offered and is refused.
+        $this->actingAs($this->client)
+            ->get(route('trainers.show', $this->trainer->slug))
+            ->assertInertia(fn (Assert $page) => $page->where('trainer.services', fn ($services) => collect($services)->doesntContain('id', $service->id)));
+        $this->actingAs($this->client)->post(route('trainers.book', $this->trainer->slug), [
+            'service_id' => $service->id, 'start' => '2026-10-21T16:00:00Z', 'minutes' => 60,
+        ])->assertSessionHasErrors('service_id');
+        $this->assertSame(1, ClientPackage::count());
+    }
+
+    public function test_deleting_a_package_cancels_its_sessions_to_come()
+    {
+        $this->addPackage(['client_record_id' => $this->registered->id, 'sessions' => 10, 'minutes' => 60])->assertSessionHasNoErrors();
+        $package = ClientPackage::sole();
+        $done = Booking::factory()->for($this->trainer)->for($this->client, 'client')->for($package, 'clientPackage')->confirmed()
+            ->at(now()->subDays(2))->create(['trainer_client_id' => $this->registered->id]);
+        // "Sedute fisse" from the package: Mondays at 18:00, the next weeks.
+        $this->actingAs($this->trainer->user)->post(route('trainer.clients.series.store', $this->registered), [
+            'client_package_id' => $package->id, 'weekday' => 1, 'start_time' => '18:00', 'starts_on' => '2026-10-19',
+        ])->assertSessionHasNoErrors();
+        $series = BookingSeries::sole();
+        $upcoming = $series->bookings()->pluck('id');
+        $this->assertNotEmpty($upcoming);
+
+        $this->actingAs($this->trainer->user)
+            ->delete(route('trainer.packages.destroy', $package))
+            ->assertSessionHasNoErrors()
+            ->assertInertiaFlash('toast.message', "Pacchetto eliminato: le {$upcoming->count()} sedute in programma sono annullate.");
+
+        $this->assertNull(ClientPackage::find($package->id));
+        $this->assertSame(BookingSeries::ENDED, $series->fresh()->status);
+        $this->assertTrue(Booking::whereKey($upcoming)->get()->every(fn (Booking $booking) => $booking->status === BookingStatus::Cancelled));
+        Notification::assertSentTo($this->client, BookingChanged::class);
+        // The session done stays, without the package.
+        $this->assertSame(BookingStatus::Confirmed, $done->fresh()->status);
+        $this->assertNull($done->fresh()->client_package_id);
+
+        // Now a new package can be added.
+        $this->addPackage(['client_record_id' => $this->registered->id])->assertSessionHasNoErrors();
+    }
+
+    public function test_only_its_trainer_deletes_a_package()
+    {
+        $this->addPackage()->assertSessionHasNoErrors();
+        $package = ClientPackage::sole();
+
+        $other = TrainerProfile::factory()->approved()->create();
+        $this->actingAs($other->user)->delete(route('trainer.packages.destroy', $package))->assertNotFound();
+        // A client never reaches the trainer area.
+        $this->actingAs($this->client)->delete(route('trainer.packages.destroy', $package))->assertRedirect();
+
+        $this->assertNotNull($package->fresh());
     }
 }

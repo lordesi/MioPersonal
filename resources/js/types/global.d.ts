@@ -23,6 +23,8 @@ declare module '@inertiajs/core' {
             cookieConsent: CookieConsent | null;
             /** The client area's menu; null for guests and the other roles. */
             clientArea: ClientAreaData | null;
+            /** The dots of the trainer's tab bar on the public pages; null for the other roles. */
+            trainerTabs: { pendingCount: number; unreadChats: number } | null;
             /** Only on a prefetch: the token that counts the visit if the page is opened (lib/prefetch.ts). */
             pendingVisit?: string;
         };

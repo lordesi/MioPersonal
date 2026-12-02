@@ -451,6 +451,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         });
         // "Aggiungi pacchetto" in "Pacchetti attivi": sold outside the site.
         Route::post('pacchetti', [TrainerPackageController::class, 'store'])->middleware('throttle:30,1')->name('packages.store');
+        // "Elimina" in the client's card: the sessions still to come are called off.
+        Route::delete('pacchetti/{package}', [TrainerPackageController::class, 'destroy'])->whereNumber('package')->name('packages.destroy');
         // "Sedute fisse" (ogni martedì alle 18): made from the card of a client, ended from it.
         Route::controller(TrainerSeriesController::class)->prefix('clienti')->name('clients.series.')->group(function () {
             Route::post('{client}/sedute-fisse', 'store')->whereNumber('client')->middleware('throttle:20,1')->name('store');

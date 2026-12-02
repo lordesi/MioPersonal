@@ -87,7 +87,6 @@ class TrainerProfileFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'notice_hours' => 2,
-            'break_minutes' => 0,
         ])->afterCreating(function (TrainerProfile $profile) {
             foreach (range(1, 7) as $weekday) {
                 $profile->workingHours()->create(['weekday' => $weekday, 'starts_at' => '18:00', 'ends_at' => '21:00']);

@@ -41,4 +41,27 @@ final class OpenPackages
             ])
             ->values();
     }
+
+    /**
+     * One package at a time: whether this person (the row of the list, the
+     * account, or both) already has one with the trainer still going. Also
+     * one bought on the site whose first session waits for an answer: it is
+     * bought as soon as the trainer confirms it.
+     */
+    public static function heldBy(TrainerProfile $profile, ?int $recordId, ?int $userId): bool
+    {
+        if ($recordId === null && $userId === null) {
+            return false;
+        }
+
+        return $profile->clientPackages()
+            ->where(fn ($query) => $query
+                ->when($recordId !== null, fn ($query) => $query->orWhere('trainer_client_id', $recordId))
+                ->when($userId !== null, fn ($query) => $query->orWhere('client_id', $userId)))
+            ->withSessionCounts()
+            ->get()
+            ->contains(fn (ClientPackage $package) => $package->bought_at !== null
+                ? ($package->done_count ?? 0) < $package->sessions_total
+                : $package->activeBookings()->exists());
+    }
 }

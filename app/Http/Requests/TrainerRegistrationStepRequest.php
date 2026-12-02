@@ -36,7 +36,6 @@ class TrainerRegistrationStepRequest extends TrainerProfileRequest
         'hours' => 5,
         'notice_hours' => 5,
         'booking_window_days' => 5,
-        'break_minutes' => 5,
         'max_sessions_per_day' => 5,
         'free_cancellation_hours' => 5,
         'auto_confirm' => 5,

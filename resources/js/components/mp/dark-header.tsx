@@ -10,6 +10,7 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { isExplorePage } from '@/lib/explore-pages';
 import { hoverPrefetch } from '@/lib/prefetch';
 import { searchUrl } from '@/lib/search';
 import { cn } from '@/lib/utils';
@@ -47,7 +48,9 @@ const SEARCH_PAGES: Record<string, SearchKind> = {
  * Header of the dark pages: the logo, the categories (searches, desktop),
  * "Sei un trainer?" and "Accedi", or only the photo of the account (its
  * menu has the area and the notifications). It lies on top of the page: on
- * the home, on its photo, with "Accedi" as plain text.
+ * the home, on its photo, with "Accedi" as plain text. On the home and the
+ * searches, phones show neither "Accedi" nor the photo: they are in the tab
+ * bar at the bottom (layouts/public-layout.tsx).
  */
 export default function DarkHeader({ className }: { className?: string }) {
     const page = usePage<{ city?: { slug: string } | null }>();
@@ -57,6 +60,10 @@ export default function DarkHeader({ className }: { className?: string }) {
     const variant = role === 'trainer' || role === 'gym' ? role : 'client';
 
     const category = SEARCH_PAGES[page.component];
+    // Guests, clients and trainers have the tab bar there (gyms don't).
+    const inTabBar =
+        isExplorePage(page.component) &&
+        (!user || role === 'client' || role === 'trainer');
 
     return (
         <header className={cn('absolute inset-x-0 top-0 z-20', className)}>
@@ -75,7 +82,12 @@ export default function DarkHeader({ className }: { className?: string }) {
                 <div className="flex items-center gap-2 md:gap-4">
                     {user ? (
                         // No "La mia area" nor the bell: both are in the menu.
-                        <AccountCapsuleMenu variant={variant} plain={onPhoto} />
+                        <div className={cn(inTabBar && 'max-md:hidden')}>
+                            <AccountCapsuleMenu
+                                variant={variant}
+                                plain={onPhoto}
+                            />
+                        </div>
                     ) : (
                         <>
                             <Link
@@ -95,6 +107,7 @@ export default function DarkHeader({ className }: { className?: string }) {
                                 href={login()}
                                 className={cn(
                                     'inline-flex h-11 items-center rounded-full px-4.5 text-[15px] font-semibold text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring md:px-5 md:font-medium md:hover:text-brand',
+                                    inTabBar && 'max-md:hidden',
                                     onPhoto
                                         ? 'h-10 text-base md:h-11 md:bg-foreground/12 md:px-5.5 md:font-semibold md:backdrop-blur-md md:hover:bg-foreground/18 md:hover:text-foreground'
                                         : 'max-md:border max-md:border-white/12 max-md:bg-card',

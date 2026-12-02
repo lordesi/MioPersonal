@@ -33,7 +33,7 @@ use Illuminate\Support\Collection;
  * own hours instead of the weekly ones; no hours = closed (holidays).
  *
  * "Blocca gli orari occupati": the times the trainer is busy on Google
- * (`calendar_busy_times`) take their time like a session, break included,
+ * (`calendar_busy_times`) take their time like a session,
  * but don't count as sessions for "Massimo sedute al giorno".
  *
  * @phpstan-type Preloaded array{overrides: EloquentCollection<int, TrainerDayOverride>, bookings: EloquentCollection<int, Booking>, events: EloquentCollection<int, GroupSession>, busy: EloquentCollection<int, CalendarBusyTime>}
@@ -46,7 +46,7 @@ final class TrainerSlots
      * Day by day, from today in Rome. maxMinutes is the longest session that
      * fits from that start: the working hours in a row, up to the longest
      * duration the trainer accepts (e.g. 18:00 and 19:00 free → 120), and
-     * ending a break before the next booking. closed: the trainer doesn't work
+     * ending when the next booking starts. closed: the trainer doesn't work
      * that day (no working hours, paused, after the booking window); without
      * slots and not closed, the day is full.
      *
@@ -134,7 +134,7 @@ final class TrainerSlots
 
     /**
      * The bookings taking time from `$from` (start of a day) to `$until`: a
-     * session (with its break), or a new time proposed and not answered yet.
+     * session, or a new time proposed and not answered yet.
      *
      * @param  Builder<Booking>  $query
      */
@@ -257,7 +257,7 @@ final class TrainerSlots
 
     /**
      * A start at `$minute` of the day, free until `$rangeEnd` (the end of its
-     * range of working hours), or to the break before the next booking.
+     * range of working hours), or to the start of the next booking.
      *
      * @param  Collection<int, array{start: CarbonImmutable, blockedUntil: CarbonImmutable, external?: bool}>  $bookings
      * @return array{start: string, maxMinutes: int}|null
@@ -270,13 +270,13 @@ final class TrainerSlots
             return null;
         }
 
-        // Taken by a booking that started earlier (or by its break).
+        // Taken by a booking that started earlier.
         if ($bookings->contains(fn (array $booking) => $booking['start']->lessThanOrEqualTo($start) && $booking['blockedUntil']->greaterThan($start))) {
             return null;
         }
 
         $durations = $profile->session_minutes ?: [60];
-        $freeMinutes = self::freeMinutes($profile, $start, self::at($date, $rangeEnd), $bookings);
+        $freeMinutes = self::freeMinutes($start, self::at($date, $rangeEnd), $bookings);
 
         // Not even the shortest session fits (e.g. only 2-hour sessions and one free hour).
         if (min($durations) > $freeMinutes) {
@@ -308,12 +308,12 @@ final class TrainerSlots
 
         $takenAt = fn (CarbonImmutable $time) => $bookings->contains(fn (array $booking) => $booking['start']->lessThanOrEqualTo($time) && $booking['blockedUntil']->greaterThan($time));
 
-        // An hour all free stays whole; a half taken (or still in its break) isn't free.
+        // An hour all free stays whole; a half taken isn't free.
         if (! $takenAt($hourStart) || $takenAt($start)) {
             return null;
         }
 
-        if (self::freeMinutes($profile, $start, self::at($date, $hourEnd), $bookings) < 30) {
+        if (self::freeMinutes($start, self::at($date, $hourEnd), $bookings) < 30) {
             return null;
         }
 
@@ -321,17 +321,17 @@ final class TrainerSlots
     }
 
     /**
-     * The minutes from `$start` to `$end`, or to a break before the next booking.
+     * The minutes from `$start` to `$end`, or to the start of the next booking.
      *
      * @param  Collection<int, array{start: CarbonImmutable, blockedUntil: CarbonImmutable, external?: bool}>  $bookings
      */
-    private static function freeMinutes(TrainerProfile $profile, CarbonImmutable $start, CarbonImmutable $end, Collection $bookings): int
+    private static function freeMinutes(CarbonImmutable $start, CarbonImmutable $end, Collection $bookings): int
     {
-        // The next booking: the session must end a break before it.
+        // The next booking: the session must end before it.
         $next = $bookings->first(fn (array $booking) => $booking['start']->greaterThan($start) && $booking['start']->lessThan($end));
 
         if ($next !== null) {
-            $end = $next['start']->subMinutes($profile->break_minutes);
+            $end = $next['start'];
         }
 
         return max(0, (int) $start->diffInMinutes($end));
@@ -442,8 +442,8 @@ final class TrainerSlots
     }
 
     /**
-     * "Blocca gli orari occupati": the times busy on Google, with the break
-     * after them like a session (the one before is in freeMinutes).
+     * "Blocca gli orari occupati": the times busy on Google, taken like a
+     * session.
      *
      * @param  EloquentCollection<int, CalendarBusyTime>|null  $preloaded  the ones of these days, from daysForMany()
      * @return Collection<int, array{start: CarbonImmutable, blockedUntil: CarbonImmutable, external: true}>
@@ -458,17 +458,17 @@ final class TrainerSlots
             ->where('starts_at', '<', $until)
             ->get(['starts_at', 'ends_at']);
 
-        return $busy->map(fn (CalendarBusyTime $busy) => self::busyTime($busy, $profile->break_minutes));
+        return $busy->map(fn (CalendarBusyTime $busy) => self::busyTime($busy));
     }
 
     /**
      * @return array{start: CarbonImmutable, blockedUntil: CarbonImmutable, external: true}
      */
-    private static function busyTime(CalendarBusyTime $busy, int $breakMinutes): array
+    private static function busyTime(CalendarBusyTime $busy): array
     {
         return [
             'start' => $busy->starts_at->setTimezone(self::TIMEZONE),
-            'blockedUntil' => $busy->ends_at->setTimezone(self::TIMEZONE)->addMinutes($breakMinutes),
+            'blockedUntil' => $busy->ends_at->setTimezone(self::TIMEZONE),
             'external' => true,
         ];
     }

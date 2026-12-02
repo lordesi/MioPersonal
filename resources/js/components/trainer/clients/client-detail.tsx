@@ -7,11 +7,11 @@ import ClientSeries, {
 } from '@/components/trainer/area/client-series';
 import ClientData from '@/components/trainer/clients/client-data';
 import ClientNotes from '@/components/trainer/clients/client-notes';
+import ClientPackage from '@/components/trainer/clients/client-package';
 import ClientSummary from '@/components/trainer/clients/client-summary';
 import { sinceOf } from '@/components/trainer/clients/labels';
 import SharedNote from '@/components/trainer/clients/shared-note';
 import type { PopoverAnchor } from '@/components/trainer/session/panel-shell';
-import PackageProgress from '@/components/trainer/package-progress';
 import { Initials, StatusChip } from '@/components/trainer/ui/bits';
 import CallAction from '@/components/trainer/ui/call-action';
 import PillTabs from '@/components/trainer/ui/pill-tabs';
@@ -224,32 +224,7 @@ export default function ClientDetail({
             </div>
 
             {client.package && (
-                <div
-                    className={cn(
-                        greyRowClassName,
-                        'flex flex-col gap-2.5 px-4 py-3.5',
-                    )}
-                >
-                    <div className="flex items-baseline justify-between gap-3">
-                        <span className="flex min-w-0 flex-col">
-                            <span className="text-[13px] text-muted-foreground">
-                                Pacchetto
-                            </span>
-                            <span className="truncate text-[17px] font-semibold">
-                                {client.package.name}
-                            </span>
-                        </span>
-                        <span className="shrink-0 text-[15px] font-bold tabular-nums">
-                            {client.package.done} di {client.package.total}{' '}
-                            svolte
-                        </span>
-                    </div>
-                    <PackageProgress
-                        done={client.package.done}
-                        total={client.package.total}
-                        tone="dark"
-                    />
-                </div>
+                <ClientPackage key={client.package.id} pack={client.package} />
             )}
 
             <ClientSeries client={client} />
