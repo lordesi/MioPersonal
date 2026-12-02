@@ -618,7 +618,7 @@ export function TimePickerPanel({
 
 /**
  * PACCHETTO, for a client with a package still to use: "Dal pacchetto"
- * (chosen at first, the session is free) or "Seduta singola".
+ * (chosen at first, the session is free) or "Senza pacchetto" (a normal, paid session).
  */
 export function PackageSection({ form }: { form: SessionForm }) {
     const item = form.clientPackage;
@@ -647,7 +647,7 @@ export function PackageSection({ form }: { form: SessionForm }) {
                     on={!form.usePackage}
                     onClick={() => form.setUsePackage(false)}
                 >
-                    Seduta singola
+                    Senza pacchetto
                 </Pill>
             </div>
             <ErrorText>{form.packageError}</ErrorText>

@@ -106,7 +106,9 @@ export default function TrainerLayout({
     }
 
     return (
-        <div className="theme-dark relative flex min-h-dvh gap-6 bg-background p-4 lg:gap-10">
+        <div className="theme-dark relative flex min-h-svh gap-6 bg-background p-4 lg:gap-10">
+            {/* The sidebar is fixed to the window: this keeps its room. */}
+            <div aria-hidden="true" className="w-21 shrink-0" />
             <TrainerSidebar
                 current={current}
                 pendingCount={pending}
@@ -118,7 +120,7 @@ export default function TrainerLayout({
                 className={cn(
                     'relative flex w-full min-w-0 flex-1 flex-col gap-8',
                     fill
-                        ? 'h-[calc(100dvh-2rem)] pr-2 lg:pr-6'
+                        ? 'h-[calc(100svh-2rem)] pr-2 lg:pr-6'
                         : 'mx-auto max-w-360 pt-6 pr-2 pb-12 lg:pr-6',
                 )}
             >

@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Actions\Bookings\CreateBooking;
 use App\Enums\BookingActor;
-use App\Enums\PlaceType;
 use App\Models\Booking;
 use App\Models\ClientPackage;
 use App\Models\Service;
@@ -48,11 +47,11 @@ class BookingController extends Controller
         /** @var User $client */
         $client = $request->user();
 
-        // "Dove": one of the trainer's places in person (a gym, a studio…), optional.
+        // "Dove vi allenate": one of the trainer's places (a gym, a studio, online…), optional.
         $request->validate([
             'place_id' => [
                 'nullable', 'integer',
-                Rule::exists(TrainerPlace::class, 'id')->where('trainer_profile_id', $profile->id)->whereNot('type', PlaceType::Online->value),
+                Rule::exists(TrainerPlace::class, 'id')->where('trainer_profile_id', $profile->id),
             ],
         ], ['place_id.*' => 'Scegli uno dei luoghi del trainer.']);
         $place = $request->filled('place_id') ? TrainerPlace::with(['city', 'gymProfile.city'])->find($request->integer('place_id')) : null;

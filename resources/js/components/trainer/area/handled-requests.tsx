@@ -1,3 +1,5 @@
+import { CalendarCheck } from 'lucide-react';
+import InboxEmpty from '@/components/chat/inbox-empty';
 import { AreaBadge } from '@/components/mp/area-bits';
 import type { BadgeTone } from '@/components/mp/area-bits';
 import { addDays, mondayOf, romeParts } from '@/lib/calendar';
@@ -80,9 +82,13 @@ export default function HandledRequests({
 }) {
     if (handled.length === 0) {
         return (
-            <p className="rounded-[24px] bg-card px-4 py-6 text-[15px] text-muted-foreground">
-                Nessuna richiesta gestita negli ultimi 30 giorni.
-            </p>
+            <div role="status">
+                <InboxEmpty
+                    icon={CalendarCheck}
+                    title="Nessuna richiesta gestita"
+                    description="Qui trovi le richieste confermate, rifiutate o scadute negli ultimi 30 giorni."
+                />
+            </div>
         );
     }
 

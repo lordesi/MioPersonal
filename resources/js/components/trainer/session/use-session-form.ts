@@ -75,7 +75,7 @@ export function useSessionForm(
         services,
         places,
         clientPackage,
-        /** "Dal pacchetto" chosen (true) or "Seduta singola". */
+        /** "Dal pacchetto" chosen (true) or "Senza pacchetto". */
         usePackage: packageId !== null,
         setUsePackage,
         serviceId,

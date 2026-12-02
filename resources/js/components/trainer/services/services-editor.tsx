@@ -30,6 +30,16 @@ import {
     shortDuration,
     withCurrent,
 } from '@/components/trainer/services/pricing';
+import {
+    binClassName,
+    chipClassName,
+    fieldLabelClassName,
+    linkButtonClassName,
+    noteClassName,
+    sectionTitleClassName,
+    smallButtonClassName,
+    textFieldClassName,
+} from '@/components/trainer/ui/styles';
 import { formatPrice } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
@@ -45,33 +55,6 @@ function allDurations(pricing: Pricing): number[] {
             ),
         ),
     ].sort((a, b) => a - b);
-}
-
-/* The look of "Disponibilità": no boxes around the sections, only spacing,
-   the grey fields and chips of its ranges and rules. */
-const sectionTitleClassName =
-    'text-[22px] leading-7 font-bold tracking-[-0.01em]';
-const fieldLabelClassName = 'text-sm font-semibold';
-const noteClassName = 'text-sm text-muted-foreground';
-/** "+ Fascia" of "Disponibilità": turquoise text. */
-const linkButtonClassName =
-    'inline-flex h-10 items-center self-start rounded-xl px-1 text-[15px] font-semibold text-brand outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40';
-/** "Copia" of "Disponibilità": the small grey button. */
-const smallButtonClassName =
-    'inline-flex h-8.5 shrink-0 items-center gap-1.5 rounded-[10px] bg-card px-3 text-sm font-semibold text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring';
-const binClassName =
-    'flex size-8.5 shrink-0 items-center justify-center rounded-[10px] bg-card text-muted-foreground outline-none hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring';
-const textFieldClassName =
-    'w-full min-w-0 rounded-[14px] border border-transparent bg-card px-4 text-base text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-brand aria-invalid:border-destructive';
-
-/** A chip to choose: turquoise when on, grey when off (the ranges of "Disponibilità"). */
-function chipClassName(on: boolean): string {
-    return cn(
-        'inline-flex h-10 items-center rounded-xl px-3.5 text-[15px] font-semibold tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring',
-        on
-            ? 'bg-primary text-primary-foreground'
-            : 'bg-card text-muted-foreground hover:text-foreground',
-    );
 }
 
 /**

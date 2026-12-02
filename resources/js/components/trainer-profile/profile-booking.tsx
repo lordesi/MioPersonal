@@ -1,12 +1,22 @@
-import { ArrowUpRight, CalendarDays, Check, Layers } from 'lucide-react';
-import ChoiceSelect from '@/components/mp/choice-select';
+import {
+    ArrowUpRight,
+    CalendarDays,
+    Check,
+    House,
+    Layers,
+    MapPin,
+    Navigation,
+    Trees,
+    Video,
+} from 'lucide-react';
 import { useState } from 'react';
-import type { ReactNode } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 import { DumbbellIcon } from '@/components/mp/icons';
 import MonthCalendar, {
     monthsBetween,
     romeToday,
 } from '@/components/mp/month-calendar';
+import { profileTitle } from '@/components/trainer-profile/profile-sections';
 import { Spinner } from '@/components/ui/spinner';
 import type { TrainerBooking } from '@/hooks/use-trainer-booking';
 import {
@@ -56,6 +66,18 @@ function priceUnit(service: TrainerService): string {
     return sessions !== null ? `${sessions} sedute` : '/ seduta';
 }
 
+/** The duration in the switch: "1 h", "1 h 30", "45 min". */
+function shortDuration(minutes: number): string {
+    const hours = Math.floor(minutes / 60);
+    const rest = minutes % 60;
+
+    if (hours === 0) {
+        return `${rest} min`;
+    }
+
+    return rest === 0 ? `${hours} h` : `${hours} h ${rest}`;
+}
+
 /** "Dove" in a word: the gym's name, or what the place is. */
 export const placeLabel = (place: TrainingPlace) =>
     ({
@@ -66,15 +88,56 @@ export const placeLabel = (place: TrainingPlace) =>
         online: 'Online',
     })[place.type];
 
-/** A choice of the page: grey outline, filled turquoise when chosen. */
+/** The card of a place: its icon, what it is and where. */
+const placeCard: Record<
+    TrainingPlace['type'],
+    {
+        icon: ComponentType<{ className?: string }>;
+        title: string;
+        sub: (place: TrainingPlace) => string;
+    }
+> = {
+    studio: {
+        icon: DumbbellIcon,
+        title: 'In studio',
+        sub: (place) => place.title,
+    },
+    gym: {
+        icon: DumbbellIcon,
+        title: 'In palestra',
+        sub: (place) => place.title,
+    },
+    park: {
+        icon: Trees,
+        title: "All'aperto",
+        sub: (place) => place.detail,
+    },
+    home: {
+        icon: House,
+        title: 'A domicilio',
+        sub: (place) => place.detail,
+    },
+    online: {
+        icon: Video,
+        title: 'Online',
+        sub: () => 'In videochiamata',
+    },
+};
+
+/**
+ * A choice of the page: grey outline, filled turquoise when chosen; a pill,
+ * or a rounded box for the times.
+ */
 function Choice({
     pressed,
     onClick,
+    box = false,
     className,
     children,
 }: {
     pressed: boolean;
     onClick: () => void;
+    box?: boolean;
     className?: string;
     children: ReactNode;
 }) {
@@ -84,7 +147,8 @@ function Choice({
             aria-pressed={pressed}
             onClick={onClick}
             className={cn(
-                'flex h-11 items-center justify-center rounded-full px-4 text-[15px] font-semibold whitespace-nowrap tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+                'flex h-11 items-center justify-center px-4 text-[15px] font-semibold whitespace-nowrap tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+                box ? 'rounded-xl' : 'rounded-full',
                 pressed
                     ? 'border-[1.5px] border-brand bg-brand text-black'
                     : 'border border-field text-foreground hover:bg-foreground/6',
@@ -96,12 +160,33 @@ function Choice({
     );
 }
 
-const sectionTitle =
-    'text-[22px] leading-7 font-bold md:text-[28px] md:leading-8.5';
+/** A section title, with its grey subtitle. */
+function SectionHeading({
+    id,
+    title,
+    description,
+}: {
+    id: string;
+    title: string;
+    description?: string;
+}) {
+    return (
+        <div className="flex flex-col gap-1.5">
+            <h2 id={id} className={profileTitle}>
+                {title}
+            </h2>
+            {description && (
+                <p className="text-[15px] leading-5.5 text-muted-foreground md:text-base">
+                    {description}
+                </p>
+            )}
+        </div>
+    );
+}
 
 /**
- * "Servizi": one card each, the chosen one outlined turquoise, with its
- * description and "Cosa otterrai".
+ * "Scegli il servizio": one card each, the chosen one outlined turquoise,
+ * with its description and "Cosa otterrai".
  */
 export function ServicesSection({
     services,
@@ -114,15 +199,21 @@ export function ServicesSection({
         return null;
     }
 
+    const both =
+        services.some(isPackage) &&
+        services.some((service) => !isPackage(service));
+
     return (
         <section
             id="servizi"
             aria-labelledby="services-title"
             className="flex scroll-mt-6 flex-col gap-3 md:gap-4"
         >
-            <h2 id="services-title" className={sectionTitle}>
-                Servizi
-            </h2>
+            <SectionHeading
+                id="services-title"
+                title="Scegli il servizio"
+                description={both ? 'Seduta singola o pacchetto' : undefined}
+            />
             <div className="grid gap-3 md:grid-cols-[repeat(auto-fit,minmax(280px,1fr))] md:gap-4">
                 {services.map((service) => {
                     const selected = service.id === booking.service?.id;
@@ -132,7 +223,7 @@ export function ServicesSection({
                         <div
                             key={service.id}
                             className={cn(
-                                'flex flex-col gap-3.5 rounded-[20px] p-4',
+                                'flex flex-col gap-3.5 rounded-[20px] p-4 md:p-5',
                                 selected
                                     ? 'shadow-[inset_0_0_0_1.5px_var(--brand)]'
                                     : 'shadow-[inset_0_0_0_1px_#26282c]',
@@ -149,7 +240,7 @@ export function ServicesSection({
                                 <span
                                     aria-hidden="true"
                                     className={cn(
-                                        'flex size-10 shrink-0 items-center justify-center rounded-full border',
+                                        'flex size-10 shrink-0 items-center justify-center rounded-full border md:size-11 md:rounded-[14px]',
                                         selected
                                             ? 'border-brand text-brand'
                                             : 'border-field text-muted-foreground',
@@ -225,11 +316,179 @@ export function ServicesSection({
     );
 }
 
+/** Under the cards: about the chosen place (no fields to fill in). */
+function PlaceInfo({
+    place,
+    trainerFirstName,
+}: {
+    place: TrainingPlace;
+    trainerFirstName: string;
+}) {
+    const box = 'flex items-center gap-3 rounded-2xl bg-card px-4 py-3.5';
+    const pin = (
+        <MapPin aria-hidden="true" className="size-4.5 shrink-0 text-brand" />
+    );
+
+    if (place.type === 'online') {
+        return (
+            <div className={box}>
+                <Video
+                    aria-hidden="true"
+                    className="size-5 shrink-0 text-brand"
+                />
+                <p className="text-[15px] leading-5.25">
+                    Ricevi il link della videochiamata quando {trainerFirstName}{' '}
+                    conferma la seduta.
+                </p>
+            </div>
+        );
+    }
+
+    if (place.type === 'home' || place.type === 'park') {
+        return (
+            <div className={box}>
+                {pin}
+                <p className="text-[15px] leading-5.25">
+                    {place.type === 'home'
+                        ? `${trainerFirstName} viene da te${place.detail ? ` a ${place.detail}` : ''}: l’indirizzo lo concordate dopo la conferma.`
+                        : `Vi allenate in un parco${place.detail ? ` a ${place.detail}` : ''}: il punto di ritrovo lo concordate dopo la conferma.`}
+                </p>
+            </div>
+        );
+    }
+
+    const address = [place.title, place.detail].filter(Boolean).join(', ');
+
+    return (
+        <div className={cn(box, 'py-3 pr-3')}>
+            {pin}
+            <span className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate text-[15px] font-semibold">
+                    {place.title}
+                </span>
+                {place.detail && (
+                    <span className="truncate text-sm text-muted-foreground">
+                        {place.detail}
+                    </span>
+                )}
+            </span>
+            {place.detail && (
+                <a
+                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Indicazioni per ${address} (si apre in una nuova scheda)`}
+                    className="flex h-10 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold text-foreground shadow-[inset_0_0_0_1px_var(--field)] outline-none hover:bg-foreground/6 focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                    <Navigation aria-hidden="true" className="size-3.5" />
+                    Indicazioni
+                </a>
+            )}
+        </div>
+    );
+}
+
 /**
- * "Giorno e ora": the duration, the month (the days with free times bright,
- * the full ones grey, the past ones faded, the closed ones crossed out), the
- * free times of the chosen day; then where and how many people when they
- * apply.
+ * "Dove vi allenate": a card for each place the trainer offers (a gym or a
+ * studio, outdoors, at home, online), the chosen one turquoise; under them
+ * what to know about it.
+ */
+export function PlacesSection({
+    booking,
+    trainerFirstName,
+}: {
+    booking: TrainerBooking;
+    trainerFirstName: string;
+}) {
+    const { places, place: chosen } = booking;
+
+    if (places.length === 0) {
+        return null;
+    }
+
+    return (
+        <section
+            id="dove"
+            aria-labelledby="places-title"
+            className="flex scroll-mt-6 flex-col gap-3.5 md:gap-5"
+        >
+            <SectionHeading id="places-title" title="Dove vi allenate" />
+            <div
+                role="radiogroup"
+                aria-labelledby="places-title"
+                className="grid grid-cols-2 gap-2.5 md:grid-cols-4"
+            >
+                {places.map((place) => {
+                    const on = place.id === booking.placeId;
+                    const card = placeCard[place.type];
+                    const Icon = card.icon;
+                    const sub = card.sub(place);
+
+                    return (
+                        <button
+                            key={place.id}
+                            type="button"
+                            role="radio"
+                            aria-checked={on}
+                            onClick={() => booking.setPlaceId(place.id)}
+                            className={cn(
+                                'flex min-w-0 flex-col rounded-[20px] p-1.5 text-left transition-shadow duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+                                on
+                                    ? 'bg-card shadow-[inset_0_0_0_1.5px_var(--brand),0_12px_32px_-12px_rgba(66,215,217,0.35)]'
+                                    : 'shadow-[inset_0_0_0_1px_#26282c] hover:bg-foreground/4',
+                            )}
+                        >
+                            <span className="relative flex px-1.5 pt-2">
+                                <span
+                                    aria-hidden="true"
+                                    className={cn(
+                                        'flex size-12 items-center justify-center rounded-[14px] transition-colors duration-150',
+                                        on
+                                            ? 'bg-brand text-black'
+                                            : 'bg-[#1f2124] text-brand',
+                                    )}
+                                >
+                                    <Icon className="size-5.5" />
+                                </span>
+                                <span
+                                    aria-hidden="true"
+                                    className={cn(
+                                        'absolute top-2 right-1.5 flex size-6 items-center justify-center rounded-full bg-brand text-black transition-opacity duration-150',
+                                        on ? 'opacity-100' : 'opacity-0',
+                                    )}
+                                >
+                                    <Check
+                                        className="size-3.5"
+                                        strokeWidth={3}
+                                    />
+                                </span>
+                            </span>
+                            <span className="flex min-w-0 flex-col gap-0.5 px-1.5 pt-3.5 pb-2">
+                                <span className="text-base font-semibold">
+                                    {card.title}
+                                </span>
+                                {sub && (
+                                    <span className="truncate text-[13px] text-muted-foreground">
+                                        {sub}
+                                    </span>
+                                )}
+                            </span>
+                        </button>
+                    );
+                })}
+            </div>
+            {chosen && (
+                <PlaceInfo place={chosen} trainerFirstName={trainerFirstName} />
+            )}
+        </section>
+    );
+}
+
+/**
+ * "Scegli giorno e ora": the duration switch, the month (the days with free
+ * times bright, the full ones grey, the past ones faded, the closed ones
+ * crossed out) and, once a day is chosen, its free times; then how many
+ * people when it applies.
  */
 export function DayTimeSection({
     booking,
@@ -247,14 +506,13 @@ export function DayTimeSection({
     const { minutes, date, start, service, people } = booking;
     const today = romeToday();
     const days = new Map(availability.map((day) => [day.date, day]));
-    const first = availability[0]?.date ?? today;
     const last = availability[availability.length - 1]?.date ?? today;
 
     // The months from today to the last day the trainer can be booked.
     const [todayYear, todayMonth] = today.split('-').map(Number);
     const maxOffset = Math.max(0, monthsBetween(today, last));
     const [offset, setOffset] = useState(() =>
-        Math.min(maxOffset, Math.max(0, monthsBetween(today, date ?? first))),
+        Math.min(maxOffset, Math.max(0, monthsBetween(today, date ?? today))),
     );
     const { year, month } = shiftYearMonth(todayYear, todayMonth, offset);
 
@@ -273,25 +531,36 @@ export function DayTimeSection({
             className="flex scroll-mt-6 flex-col gap-5 md:gap-6"
         >
             <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-                <h2 id="day-title" className={sectionTitle}>
-                    Giorno e ora
-                </h2>
+                <SectionHeading
+                    id="day-title"
+                    title="Scegli giorno e ora"
+                    description="Vedi solo gli orari ancora liberi"
+                />
                 {booking.durations.length > 1 && (
-                    <label className="flex items-center gap-3 text-[15px] text-muted-foreground">
-                        <span className="max-md:sr-only">Durata</span>
-                        <ChoiceSelect
-                            aria-label="Durata"
-                            value={String(minutes)}
-                            onChange={(value) =>
-                                booking.changeMinutes(Number(value))
-                            }
-                            className="h-11 rounded-xl pr-3.5 pl-3.5 text-[17px] md:pl-4 md:text-base"
-                            options={booking.durations.map((option) => ({
-                                value: String(option),
-                                label: formatDuration(option),
-                            }))}
-                        />
-                    </label>
+                    <div
+                        role="radiogroup"
+                        aria-label="Durata della seduta"
+                        className="flex rounded-full bg-card p-1"
+                    >
+                        {booking.durations.map((option) => (
+                            <button
+                                key={option}
+                                type="button"
+                                role="radio"
+                                aria-checked={option === minutes}
+                                aria-label={formatDuration(option)}
+                                onClick={() => booking.changeMinutes(option)}
+                                className={cn(
+                                    'h-9 rounded-full px-3.5 text-sm font-semibold whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                                    option === minutes
+                                        ? 'bg-foreground text-black'
+                                        : 'text-muted-foreground hover:text-foreground',
+                                )}
+                            >
+                                {shortDuration(option)}
+                            </button>
+                        ))}
+                    </div>
                 )}
             </div>
 
@@ -338,80 +607,59 @@ export function DayTimeSection({
                     }}
                 />
 
-                <div className="flex flex-col gap-2.5 md:gap-3">
-                    {date && (
+                {/* The times only once a day is chosen. */}
+                {date && (
+                    <div className="flex flex-col gap-2.5 md:gap-3">
                         <span className="text-[17px] font-semibold">
                             {formatDayLong(date)}
                         </span>
-                    )}
-                    {starts.length > 0 ? (
-                        <div
-                            role="group"
-                            aria-label="Orari disponibili"
-                            className="grid grid-cols-2 gap-2 md:grid-cols-[repeat(auto-fill,minmax(150px,1fr))]"
-                        >
-                            {starts.map((item) => (
-                                <Choice
-                                    key={item}
-                                    pressed={item === start}
-                                    onClick={() =>
-                                        booking.setStart(
-                                            item === start ? null : item,
-                                        )
-                                    }
-                                    className="px-1.5"
-                                >
-                                    {formatTimeRange(item, hours)}
-                                </Choice>
-                            ))}
-                        </div>
-                    ) : (
-                        <div className="flex flex-col items-start gap-3">
-                            <p className="w-full rounded-[14px] bg-card px-4 py-3.5 text-[15px] text-muted-foreground">
-                                {full
-                                    ? 'Giornata al completo: scegli un altro giorno.'
-                                    : `In questo giorno ${trainerFirstName} non è disponibile.`}
-                            </p>
-                            {full && date && (
-                                <Choice
-                                    pressed={waiting}
-                                    onClick={() =>
-                                        booking.toggleWaitlist(date, waiting)
-                                    }
-                                >
-                                    {waiting
-                                        ? 'Ti avvisiamo se si libera'
-                                        : 'Avvisami se si libera'}
-                                </Choice>
-                            )}
-                        </div>
-                    )}
-                </div>
-
-                {/* With one place the server copies it: nothing to choose. */}
-                {booking.inPersonPlaces.length > 1 && (
-                    <fieldset className="flex min-w-0 flex-col gap-2.5">
-                        <legend className="mb-2.5 text-[17px] font-semibold">
-                            Dove
-                        </legend>
-                        <div className="flex flex-wrap gap-2">
-                            {booking.inPersonPlaces.map((place) => (
-                                <Choice
-                                    key={place.id}
-                                    pressed={booking.placeId === place.id}
-                                    onClick={() =>
-                                        booking.setPlaceId(
-                                            booking.placeId === place.id
-                                                ? null
-                                                : place.id,
-                                        )
-                                    }
-                                >
-                                    {placeLabel(place)}
-                                </Choice>
-                            ))}
-                        </div>
-                    </fieldset>
+                        {starts.length > 0 ? (
+                            <div
+                                role="group"
+                                aria-label="Orari disponibili"
+                                className="grid grid-cols-2 gap-2 md:grid-cols-[repeat(auto-fill,minmax(150px,1fr))]"
+                            >
+                                {starts.map((item) => (
+                                    <Choice
+                                        key={item}
+                                        box
+                                        pressed={item === start}
+                                        onClick={() =>
+                                            booking.setStart(
+                                                item === start ? null : item,
+                                            )
+                                        }
+                                        className="px-1.5"
+                                    >
+                                        {formatTimeRange(item, hours)}
+                                    </Choice>
+                                ))}
+                            </div>
+                        ) : (
+                            <div className="flex flex-col items-start gap-3">
+                                <p className="w-full rounded-[14px] bg-card px-4 py-3.5 text-[15px] text-muted-foreground">
+                                    {full
+                                        ? 'Giornata al completo: scegli un altro giorno.'
+                                        : `In questo giorno ${trainerFirstName} non è disponibile.`}
+                                </p>
+                                {full && (
+                                    <Choice
+                                        pressed={waiting}
+                                        onClick={() =>
+                                            booking.toggleWaitlist(
+                                                date,
+                                                waiting,
+                                            )
+                                        }
+                                    >
+                                        {waiting
+                                            ? 'Ti avvisiamo se si libera'
+                                            : 'Avvisami se si libera'}
+                                    </Choice>
+                                )}
+                            </div>
+                        )}
+                    </div>
                 )}
 
                 {service && booking.peopleMax > 1 && (
@@ -469,9 +717,48 @@ const whenLabel = (booking: TrainerBooking) =>
         ? `${formatDayShort(booking.start)} · ${formatTimeRange(booking.start, booking.minutes / 60)}`
         : 'Scegli giorno e ora';
 
+/** "Prenota": turquoise, with the arrow in a black circle. */
+function BookButton({
+    booking,
+    large = false,
+}: {
+    booking: TrainerBooking;
+    large?: boolean;
+}) {
+    return (
+        <button
+            type="button"
+            disabled={booking.booking}
+            onClick={booking.bookSlot}
+            className={cn(
+                'flex shrink-0 items-center gap-3 rounded-full bg-[linear-gradient(180deg,#6fe4e6_0%,#42d7d9_52%,#2fc4c6_100%)] pr-1.5 text-[17px] font-semibold text-black shadow-[inset_0_1px_0_0_rgba(237,238,240,0.4),0_8px_24px_0_rgba(66,215,217,0.28)] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-70',
+                large ? 'h-13 justify-between pl-6' : 'h-11 pl-5',
+            )}
+        >
+            Prenota
+            <span
+                className={cn(
+                    'flex items-center justify-center rounded-full bg-black text-brand',
+                    large ? 'size-10' : 'size-8',
+                )}
+            >
+                {booking.booking ? (
+                    <Spinner className="size-4" />
+                ) : (
+                    <ArrowUpRight
+                        aria-hidden="true"
+                        className="size-4.5"
+                        strokeWidth={2.4}
+                    />
+                )}
+            </span>
+        </button>
+    );
+}
+
 /**
- * Phones: the bar that stays at the bottom (design V1): price, the chosen
- * time, "Scegli un orario" (to the calendar) or "Prenota".
+ * Phones: the bar that stays at the bottom: price, the chosen time,
+ * "Scegli un orario" (to the calendar) or "Prenota".
  */
 export function BookingBar({ booking }: { booking: TrainerBooking }) {
     const price = priceNow(booking);
@@ -509,25 +796,7 @@ export function BookingBar({ booking }: { booking: TrainerBooking }) {
                 </span>
             </span>
             {booking.start ? (
-                <button
-                    type="button"
-                    disabled={booking.booking}
-                    onClick={booking.bookSlot}
-                    className="flex h-11 shrink-0 items-center gap-3 rounded-full bg-[linear-gradient(180deg,#6fe4e6_0%,#42d7d9_52%,#2fc4c6_100%)] pr-1.5 pl-5 text-[17px] font-semibold text-black shadow-[inset_0_1px_0_0_rgba(237,238,240,0.4),0_8px_24px_0_rgba(66,215,217,0.28)] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-70"
-                >
-                    Prenota
-                    <span className="flex size-8 items-center justify-center rounded-full bg-black text-brand">
-                        {booking.booking ? (
-                            <Spinner className="size-4" />
-                        ) : (
-                            <ArrowUpRight
-                                aria-hidden="true"
-                                className="size-4.5"
-                                strokeWidth={2.4}
-                            />
-                        )}
-                    </span>
-                </button>
+                <BookButton booking={booking} />
             ) : (
                 <a
                     href="#giorno"
@@ -540,9 +809,50 @@ export function BookingBar({ booking }: { booking: TrainerBooking }) {
     );
 }
 
+/** A step of "La tua seduta": the check, filled once it is done. */
+function Step({
+    done,
+    href,
+    label,
+    value,
+}: {
+    done: boolean;
+    href: string;
+    label: string;
+    value: string;
+}) {
+    return (
+        <li className="flex items-start gap-3">
+            <span
+                aria-hidden="true"
+                className={cn(
+                    'mt-2 flex size-6 shrink-0 items-center justify-center rounded-full',
+                    done
+                        ? 'bg-brand text-black'
+                        : 'border-[1.5px] border-field text-transparent',
+                )}
+            >
+                <Check className="size-3.25" strokeWidth={3} />
+            </span>
+            <a
+                href={href}
+                className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+                <span className="text-[13px] text-muted-foreground">
+                    {label}
+                </span>
+                <span className="truncate text-base font-semibold">
+                    {value}
+                </span>
+            </a>
+        </li>
+    );
+}
+
 /**
- * Desktop, on the right (design "Riepilogo laterale"): the price, the
- * service, the day and the place, "Prenota" or "Scegli un orario".
+ * Desktop, on the right ("La tua seduta"): the price, then the steps
+ * (service, place, day and time) with their checks, "Prenota" or
+ * "Scegli un orario".
  */
 export function BookingAside({
     booking,
@@ -556,80 +866,71 @@ export function BookingAside({
     notes: (string | null)[];
     trainerFirstName: string;
 }) {
-    const { service } = booking;
+    const { service, place, places } = booking;
     const price = priceNow(booking);
 
     if (!service) {
         return null;
     }
 
-    const places = booking.inPersonPlaces;
-    const chosenPlace = places.find((place) => place.id === booking.placeId);
-    const where = chosenPlace
-        ? placeLabel(chosenPlace)
-        : places.length === 1
-          ? placeLabel(places[0])
-          : places.length === 0 && online
-            ? 'Online'
-            : 'Da scegliere';
-
-    const row =
-        'flex flex-col gap-0.5 px-4 py-3 outline-none not-last:border-b not-last:border-field hover:bg-foreground/4 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset';
-    const rowTitle = 'text-[11px] font-bold tracking-[0.6px] uppercase';
-    const rowValue = 'truncate text-[15px] text-muted-foreground';
+    const where = place
+        ? placeLabel(place)
+        : places.length === 0 && online
+          ? 'Online'
+          : 'Da scegliere';
 
     return (
         <aside
-            aria-label={`Prenota con ${trainerFirstName}`}
-            className="sticky top-6 hidden flex-col gap-4.5 rounded-[22px] bg-background p-6 shadow-[0_24px_64px_-12px_rgba(0,0,0,0.8)] md:flex"
+            aria-labelledby="summary-title"
+            className="sticky top-6 hidden flex-col gap-5 rounded-3xl p-6 shadow-[inset_0_0_0_1px_#26282c] md:flex"
         >
-            {price && (
-                <span className="text-[28px] leading-8.5 font-bold tabular-nums">
-                    {price.amount}{' '}
-                    <span className="text-[15px] font-normal text-muted-foreground">
-                        {price.unit}
-                    </span>
-                </span>
-            )}
-            <div className="flex flex-col overflow-hidden rounded-2xl shadow-[inset_0_0_0_1px_var(--field)]">
-                <a href="#servizi" className={row}>
-                    <span className={rowTitle}>Servizio</span>
-                    <span className={rowValue}>
-                        {service.name}
-                        {service.options.length > 1 &&
-                            ` · ${formatDuration(booking.minutes)}`}
-                    </span>
-                </a>
-                <a href="#giorno" className={row}>
-                    <span className={rowTitle}>Giorno e ora</span>
-                    <span
-                        className={cn(
-                            rowValue,
-                            booking.start && 'text-foreground',
-                        )}
-                    >
-                        {whenLabel(booking)}
-                    </span>
-                </a>
-                <a href="#giorno" className={row}>
-                    <span className={rowTitle}>Dove</span>
-                    <span className={rowValue}>{where}</span>
-                </a>
-            </div>
-            {booking.start ? (
-                <button
-                    type="button"
-                    disabled={booking.booking}
-                    onClick={booking.bookSlot}
-                    className="flex h-13 items-center justify-center gap-2 rounded-full bg-brand text-[17px] font-semibold text-black outline-none hover:brightness-105 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-70"
+            <div className="flex flex-col gap-1">
+                <h2
+                    id="summary-title"
+                    className="text-[13px] font-semibold tracking-[0.6px] text-muted-foreground uppercase"
                 >
-                    {booking.booking && <Spinner />}
-                    Prenota
-                </button>
+                    <span className="sr-only">
+                        Prenota con {trainerFirstName}:{' '}
+                    </span>
+                    La tua seduta
+                </h2>
+                {price && (
+                    <span className="text-[30px] leading-9 font-bold tabular-nums">
+                        {price.amount}{' '}
+                        <span className="text-[15px] font-normal text-muted-foreground">
+                            {price.unit}
+                        </span>
+                    </span>
+                )}
+            </div>
+            <ol className="flex flex-col gap-4">
+                <Step
+                    done
+                    href="#servizi"
+                    label="Servizio"
+                    value={`${service.name}${service.options.length > 1 ? ` · ${formatDuration(booking.minutes)}` : ''}`}
+                />
+                {(places.length > 0 || online) && (
+                    <Step
+                        done={place !== null || places.length === 0}
+                        href={places.length > 0 ? '#dove' : '#giorno'}
+                        label="Dove"
+                        value={where}
+                    />
+                )}
+                <Step
+                    done={booking.start !== null}
+                    href="#giorno"
+                    label="Giorno e ora"
+                    value={whenLabel(booking)}
+                />
+            </ol>
+            {booking.start ? (
+                <BookButton booking={booking} large />
             ) : (
                 <a
                     href="#giorno"
-                    className="flex h-13 items-center justify-center rounded-full bg-brand text-[17px] font-semibold text-black outline-none hover:brightness-105 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                    className="flex h-13 items-center justify-center rounded-full text-[17px] font-semibold text-foreground shadow-[inset_0_0_0_1px_var(--field)] outline-none hover:bg-foreground/6 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                 >
                     Scegli un orario
                 </a>

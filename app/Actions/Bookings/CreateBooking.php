@@ -258,7 +258,7 @@ class CreateBooking
 
     /**
      * Copied on the booking: "Online" for online services, the place the
-     * client chose ("Dove", e.g. a gym), else the place when the trainer has
+     * client chose ("Dove vi allenate", e.g. a gym or online), else the place when the trainer has
      * only one, otherwise empty (the pages hide it).
      */
     public function placeLabel(TrainerProfile $profile, bool $online, ?TrainerPlace $chosen = null): string
@@ -267,7 +267,8 @@ class CreateBooking
             return PlaceType::Online->label();
         }
 
-        if ($chosen !== null && $chosen->trainer_profile_id === $profile->id && $chosen->type !== PlaceType::Online) {
+        // The place chosen in "Dove vi allenate", "Online" included.
+        if ($chosen !== null && $chosen->trainer_profile_id === $profile->id) {
             return $chosen->label();
         }
 

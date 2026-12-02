@@ -3,7 +3,11 @@ import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import type { TrainerProfile } from '@/types';
 
-/** A section of the profile: 22px title on phones, 28px on desktop. */
+/** The section titles of the trainer's profile: 24px on phones, 32px on desktop. */
+export const profileTitle =
+    'text-2xl leading-7.5 font-bold tracking-[-0.02em] md:text-[32px] md:leading-9.5';
+
+/** A section of a profile: 22px title on phones, 28px on desktop (or `titleClassName`). */
 export function ProfileBlock({
     id,
     anchor,
@@ -11,6 +15,7 @@ export function ProfileBlock({
     description,
     children,
     className,
+    titleClassName,
 }: {
     /** The title's id. */
     id: string;
@@ -20,6 +25,7 @@ export function ProfileBlock({
     description?: string;
     children: ReactNode;
     className?: string;
+    titleClassName?: string;
 }) {
     return (
         <section
@@ -32,7 +38,10 @@ export function ProfileBlock({
         >
             <h2
                 id={id}
-                className="text-[22px] leading-7 font-bold md:text-[28px] md:leading-8.5"
+                className={
+                    titleClassName ??
+                    'text-[22px] leading-7 font-bold md:text-[28px] md:leading-8.5'
+                }
             >
                 {title}
             </h2>
@@ -51,7 +60,11 @@ export function CertificationsList({
     certifications,
 }: Pick<TrainerProfile, 'certifications'>) {
     return (
-        <ProfileBlock id="certifications-title" title="Certificazioni">
+        <ProfileBlock
+            id="certifications-title"
+            title="Certificazioni"
+            titleClassName={profileTitle}
+        >
             <ul className="flex flex-col gap-3 md:gap-4">
                 {certifications.map((certification) => (
                     <li

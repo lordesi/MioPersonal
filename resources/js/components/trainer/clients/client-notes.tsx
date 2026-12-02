@@ -1,13 +1,17 @@
 import { router } from '@inertiajs/react';
-import { PencilLine, Plus, Trash2 } from 'lucide-react';
+import { PencilLine, Trash2 } from 'lucide-react';
 import { useId, useState } from 'react';
 import { toast } from 'sonner';
 import TrainerClientRecordsController from '@/actions/App/Http/Controllers/TrainerClientRecordsController';
 import {
-    brandButtonClassName,
     brandFilledButtonClassName,
-    outlineButtonClassName,
-    softButtonClassName,
+    greyPillButtonClassName,
+    greyRowClassName,
+    linkButtonClassName,
+    noteClassName,
+    sectionTitleClassName,
+    smallButtonClassName,
+    textFieldClassName,
 } from '@/components/trainer/ui/styles';
 import { romeParts } from '@/lib/calendar';
 import { formatDateMedium, formatTime } from '@/lib/format';
@@ -98,23 +102,20 @@ export default function ClientNotes({ client }: { client: TrainerClient }) {
 
     return (
         <section aria-label="Note private" className="flex flex-col gap-3">
-            <div className="flex items-center justify-between gap-2">
-                <div className="flex flex-col">
-                    <h3 className="text-[15px] leading-5.5 font-semibold">
-                        Note
-                    </h3>
-                    <span className="text-[13px] leading-4.5 text-muted-foreground">
+            <div className="flex items-end justify-between gap-3">
+                <div className="flex flex-col gap-1">
+                    <h3 className={sectionTitleClassName}>Note private</h3>
+                    <p className={noteClassName}>
                         Solo tu le leggi. Niente dati sulla salute.
-                    </span>
+                    </p>
                 </div>
-                {!adding && (
+                {!adding && !empty && (
                     <button
                         type="button"
                         onClick={() => setAdding(true)}
-                        className={cn(outlineButtonClassName, 'h-10 shrink-0')}
+                        className={cn(linkButtonClassName, 'shrink-0')}
                     >
-                        <Plus aria-hidden="true" className="size-4" />
-                        Aggiungi nota
+                        + Aggiungi
                     </button>
                 )}
             </div>
@@ -129,10 +130,19 @@ export default function ClientNotes({ client }: { client: TrainerClient }) {
             )}
 
             {empty && !adding && (
-                <p className="rounded-[14px] bg-[#262626] px-3.5 py-3 text-[15px] leading-5.25 text-muted-foreground">
-                    Ancora nessuna nota. Scrivi cosa avete fatto, preferenze,
-                    cosa ricordare la prossima volta.
-                </p>
+                <>
+                    <p className={noteClassName}>
+                        Ancora nessuna nota. Scrivi cosa avete fatto,
+                        preferenze, cosa ricordare la prossima volta.
+                    </p>
+                    <button
+                        type="button"
+                        onClick={() => setAdding(true)}
+                        className={greyPillButtonClassName}
+                    >
+                        + Aggiungi nota
+                    </button>
+                </>
             )}
 
             {(client.datedNotes.length > 0 || client.notes) && (
@@ -198,8 +208,13 @@ function NoteItem({
     const [confirming, setConfirming] = useState(false);
 
     return (
-        <li className="flex flex-col gap-1.5 rounded-[14px] bg-[#262626] px-3.5 pt-3 pb-1.5">
-            <span className="text-xs leading-4 font-semibold text-muted-foreground">
+        <li
+            className={cn(
+                greyRowClassName,
+                'flex flex-col gap-1.5 px-4 pt-3.5 pb-2',
+            )}
+        >
+            <span className="text-[13px] leading-4 font-semibold text-muted-foreground">
                 {date}
             </span>
             <p className="text-[15px] leading-5.25 break-words whitespace-pre-line text-foreground">
@@ -217,14 +232,17 @@ function NoteItem({
                     <button
                         type="button"
                         onClick={() => setConfirming(false)}
-                        className={cn(softButtonClassName, 'h-9')}
+                        className={cn(smallButtonClassName, 'bg-[#1c1e21]')}
                     >
                         Annulla
                     </button>
                     <button
                         type="button"
                         onClick={onRemove}
-                        className={cn(brandButtonClassName, 'h-9 px-4')}
+                        className={cn(
+                            smallButtonClassName,
+                            'bg-[#1c1e21] text-destructive',
+                        )}
                     >
                         Elimina
                     </button>
@@ -286,10 +304,7 @@ function NoteEditor({
                 onSave(value, () => setSaving(false));
             }}
         >
-            <label
-                htmlFor={fieldId}
-                className="text-[13px] font-semibold text-muted-foreground"
-            >
+            <label htmlFor={fieldId} className="text-sm font-semibold">
                 {label}
             </label>
             <textarea
@@ -300,7 +315,10 @@ function NoteEditor({
                 autoFocus
                 placeholder="Cosa avete fatto, preferenze, cosa ricordare."
                 onChange={(event) => setValue(event.target.value)}
-                className="min-h-22 w-full resize-y rounded-[14px] border border-[#707070] bg-card px-3.5 py-3 text-[17px] text-foreground outline-none placeholder:text-[#8a8a8a] focus-visible:border-brand md:text-[15px]"
+                className={cn(
+                    textFieldClassName,
+                    'min-h-24 resize-y py-3 leading-5.5',
+                )}
             />
             <div className="flex items-center gap-2">
                 <span className="mr-auto text-xs text-muted-foreground tabular-nums">
@@ -310,14 +328,14 @@ function NoteEditor({
                     type="button"
                     disabled={saving}
                     onClick={onCancel}
-                    className={softButtonClassName}
+                    className={greyPillButtonClassName}
                 >
                     Annulla
                 </button>
                 <button
                     type="submit"
                     disabled={saving || (blank && !allowEmpty)}
-                    className={cn(brandFilledButtonClassName, 'h-10')}
+                    className={brandFilledButtonClassName}
                 >
                     Salva nota
                 </button>

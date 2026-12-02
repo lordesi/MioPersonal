@@ -4,8 +4,8 @@ import { useId, useState } from 'react';
 import { toast } from 'sonner';
 import {
     brandFilledButtonClassName,
-    outlineButtonClassName,
-    softButtonClassName,
+    smallButtonClassName,
+    textFieldClassName,
 } from '@/components/trainer/ui/styles';
 import { cn } from '@/lib/utils';
 import { note as saveNote } from '@/routes/trainer/sessions';
@@ -53,7 +53,7 @@ export default function SessionNote({
     if (!editing) {
         return note ? (
             <div className={cn('flex flex-col gap-1.5', className)}>
-                <p className="rounded-[14px] bg-[#262626] px-3.5 py-3 text-[15px] leading-5.25 whitespace-pre-line text-foreground">
+                <p className="rounded-[14px] bg-[#1c1e21] px-3.5 py-3 text-[15px] leading-5.25 whitespace-pre-line text-foreground">
                     {note}
                 </p>
                 <button
@@ -72,9 +72,12 @@ export default function SessionNote({
             <button
                 type="button"
                 onClick={() => setEditing(true)}
-                className={cn(outlineButtonClassName, 'self-start', className)}
+                className={cn(
+                    'inline-flex min-h-8 items-center gap-1.5 self-start text-[13px] font-semibold text-brand outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                    className,
+                )}
             >
-                <PencilLine aria-hidden="true" className="size-4" />
+                <PencilLine aria-hidden="true" className="size-3.5" />
                 Aggiungi nota
             </button>
         );
@@ -102,7 +105,10 @@ export default function SessionNote({
                 autoFocus
                 placeholder="Cosa avete fatto, come è andata. Niente dati sulla salute."
                 onChange={(event) => setValue(event.target.value)}
-                className="min-h-22 w-full resize-y rounded-[14px] border border-[#707070] bg-card px-3.5 py-3 text-[17px] text-foreground outline-none placeholder:text-[#8a8a8a] focus-visible:border-brand md:text-[15px]"
+                className={cn(
+                    textFieldClassName,
+                    'min-h-22 resize-y bg-[#1c1e21] py-3 leading-5.5',
+                )}
             />
             <div className="flex gap-2">
                 <button
@@ -112,7 +118,7 @@ export default function SessionNote({
                         setValue(note ?? '');
                         setEditing(false);
                     }}
-                    className={softButtonClassName}
+                    className={cn(smallButtonClassName, 'h-10 bg-[#1c1e21]')}
                 >
                     Annulla
                 </button>

@@ -1,8 +1,11 @@
+import { useState } from 'react';
 import type { CalendarView } from '@/components/trainer/area/calendar-nav';
 import type { SessionRowContext } from '@/components/trainer/calendar/session-row';
 import { SessionRow } from '@/components/trainer/calendar/session-row';
 import { hourRange } from '@/components/trainer/calendar/session-status';
 import { VIEWS } from '@/components/trainer/calendar/types';
+import PillTabs from '@/components/trainer/ui/pill-tabs';
+import { useHorizontalSwipe } from '@/hooks/use-horizontal-swipe';
 import {
     addDays,
     hourLabel,
@@ -36,35 +39,57 @@ export function ViewTabs({
     className?: string;
 }) {
     return (
-        <div
-            role="tablist"
-            aria-label="Vista del calendario"
-            className={cn('flex rounded-full bg-[#121315] p-1', className)}
-        >
-            {VIEWS.map((item) => {
-                const on = item.value === view;
-
-                return (
-                    <button
-                        key={item.value}
-                        type="button"
-                        role="tab"
-                        aria-selected={on}
-                        onClick={() => onChange(item.value)}
-                        className={cn(
-                            'h-10 flex-1 cursor-pointer rounded-full border-0 px-3.5 text-[15px] font-semibold',
-                            focusRing,
-                            on
-                                ? 'bg-[#42D7D9] text-black'
-                                : 'bg-transparent text-foreground',
-                        )}
-                    >
-                        {item.label}
-                    </button>
-                );
-            })}
-        </div>
+        <PillTabs
+            options={VIEWS}
+            value={view}
+            onChange={onChange}
+            label="Vista del calendario"
+            className={className}
+        />
     );
+}
+
+/**
+ * The arrows and the swipe of the calendar: a step to the next (1) or the
+ * previous (-1) day, week or month, within the dates that can be shown. The
+ * period then slides in from the side it came from.
+ */
+export function usePeriodSwipe(
+    view: CalendarView,
+    period: ReturnType<typeof periodOf>,
+    selectedDay: string,
+    show: (view: CalendarView, day: string) => void,
+) {
+    // The day the last step went to, and from which side.
+    const [last, setLast] = useState<{ day: string; step: -1 | 1 } | null>(
+        null,
+    );
+
+    const go = (step: -1 | 1) => {
+        if (step === 1 ? !period.canGoForward : !period.canGoBack) {
+            return;
+        }
+
+        const day = step === 1 ? period.next : period.previous;
+        setLast({ day, step });
+        show(view, day);
+    };
+
+    const { style, ...handlers } = useHorizontalSwipe(go);
+    const sliding = last !== null && last.day === selectedDay;
+
+    return {
+        go,
+        area: { ...handlers, style },
+        className: sliding
+            ? cn(
+                  'animate-in duration-200 fade-in-0 motion-reduce:animate-none',
+                  last.step === 1
+                      ? 'slide-in-from-right-8'
+                      : 'slide-in-from-left-8',
+              )
+            : undefined,
+    };
 }
 
 function Arrow({

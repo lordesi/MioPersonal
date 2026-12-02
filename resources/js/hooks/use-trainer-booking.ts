@@ -55,25 +55,27 @@ export function useTrainerBooking(trainer: TrainerProfile) {
     const [minutes, setMinutes] = useState(
         () => choice.minutes ?? defaultMinutes(choice.service),
     );
-    const [date, setDate] = useState(
-        () => choice.date ?? firstFreeDate(days, minutes),
-    );
+    // No day chosen when the page opens: the times show once the client
+    // picks one (or the day restored after the login).
+    const [date, setDate] = useState<string | null>(choice.date);
     const [start, setStart] = useState<string | null>(choice.start);
     const [booking, setBooking] = useState(false);
 
-    // "Dove": only with more than one place in person (a gym, a studio…).
-    const inPersonPlaces = trainer.places.filter(
-        (place) => place.type !== 'online',
-    );
+    // "Dove vi allenate": every place of the trainer, online included.
+    const places = trainer.places;
     const [placeId, setPlaceId] = useState<number | null>(() => {
         const wanted = Number(
             new URLSearchParams(page.url.split('?')[1] ?? '').get('luogo'),
         );
 
-        return inPersonPlaces.some((place) => place.id === wanted)
-            ? wanted
-            : null;
+        if (places.some((place) => place.id === wanted)) {
+            return wanted;
+        }
+
+        // A single place: already chosen.
+        return places.length === 1 ? places[0].id : null;
     });
+    const place = places.find((item) => item.id === placeId) ?? null;
 
     const service =
         trainer.services.find((item) => item.id === serviceId) ??
@@ -87,6 +89,10 @@ export function useTrainerBooking(trainer: TrainerProfile) {
     const changeMinutes = (newMinutes: number) => {
         setMinutes(newMinutes);
         setStart(null);
+
+        if (date === null) {
+            return;
+        }
 
         const day = days.find((item) => item.date === date);
 
@@ -220,7 +226,8 @@ export function useTrainerBooking(trainer: TrainerProfile) {
         changeDate,
         start,
         setStart,
-        inPersonPlaces,
+        places,
+        place,
         placeId,
         setPlaceId,
         people,
