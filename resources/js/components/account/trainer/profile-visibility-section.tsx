@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { Check, Eye, Pause, Search, UserPlus } from 'lucide-react';
+import { Check, Eye, Pause, Search } from 'lucide-react';
 import { useId, useState } from 'react';
 import TrainerProfileSettingsController from '@/actions/App/Http/Controllers/TrainerProfileSettingsController';
 import SettingSwitch, {
@@ -7,7 +7,15 @@ import SettingSwitch, {
 } from '@/components/account/setting-switch';
 import SettingsSection from '@/components/account/settings-section';
 import { AreaRowGroup, areaButtonClassName } from '@/components/mp/area-bits';
+import SegmentedControl from '@/components/mp/segmented-control';
 import { Input } from '@/components/ui/input';
+import {
+    bookableBy,
+    bookableByNotes,
+    bookableByOptions,
+    bookableBySwitches,
+} from '@/lib/bookable-by';
+import type { BookableBy } from '@/lib/bookable-by';
 import { addDays, romeParts } from '@/lib/calendar';
 import { formatUntilDayShort } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -49,11 +57,15 @@ export function visibilityValue(visibility: TrainerVisibility): string {
         return 'In pausa';
     }
 
+    if (!visibility.acceptsBookings) {
+        return 'Non prenotabile';
+    }
+
     if (!visibility.visibleInSearch) {
         return 'Nascosto';
     }
 
-    return visibility.acceptsNewClients ? 'Online' : 'Solo già seguiti';
+    return visibility.acceptsNewClients ? 'Online' : 'Solo i tuoi clienti';
 }
 
 /** The value of "Metti in pausa" in the list. */
@@ -72,28 +84,36 @@ export function pauseValue(visibility: TrainerVisibility): string {
  */
 function useVisibilitySave(visibility: TrainerVisibility) {
     const [visible, setVisible] = useState(visibility.visibleInSearch);
+    const [bookings, setBookings] = useState(visibility.acceptsBookings);
     const [newClients, setNewClients] = useState(visibility.acceptsNewClients);
     const [error, setError] = useState<string | undefined>();
     const [processing, setProcessing] = useState(false);
 
     const save = (
-        changes: { visible?: boolean; newClients?: boolean },
+        changes: {
+            visible?: boolean;
+            bookings?: boolean;
+            newClients?: boolean;
+        },
         pause?: PauseChoice,
         until?: string,
         onSuccess?: () => void,
     ) => {
         const next = {
             visible: changes.visible ?? visible,
+            bookings: changes.bookings ?? bookings,
             newClients: changes.newClients ?? newClients,
         };
-        const previous = { visible, newClients };
+        const previous = { visible, bookings, newClients };
 
         setVisible(next.visible);
+        setBookings(next.bookings);
         setNewClients(next.newClients);
         router.patch(
             TrainerProfileSettingsController.updateVisibility.url(),
             {
                 visible_in_search: next.visible,
+                accepts_bookings: next.bookings,
                 accepts_new_clients: next.newClients,
                 pause: pause ?? null,
                 pause_until: pause === 'custom' ? (until ?? null) : null,
@@ -109,6 +129,7 @@ function useVisibilitySave(visibility: TrainerVisibility) {
                 },
                 onError: (errors) => {
                     setVisible(previous.visible);
+                    setBookings(previous.bookings);
                     setNewClients(previous.newClients);
                     setError(errors.pause_until);
                 },
@@ -116,7 +137,7 @@ function useVisibilitySave(visibility: TrainerVisibility) {
         );
     };
 
-    return { visible, newClients, error, processing, save };
+    return { visible, bookings, newClients, error, processing, save };
 }
 
 /** The dot of the state: full when online, a ring in pause, grey when off. */
@@ -138,13 +159,20 @@ function StatusDot({ tone }: { tone: 'on' | 'pause' | 'off' }) {
     );
 }
 
-/** "Visibilità del profilo": in the search, and open to new clients. Saved at once. */
+/**
+ * "Visibilità del profilo": in the search, and who can book online (everyone,
+ * only the trainer's clients, nobody). Saved at once.
+ */
 export default function ProfileVisibilitySection(
     visibility: TrainerVisibility,
 ) {
-    const { visible, newClients, processing, save } =
+    const { visible, bookings, newClients, processing, save } =
         useVisibilitySave(visibility);
     const paused = isPaused(visibility);
+    const who = bookableBy({
+        acceptsBookings: bookings,
+        acceptsNewClients: newClients,
+    });
 
     const status = paused
         ? {
@@ -152,29 +180,37 @@ export default function ProfileVisibilitySection(
               title: 'In pausa',
               hint: 'Nessuno può prenotare finché non riprendi',
           }
-        : !visible && !newClients
+        : !bookings
           ? {
                 tone: 'off' as const,
-                title: 'Nascosto e chiuso ai nuovi',
-                hint: 'Solo con il link, prenotano i clienti già seguiti',
+                title: visible
+                    ? 'Non prenotabile online'
+                    : 'Nascosto e non prenotabile',
+                hint: 'Nessuno prenota online, nemmeno i tuoi clienti',
             }
-          : !visible
+          : !visible && !newClients
             ? {
                   tone: 'off' as const,
-                  title: 'Nascosto dalla ricerca',
-                  hint: 'Raggiungibile solo con il link diretto',
+                  title: 'Nascosto, solo i tuoi clienti',
+                  hint: 'Ti prenotano solo i tuoi clienti, dal link',
               }
-            : !newClients
+            : !visible
               ? {
                     tone: 'off' as const,
-                    title: 'Solo clienti già seguiti',
-                    hint: 'Compari nella ricerca, i nuovi non prenotano',
+                    title: 'Nascosto dalla ricerca',
+                    hint: 'Raggiungibile solo con il link diretto',
                 }
-              : {
-                    tone: 'on' as const,
-                    title: 'Online e prenotabile',
-                    hint: 'I clienti ti trovano e prenotano',
-                };
+              : !newClients
+                ? {
+                      tone: 'off' as const,
+                      title: 'Solo i tuoi clienti',
+                      hint: 'Compari nella ricerca, ma i nuovi non possono prenotare',
+                  }
+                : {
+                      tone: 'on' as const,
+                      title: 'Online e prenotabile',
+                      hint: 'I clienti ti trovano e prenotano',
+                  };
 
     return (
         <SettingsSection
@@ -190,7 +226,7 @@ export default function ProfileVisibilitySection(
                 />
             </div>
 
-            <AreaRowGroup title="Ricerca e clienti">
+            <AreaRowGroup title="Ricerca">
                 <SettingSwitch
                     icon={Search}
                     label="Visibile nella ricerca"
@@ -199,14 +235,34 @@ export default function ProfileVisibilitySection(
                     disabled={processing}
                     onCheckedChange={(checked) => save({ visible: checked })}
                 />
-                <SettingSwitch
-                    icon={UserPlus}
-                    label="Accetto nuovi clienti"
-                    description="Spento: prenotano solo i clienti già seguiti"
-                    checked={newClients}
-                    disabled={processing}
-                    onCheckedChange={(checked) => save({ newClients: checked })}
-                />
+            </AreaRowGroup>
+
+            <AreaRowGroup title="Chi può prenotarti online">
+                <div className="flex flex-col gap-2 py-3.5">
+                    <SegmentedControl<BookableBy>
+                        label="Chi può prenotarti online"
+                        tone="fill"
+                        options={bookableByOptions}
+                        value={who}
+                        onValueChange={(choice) => {
+                            if (processing || choice === who) {
+                                return;
+                            }
+
+                            const next = bookableBySwitches(choice, {
+                                acceptsBookings: bookings,
+                                acceptsNewClients: newClients,
+                            });
+                            save({
+                                bookings: next.acceptsBookings,
+                                newClients: next.acceptsNewClients,
+                            });
+                        }}
+                    />
+                    <p className="text-[15px] leading-5 text-muted-foreground">
+                        {bookableByNotes[who]}
+                    </p>
+                </div>
             </AreaRowGroup>
         </SettingsSection>
     );

@@ -8,6 +8,7 @@ import {
     roundButtonClassName,
 } from '@/components/mp/area-bits';
 import type { BadgeTone } from '@/components/mp/area-bits';
+import { directionsHref } from '@/components/client/bookings/booking-blocks';
 import { Initials } from '@/components/trainer/ui/bits';
 import { addDays, romeParts } from '@/lib/calendar';
 import { formatDayLong, formatTime } from '@/lib/format';
@@ -34,7 +35,7 @@ const BADGE_TONES: Record<Badge['tone'], BadgeTone> = {
  * A session or an event of the chosen day in the client's "Home". Closed:
  * who, when and a badge ("Tra 2 h", "Stasera", "In attesa", "Svolta"). Open:
  * the time in big, the place, the package, and Scrivi, Indicazioni and
- * "Vedi dettagli".
+ * "Dettagli".
  */
 export default function DayItemCard({
     item,
@@ -46,7 +47,7 @@ export default function DayItemCard({
     const badge = badgeOf(item, now);
     const time = `${formatTime(item.start)}–${formatTime(item.end)}`;
     const firstName = item.title.split(' ')[0];
-    const online = /online/i.test(item.placeLabel);
+    const directions = directionsHref(item.placeLabel);
 
     return (
         <article
@@ -79,7 +80,7 @@ export default function DayItemCard({
                         {item.title}
                     </span>
                     <span className="truncate text-[15px] leading-5 text-muted-foreground tabular-nums">
-                        {time} · {item.activity}
+                        {open ? item.activity : `${time} · ${item.activity}`}
                     </span>
                 </span>
                 <AreaBadge tone={BADGE_TONES[badge.tone]}>
@@ -102,13 +103,15 @@ export default function DayItemCard({
                         <span className="text-[28px] leading-8.5 font-bold tracking-[-0.01em] text-foreground tabular-nums">
                             {time}
                         </span>
-                        <span className="flex items-center gap-1.5 text-[15px] leading-5 text-muted-foreground">
-                            <MapPin
-                                aria-hidden="true"
-                                className="size-4 shrink-0"
-                            />
-                            {item.placeLabel}
-                        </span>
+                        {item.placeLabel !== '' && (
+                            <span className="flex items-center gap-1.5 text-[15px] leading-5 text-muted-foreground">
+                                <MapPin
+                                    aria-hidden="true"
+                                    className="size-4 shrink-0"
+                                />
+                                {item.placeLabel}
+                            </span>
+                        )}
                         {item.packageLabel && (
                             <span className="mt-1 self-start rounded-full bg-brand-soft px-3 py-1.25 text-[13px] leading-4.5 font-semibold text-brand">
                                 {item.packageLabel}
@@ -134,9 +137,9 @@ export default function DayItemCard({
                                 />
                             </Link>
                         )}
-                        {!online && (
+                        {directions !== null && (
                             <a
-                                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.placeLabel)}`}
+                                href={directions}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 aria-label={`Indicazioni per ${item.placeLabel}`}
@@ -156,7 +159,7 @@ export default function DayItemCard({
                                 'flex-1',
                             )}
                         >
-                            Vedi dettagli
+                            Dettagli
                         </Link>
                     </div>
                 </div>

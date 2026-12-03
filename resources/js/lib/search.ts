@@ -63,7 +63,8 @@ export function modesLabel(modes: SearchMode[]): string {
 }
 
 /** A discipline or a city of the menus. */
-export type SearchOption = { value: string; label: string };
+/** A choice of the search; disciplines also have their group ("Combattimento"…). */
+export type SearchOption = { value: string; label: string; category?: string };
 
 /**
  * URL of the search page, keeping only the filters that are set.

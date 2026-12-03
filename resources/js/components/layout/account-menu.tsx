@@ -200,7 +200,7 @@ function menuGroups(
             help,
             problem,
             {
-                title: 'Diventa un trainer',
+                title: 'Diventa trainer',
                 href: trainerRegister.url(),
                 icon: Dumbbell,
                 hint: 'Crea il tuo profilo, è gratis',

@@ -70,7 +70,7 @@ export default function ReviewReplyCard({
                 </span>
                 <span
                     role="img"
-                    aria-label={`${review.rating} stelle su 5`}
+                    aria-label={`${review.rating} ${review.rating === 1 ? 'stella' : 'stelle'} su 5`}
                     className="shrink-0 tracking-[0.05em] text-brand"
                 >
                     {'★'.repeat(review.rating)}
@@ -102,7 +102,7 @@ export default function ReviewReplyCard({
                         maxLength={REPLY_MAX}
                         value={draft}
                         autoFocus
-                        placeholder={`Rispondi ${replyTo} con gentilezza`}
+                        placeholder="Scrivi la tua risposta"
                         onChange={(event) => {
                             setDraft(event.target.value);
                             setError(undefined);

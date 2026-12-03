@@ -26,7 +26,7 @@ use Illuminate\Support\Str;
  * @property string $region
  * @property string|null $search_name see searchName()
  * @property bool $is_province_capital
- * @property float|null $lat only the provincial capitals have the coordinates
+ * @property float|null $lat the center (database/data/municipality-coordinates.csv; the capitals: cities.csv)
  * @property float|null $lng
  * @property bool $is_active
  * @property Carbon|null $created_at

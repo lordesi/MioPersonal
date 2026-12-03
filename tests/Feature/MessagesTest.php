@@ -149,7 +149,7 @@ class MessagesTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->where('conversations.0.unread', true)
                 ->where('conversations.0.unreadCount', 2)
-                ->where('conversations.0.subtitle', $record->trainerProfile->disciplines->first()?->name));
+                ->missing('conversations.0.subtitle'));
 
         // Opened: read, the dot goes away.
         $this->actingAs($client)

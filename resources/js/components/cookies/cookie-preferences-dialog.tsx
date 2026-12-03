@@ -19,7 +19,7 @@ type CookiePreferencesDialogProps = {
 const necessaryCookies = [
     ['miopersonal-session', 'Sessione e accesso'],
     ['XSRF-TOKEN', 'Protezione dei moduli'],
-    ['remember_web_…', 'Resta collegato'],
+    ['remember_web_…', 'Ricordami'],
     ['sidebar_state', 'Barra laterale aperta o chiusa'],
     ['mp_cookie_consent', 'La tua scelta sui cookie'],
 ];
@@ -54,11 +54,8 @@ export default function CookiePreferencesDialog({
             <DarkDialogBody>
                 <div className="flex flex-col gap-3 text-[15px] leading-5 tracking-[-0.23px] text-muted-foreground md:tracking-normal">
                     <p>
-                        Quando visiti un sito, questo può salvare o leggere
-                        informazioni sul tuo browser, soprattutto sotto forma di
-                        cookie. Riguardano te, le tue preferenze o il tuo
-                        dispositivo e servono a far funzionare il sito come
-                        deve. Di solito non ti identificano direttamente.
+                        I cookie salvano piccole informazioni nel browser per
+                        far funzionare il sito. Di solito non ti identificano.
                     </p>
                     <p>
                         Per sapere cosa raccoglie ogni cookie e chi ne è
@@ -110,11 +107,8 @@ export default function CookiePreferencesDialog({
                     </div>
                     <p className="text-[13px] leading-4.5 tracking-[-0.08px] text-muted-foreground md:tracking-normal">
                         Servono al funzionamento del sito e non si possono
-                        disattivare. Vengono impostati solo in risposta a una
-                        tua azione, come l’accesso, la scelta delle preferenze o
-                        la compilazione di un modulo. Puoi bloccarli dal
-                        browser, ma alcune parti del sito potrebbero smettere di
-                        funzionare.
+                        disattivare. Se li blocchi dal browser, alcune parti
+                        potrebbero non funzionare.
                     </p>
                 </section>
 

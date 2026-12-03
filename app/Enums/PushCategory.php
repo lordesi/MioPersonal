@@ -47,7 +47,7 @@ enum PushCategory: string
         return match ($this) {
             self::Requests => 'Nuove richieste',
             self::Bookings => 'Prenotazioni',
-            self::Cancellations => 'Cancellazioni',
+            self::Cancellations => 'Sedute annullate',
             self::Events => 'Eventi',
             self::Waitlist => 'Posti liberati',
             self::GymLinks => 'Collaborazioni',

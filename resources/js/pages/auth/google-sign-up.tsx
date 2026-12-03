@@ -156,7 +156,7 @@ export default function GoogleSignUp({
                                     >
                                         Termini
                                     </a>{' '}
-                                    e l'
+                                    e l’
                                     <a
                                         href={PRIVACY_HREF}
                                         className="text-brand underline"

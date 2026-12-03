@@ -524,7 +524,7 @@ export default function MessageComposer({
                                 className="flex size-16 items-center justify-center rounded-xl border bg-secondary"
                             >
                                 <LoaderCircle
-                                    aria-label="Preparo la foto"
+                                    aria-label="Preparazione della foto"
                                     className="size-4 animate-spin text-muted-foreground"
                                 />
                             </div>

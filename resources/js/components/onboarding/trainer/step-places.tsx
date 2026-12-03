@@ -345,8 +345,8 @@ function GymPicker({
             </span>
             {gymOptions.length === 0 ? (
                 <p className="text-[13px] leading-4.5 text-muted-foreground">
-                    Nessuna palestra iscritta per ora: scegli “Studio privato” e
-                    collegala più avanti da “Palestre”.
+                    Nessuna palestra iscritta per ora: scegli «Studio privato» e
+                    collegala più avanti da «Palestre».
                 </p>
             ) : (
                 <OptionsMenu

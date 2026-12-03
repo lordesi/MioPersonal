@@ -52,11 +52,11 @@ class BookingRequested extends Notification implements ShouldQueue
         $booking = $this->booking;
         $client = $booking->client?->publicName() ?? 'un cliente';
         $when = BookingMailData::day($booking).' alle '.BookingMailData::hour($booking)
-            .($booking->repeat_weekly ? ' · ripetuta ogni settimana' : '');
+            .($booking->repeat_weekly ? ' · ogni settimana' : '');
 
         return $this->pushMessage(
             $this->alreadyConfirmed ? "Nuova prenotazione: {$client}" : "Nuova richiesta da {$client}",
-            $this->alreadyConfirmed ? $when : "{$when}. Conferma o rifiuta dall’app.",
+            $this->alreadyConfirmed ? $when : "{$when}. Conferma o rifiuta.",
             route($this->alreadyConfirmed ? 'trainer.today' : 'trainer.requests'),
             "booking-{$booking->id}",
         );

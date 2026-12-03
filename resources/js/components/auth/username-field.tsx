@@ -130,7 +130,7 @@ export default function UsernameField({
                         <span className="flex items-center gap-2 text-[#ff9230] md:shrink-0 md:gap-1.5">
                             <Lock className="size-4 shrink-0" aria-hidden />
                             <span className="md:hidden">
-                                Scegli bene: l’username non si può cambiare.
+                                Scegli bene: lo username non si può cambiare.
                             </span>
                             <span className="hidden md:inline">
                                 Non si può cambiare
@@ -155,7 +155,7 @@ export default function UsernameField({
                         )}
                         <span className="flex items-center gap-1 font-medium text-foreground">
                             <Lock className="size-3.5 shrink-0" aria-hidden />
-                            Scegli bene: l’username non si può cambiare.
+                            Scegli bene: lo username non si può cambiare.
                         </span>
                     </span>
                 )

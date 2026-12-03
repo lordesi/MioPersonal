@@ -6,6 +6,7 @@ import ComboField, { findOption } from '@/components/mp/combo-field';
 import type { ComboOption } from '@/components/mp/combo-field';
 import { Spinner } from '@/components/ui/spinner';
 import { useLocateCity } from '@/hooks/use-locate-city';
+import type { LocatedCity } from '@/hooks/use-locate-city';
 import { rememberCities } from '@/lib/municipalities';
 import { cn } from '@/lib/utils';
 import type { CatalogOption, CityWithCoordinates } from '@/types';
@@ -153,9 +154,9 @@ function LocateButton({
     onFound,
 }: {
     cities: readonly CityWithCoordinates[];
-    onFound: (city: CityWithCoordinates) => void;
+    onFound: (city: LocatedCity) => void;
 }) {
-    const { locate, locating, error } = useLocateCity([...cities], onFound);
+    const { locate, locating, error } = useLocateCity(cities, onFound);
 
     return (
         <div className="mb-1.5 flex flex-col gap-1 border-b border-border pb-1.5">

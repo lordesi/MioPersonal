@@ -28,7 +28,7 @@ type StepProps = {
 };
 
 const CONTACTS_NOTE =
-    'Non inserire contatti: arrivano al cliente dopo l’accettazione.';
+    'Non inserire contatti: il cliente li riceve dopo la conferma.';
 
 /** The chosen file, or the photo already saved. */
 export function usePhotoPreview(draft: TrainerDraft): string | null {

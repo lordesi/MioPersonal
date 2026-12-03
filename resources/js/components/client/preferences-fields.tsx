@@ -7,7 +7,6 @@ import {
     Navigation,
     Sun,
     Sunrise,
-    Target,
     Plus,
     Upload,
     User,
@@ -15,22 +14,28 @@ import {
     Video,
 } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
-import type { ChangeEvent } from 'react';
+import type { ChangeEvent, ReactNode } from 'react';
 import CompleteProfileController from '@/actions/App/Http/Controllers/CompleteProfileController';
 import AboutFields from '@/components/client/about-fields';
 import PhotoCropDialog from '@/components/client/photo-crop-dialog';
+import FormSection from '@/components/client/form-section';
 import { Field, pillClassName } from '@/components/client/profile-field';
-import AccordionSection from '@/components/client/accordion-section';
 import CityField from '@/components/mp/city-field';
 import UserAvatar from '@/components/shared/user-avatar';
-import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useInitials } from '@/hooks/use-initials';
+import {
+    LOCATION_ERROR,
+    locateCity,
+    locationErrorMessage,
+} from '@/hooks/use-locate-city';
+import {
+    chipClassName,
+    greyPillButtonClassName,
+} from '@/components/trainer/ui/styles';
 import { formatPrice } from '@/lib/format';
-import { closestCity, currentPosition, PositionError } from '@/lib/geo';
 import { groupByCategory } from '@/lib/catalog';
-import { useCityLabels } from '@/lib/municipalities';
 import { cn } from '@/lib/utils';
 import type { CatalogOption, CityWithCoordinates } from '@/types';
 
@@ -68,11 +73,6 @@ const PHOTO_TOO_BIG = 'La foto è troppo pesante: massimo 5 MB.';
 /** As in CompleteProfileController::updatePhoto (mimes:jpg,jpeg,png). */
 const PHOTO_TYPES = ['image/jpeg', 'image/png'];
 const PHOTO_WRONG_TYPE = 'La foto deve essere un’immagine JPG o PNG.';
-
-const LOCATION_ERROR =
-    'Non riusciamo a leggere la tua posizione: scegli la città dall’elenco.';
-const LOCATION_DENIED =
-    'Hai bloccato la posizione: attivala dalle impostazioni del browser o scegli la città dall’elenco.';
 
 export function budgetLabel(cents: number | null): string {
     if (cents === null) {
@@ -175,13 +175,16 @@ type PreferencesFieldsProps = {
     /** The provincial capitals, for "Usa la mia posizione". */
     cities: CityWithCoordinates[];
     birthYears: BirthYears;
+    /** "Foto profilo", at the top of the first column. */
+    photo?: ReactNode;
 };
 
 /**
  * The numbered sections of "Completa il tuo profilo" (after the sign-up)
  * and "Modifica profilo" (client area): photo, where and how, goal and
  * disciplines, when and budget, and "Su di te" for the trainers (AboutFields).
- * The page adds its title and buttons.
+ * The page adds its title and buttons. Drawn like the trainer's "Modifica
+ * profilo": sections always open, in two columns on wide screens.
  */
 export default function PreferencesFields({
     data,
@@ -190,10 +193,10 @@ export default function PreferencesFields({
     goals,
     cities,
     birthYears,
+    photo,
 }: PreferencesFieldsProps) {
-    const cityName = useCityLabels(data.city ? [data.city] : []);
     const [locating, setLocating] = useState(false);
-    // "Uso la tua posizione" until the city is changed by hand.
+    // "Posizione trovata" until the city is changed by hand.
     const [located, setLocated] = useState(false);
     const [locationError, setLocationError] = useState<string | null>(null);
 
@@ -201,10 +204,8 @@ export default function PreferencesFields({
         setLocating(true);
         setLocationError(null);
 
-        currentPosition()
-            .then((position) => {
-                const city = closestCity(cities, position);
-
+        locateCity(cities)
+            .then((city) => {
                 if (city) {
                     setData('city', city.value);
                     setLocated(true);
@@ -213,306 +214,281 @@ export default function PreferencesFields({
                 }
             })
             .catch((error: unknown) =>
-                setLocationError(
-                    error instanceof PositionError && error.problem === 'denied'
-                        ? LOCATION_DENIED
-                        : LOCATION_ERROR,
-                ),
+                setLocationError(locationErrorMessage(error)),
             )
             .finally(() => setLocating(false));
     };
-
-    // Under the titles of the closed sections: what is chosen.
-    const whereSummary =
-        [
-            data.city ? cityName(data.city) : null,
-            trainingModes.find((mode) => mode.value === data.mode)?.label,
-        ]
-            .filter(Boolean)
-            .join(' · ') || 'Città e modalità';
-    const goalSummary =
-        goals.find((goal) => goal.value === data.goal)?.label ??
-        'Obiettivo e discipline';
-    const whenSummary = [
-        data.times.length === 0
-            ? 'Qualsiasi momento'
-            : data.times.length === 1
-              ? (preferredTimes.find((time) => time.value === data.times[0])
-                    ?.label ?? '1 fascia')
-              : `${data.times.length} fasce`,
-        budgetLabel(data.budget_max_cents),
-    ].join(' · ');
 
     let locateLabel = 'Usa la mia posizione attuale';
 
     if (locating) {
         locateLabel = 'Cerco la tua posizione…';
     } else if (located) {
-        locateLabel = 'Uso la tua posizione';
+        locateLabel = 'Posizione trovata';
     }
 
     return (
-        <>
-            <AccordionSection
-                title="Dove e come"
-                summary={whereSummary}
-                defaultOpen
-            >
-                <div className="flex flex-col gap-2">
-                    <span className="text-sm leading-none font-semibold">
-                        In che città ti alleni
-                    </span>
-                    <div className="flex flex-wrap items-center gap-2.5">
-                        <CityField
-                            label="In che città ti alleni"
-                            placeholder="Scegli la città"
-                            value={data.city ?? ''}
-                            onChange={(slug) => {
-                                setData('city', slug === '' ? null : slug);
-                                setLocated(false);
-                            }}
-                            tone="field"
-                            className="flex-[1_1_260px]"
-                        />
-                        <Button
-                            type="button"
-                            variant="outline"
-                            disabled={locating}
-                            onClick={locate}
-                            className={cn(
-                                'h-12 rounded-xl px-4 font-semibold',
-                                located &&
-                                    'border-foreground bg-foreground text-background hover:bg-foreground/90 hover:text-background',
-                            )}
-                        >
-                            {located ? (
-                                <Check aria-hidden="true" />
-                            ) : (
-                                <Navigation aria-hidden="true" />
-                            )}
-                            {locateLabel}
-                        </Button>
-                    </div>
-                    {locationError && (
-                        <p
-                            role="status"
-                            className="text-sm text-muted-foreground"
-                        >
-                            {locationError}
-                        </p>
-                    )}
-                </div>
-
-                <Field label="Come preferisci allenarti">
-                    {(labelId) => (
-                        <ToggleGroup
-                            type="single"
-                            aria-labelledby={labelId}
-                            value={data.mode ?? ''}
-                            // A second click on the chosen one gives '': it stays chosen.
-                            onValueChange={(mode) =>
-                                mode !== '' && setData('mode', mode)
-                            }
-                            className="grid grid-cols-3 gap-1 rounded-[14px] bg-secondary p-1"
-                        >
-                            {trainingModes.map(
-                                ({ value, label, icon: Icon }) => (
-                                    <ToggleGroupItem
-                                        key={value}
-                                        value={value}
-                                        // Phones: without the icon "In presenza" stays on one line.
-                                        className="h-10.5 rounded-[10px] px-2.5 text-muted-foreground first:rounded-[10px] last:rounded-[10px] hover:bg-transparent hover:text-foreground data-[state=on]:bg-foreground data-[state=on]:font-semibold data-[state=on]:text-background max-sm:[&_svg]:hidden"
-                                    >
-                                        <Icon aria-hidden="true" />
-                                        {label}
-                                    </ToggleGroupItem>
-                                ),
-                            )}
-                        </ToggleGroup>
-                    )}
-                </Field>
-            </AccordionSection>
-
-            <AccordionSection title="Cosa cerchi" summary={goalSummary}>
-                <Field label="Il tuo obiettivo" hint="Scegline uno">
-                    {(labelId) => (
-                        <ToggleGroup
-                            type="single"
-                            aria-labelledby={labelId}
-                            value={data.goal ?? ''}
-                            onValueChange={(goal) =>
-                                goal !== '' && setData('goal', goal)
-                            }
-                            className="flex-wrap gap-2"
-                        >
-                            {goals.map((goal) => (
-                                <ToggleGroupItem
-                                    key={goal.value}
-                                    value={goal.value}
-                                    className={cn(
-                                        pillClassName,
-                                        'border-dashed border-muted-foreground/60 data-[state=on]:border-solid',
-                                    )}
-                                >
-                                    {data.goal === goal.value ? (
-                                        <Check
-                                            aria-hidden="true"
-                                            strokeWidth={3}
-                                            className="size-3.5"
-                                        />
-                                    ) : (
-                                        <Target
-                                            aria-hidden="true"
-                                            className="size-3.5"
-                                        />
-                                    )}
-                                    {goal.label}
-                                </ToggleGroupItem>
-                            ))}
-                        </ToggleGroup>
-                    )}
-                </Field>
-
-                <div aria-hidden="true" className="h-px bg-border" />
-
-                <Field
-                    label="Discipline che ti interessano"
-                    hint={countHint(
-                        data.disciplines.length,
-                        'Anche più di una',
-                        'scelta',
-                        'scelte',
-                    )}
+        <div className="flex flex-col gap-12 lg:grid lg:grid-cols-2 lg:items-start lg:gap-14">
+            <div className="flex min-w-0 flex-col gap-12">
+                {photo}
+                <FormSection
+                    title="Dove e come"
+                    note="La città e il modo in cui vuoi allenarti."
                 >
-                    {(labelId) => (
-                        <div className="flex flex-col gap-3">
-                            {groupByCategory(disciplines).map((group) => {
-                                const inGroup = group.options.map(
-                                    (option) => option.value,
-                                );
-
-                                return (
-                                    <div
-                                        key={group.category}
-                                        className="flex flex-col gap-2"
-                                    >
-                                        <span
-                                            id={`${labelId}-${inGroup[0]}`}
-                                            className="text-[13px] font-semibold text-muted-foreground"
-                                        >
-                                            {group.category}
-                                        </span>
-                                        <ToggleGroup
-                                            type="multiple"
-                                            aria-labelledby={`${labelId} ${labelId}-${inGroup[0]}`}
-                                            value={data.disciplines.filter(
-                                                (slug) =>
-                                                    inGroup.includes(slug),
-                                            )}
-                                            onValueChange={(chosen) =>
-                                                setData('disciplines', [
-                                                    ...data.disciplines.filter(
-                                                        (slug) =>
-                                                            !inGroup.includes(
-                                                                slug,
-                                                            ),
-                                                    ),
-                                                    ...chosen,
-                                                ])
-                                            }
-                                            className="flex-wrap gap-2"
-                                        >
-                                            {group.options.map((discipline) => (
-                                                <ToggleGroupItem
-                                                    key={discipline.value}
-                                                    value={discipline.value}
-                                                    className={pillClassName}
-                                                >
-                                                    {data.disciplines.includes(
-                                                        discipline.value,
-                                                    ) && (
-                                                        <Check
-                                                            aria-hidden="true"
-                                                            strokeWidth={3}
-                                                            className="size-3.5"
-                                                        />
-                                                    )}
-                                                    {discipline.label}
-                                                </ToggleGroupItem>
-                                            ))}
-                                        </ToggleGroup>
-                                    </div>
-                                );
-                            })}
+                    <div className="flex flex-col gap-2">
+                        <span className="text-sm leading-none font-semibold">
+                            In che città ti alleni
+                        </span>
+                        <div className="flex flex-wrap items-center gap-2.5">
+                            <CityField
+                                label="In che città ti alleni"
+                                placeholder="Scegli la città"
+                                value={data.city ?? ''}
+                                onChange={(slug) => {
+                                    setData('city', slug === '' ? null : slug);
+                                    setLocated(false);
+                                }}
+                                tone="field"
+                                className="flex-[1_1_260px]"
+                            />
+                            <button
+                                type="button"
+                                disabled={locating}
+                                onClick={locate}
+                                className={cn(
+                                    greyPillButtonClassName,
+                                    'h-12 self-auto',
+                                    located && 'text-brand',
+                                )}
+                            >
+                                {located ? (
+                                    <Check aria-hidden="true" />
+                                ) : (
+                                    <Navigation aria-hidden="true" />
+                                )}
+                                {locateLabel}
+                            </button>
                         </div>
-                    )}
-                </Field>
-            </AccordionSection>
+                        {locationError && (
+                            <p
+                                role="status"
+                                className="text-sm text-muted-foreground"
+                            >
+                                {locationError}
+                            </p>
+                        )}
+                    </div>
 
-            <AccordionSection title="Quando e budget" summary={whenSummary}>
-                <Field
-                    label="Quando preferisci allenarti"
-                    // Nothing until a time is chosen, then "2 scelti".
-                    hint={countHint(data.times.length, '', 'scelto', 'scelti')}
-                >
-                    {(labelId) => (
-                        <ToggleGroup
-                            type="multiple"
-                            aria-labelledby={labelId}
-                            value={data.times}
-                            onValueChange={(chosen) => setData('times', chosen)}
-                            className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,140px),1fr))] gap-2"
-                        >
-                            {preferredTimes.map(
-                                ({ value, label, icon: Icon }) => {
-                                    const chosen = data.times.includes(value);
-
-                                    return (
+                    <Field label="Come preferisci allenarti">
+                        {(labelId) => (
+                            <ToggleGroup
+                                type="single"
+                                aria-labelledby={labelId}
+                                value={data.mode ?? ''}
+                                // A second click on the chosen one gives '': it stays chosen.
+                                onValueChange={(mode) =>
+                                    mode !== '' && setData('mode', mode)
+                                }
+                                className="grid grid-cols-3 gap-1 rounded-[14px] bg-card p-1"
+                            >
+                                {trainingModes.map(
+                                    ({ value, label, icon: Icon }) => (
                                         <ToggleGroupItem
                                             key={value}
                                             value={value}
-                                            className="h-12 justify-start gap-2.5 rounded-[14px] border bg-card pr-3 pl-3.5 text-foreground first:rounded-[14px] last:rounded-[14px] hover:bg-secondary hover:text-foreground data-[state=on]:border-foreground data-[state=on]:bg-foreground data-[state=on]:text-background data-[state=on]:hover:bg-foreground/90"
+                                            // Phones: without the icon "In presenza" stays on one line.
+                                            className="h-10.5 rounded-[10px] px-2.5 text-muted-foreground first:rounded-[10px] last:rounded-[10px] hover:bg-transparent hover:text-foreground data-[state=on]:bg-primary data-[state=on]:font-semibold data-[state=on]:text-primary-foreground max-sm:[&_svg]:hidden"
                                         >
                                             <Icon aria-hidden="true" />
-                                            <span className="flex-1 text-left">
-                                                {label}
-                                            </span>
+                                            {label}
+                                        </ToggleGroupItem>
+                                    ),
+                                )}
+                            </ToggleGroup>
+                        )}
+                    </Field>
+                </FormSection>
+
+                <FormSection
+                    title="Cosa cerchi"
+                    note="Il tuo obiettivo e le discipline: servono a trovarti i trainer giusti."
+                >
+                    <Field label="Il tuo obiettivo" hint="Scegline uno">
+                        {(labelId) => (
+                            <ToggleGroup
+                                type="single"
+                                aria-labelledby={labelId}
+                                value={data.goal ?? ''}
+                                onValueChange={(goal) =>
+                                    goal !== '' && setData('goal', goal)
+                                }
+                                className="flex-wrap gap-2"
+                            >
+                                {goals.map((goal) => (
+                                    <ToggleGroupItem
+                                        key={goal.value}
+                                        value={goal.value}
+                                        className={pillClassName}
+                                    >
+                                        {goal.label}
+                                    </ToggleGroupItem>
+                                ))}
+                            </ToggleGroup>
+                        )}
+                    </Field>
+
+                    <Field
+                        label="Discipline che ti interessano"
+                        hint={countHint(
+                            data.disciplines.length,
+                            'Anche più di una',
+                            'scelta',
+                            'scelte',
+                        )}
+                    >
+                        {(labelId) => (
+                            <div className="flex flex-col gap-3">
+                                {groupByCategory(disciplines).map((group) => {
+                                    const inGroup = group.options.map(
+                                        (option) => option.value,
+                                    );
+
+                                    return (
+                                        <div
+                                            key={group.category}
+                                            className="flex flex-col gap-2"
+                                        >
                                             <span
-                                                aria-hidden="true"
+                                                id={`${labelId}-${inGroup[0]}`}
+                                                className="text-[13px] font-semibold text-muted-foreground"
+                                            >
+                                                {group.category}
+                                            </span>
+                                            <ToggleGroup
+                                                type="multiple"
+                                                aria-labelledby={`${labelId} ${labelId}-${inGroup[0]}`}
+                                                value={data.disciplines.filter(
+                                                    (slug) =>
+                                                        inGroup.includes(slug),
+                                                )}
+                                                onValueChange={(chosen) =>
+                                                    setData('disciplines', [
+                                                        ...data.disciplines.filter(
+                                                            (slug) =>
+                                                                !inGroup.includes(
+                                                                    slug,
+                                                                ),
+                                                        ),
+                                                        ...chosen,
+                                                    ])
+                                                }
+                                                className="flex-wrap gap-2"
+                                            >
+                                                {group.options.map(
+                                                    (discipline) => (
+                                                        <ToggleGroupItem
+                                                            key={
+                                                                discipline.value
+                                                            }
+                                                            value={
+                                                                discipline.value
+                                                            }
+                                                            className={
+                                                                pillClassName
+                                                            }
+                                                        >
+                                                            {discipline.label}
+                                                        </ToggleGroupItem>
+                                                    ),
+                                                )}
+                                            </ToggleGroup>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        )}
+                    </Field>
+                </FormSection>
+            </div>
+
+            <div className="flex min-w-0 flex-col gap-12">
+                <FormSection
+                    title="Quando e budget"
+                    note="I momenti in cui puoi e quanto vuoi spendere a seduta."
+                >
+                    <Field
+                        label="Quando preferisci allenarti"
+                        // Nothing until a time is chosen, then "2 scelti".
+                        hint={countHint(
+                            data.times.length,
+                            '',
+                            'scelto',
+                            'scelti',
+                        )}
+                    >
+                        {(labelId) => (
+                            <ToggleGroup
+                                type="multiple"
+                                aria-labelledby={labelId}
+                                value={data.times}
+                                onValueChange={(chosen) =>
+                                    setData('times', chosen)
+                                }
+                                className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,140px),1fr))] gap-2"
+                            >
+                                {preferredTimes.map(
+                                    ({ value, label, icon: Icon }) => {
+                                        const chosen =
+                                            data.times.includes(value);
+
+                                        return (
+                                            <ToggleGroupItem
+                                                key={value}
+                                                value={value}
                                                 className={cn(
-                                                    'flex size-4.5 flex-none items-center justify-center rounded-md',
-                                                    chosen
-                                                        ? 'bg-background text-foreground'
-                                                        : 'border-[1.5px] border-input text-transparent',
+                                                    chipClassName(chosen),
+                                                    'h-12 justify-start gap-2.5 rounded-[14px] border-0 pr-3 pl-3.5 first:rounded-[14px] last:rounded-[14px] hover:bg-card data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:hover:bg-primary/90',
                                                 )}
                                             >
-                                                <Check
-                                                    strokeWidth={4}
-                                                    className="size-2.5!"
-                                                />
-                                            </span>
-                                        </ToggleGroupItem>
-                                    );
-                                },
-                            )}
-                        </ToggleGroup>
-                    )}
-                </Field>
+                                                <Icon aria-hidden="true" />
+                                                <span className="flex-1 text-left">
+                                                    {label}
+                                                </span>
+                                                <span
+                                                    aria-hidden="true"
+                                                    className={cn(
+                                                        'flex size-4.5 flex-none items-center justify-center rounded-md',
+                                                        chosen
+                                                            ? 'bg-black text-brand'
+                                                            : 'border-[1.5px] border-field text-transparent',
+                                                    )}
+                                                >
+                                                    <Check
+                                                        strokeWidth={4}
+                                                        className="size-2.5!"
+                                                    />
+                                                </span>
+                                            </ToggleGroupItem>
+                                        );
+                                    },
+                                )}
+                            </ToggleGroup>
+                        )}
+                    </Field>
 
-                <div aria-hidden="true" className="h-px bg-border" />
+                    <BudgetField
+                        value={data.budget_max_cents}
+                        onChange={(cents) => setData('budget_max_cents', cents)}
+                    />
+                </FormSection>
 
-                <BudgetField
-                    value={data.budget_max_cents}
-                    onChange={(cents) => setData('budget_max_cents', cents)}
+                <AboutFields
+                    data={data}
+                    setData={setData}
+                    birthYears={birthYears}
                 />
-            </AccordionSection>
-
-            <AboutFields
-                data={data}
-                setData={setData}
-                birthYears={birthYears}
-            />
-        </>
+            </div>
+        </div>
     );
 }
 
@@ -536,7 +512,7 @@ function BudgetField({
                     {budgetLabel(value)}
                 </span>
             </div>
-            <div className="flex flex-col gap-2 rounded-2xl border bg-secondary/50 px-4 pt-3.5 pb-2.5">
+            <div className="flex flex-col gap-2 rounded-2xl bg-card px-4 pt-3.5 pb-2.5">
                 <Slider
                     min={BUDGET_MIN_CENTS}
                     max={BUDGET_MAX_CENTS}

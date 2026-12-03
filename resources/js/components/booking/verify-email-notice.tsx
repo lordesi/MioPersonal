@@ -31,8 +31,8 @@ export default function VerifyEmailNotice({
             <div className="flex flex-col gap-1">
                 <strong className="font-semibold">Conferma la tua email</strong>
                 <span className="text-muted-foreground">
-                    Abbiamo mandato un link a {email}: serve per ricevere la
-                    conferma di {trainerFirstName}.
+                    Apri il link che ti abbiamo mandato a {email}: serve per
+                    ricevere la risposta di {trainerFirstName}.
                 </span>
                 <button
                     type="button"

@@ -48,6 +48,8 @@ class TrainerProfileHubController extends Controller
             'visibility' => $profile === null ? null : [
                 'visibleInSearch' => $profile->visible_in_search,
                 'acceptsNewClients' => $profile->accepts_new_clients,
+                // "Nessuno" of "Chi può prenotarti".
+                'acceptsBookings' => $profile->acceptsBookings(),
                 'pausedUntil' => $pausedUntil?->setTimezone(TrainerSlots::TIMEZONE)->toDateString(),
                 'paused' => $profile->paused_at !== null,
             ],

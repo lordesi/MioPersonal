@@ -65,7 +65,7 @@ export default function Profile({
     const favoritesCount = auth.favoritesCount ?? 0;
 
     const stats = [
-        { value: sessionsDone, label: 'Sedute fatte' },
+        { value: sessionsDone, label: 'Sedute svolte' },
         { value: trainersCount, label: 'Trainer' },
         { value: favoritesCount, label: 'Preferiti' },
     ];
@@ -202,7 +202,7 @@ export default function Profile({
                 open={askLogout}
                 onOpenChange={setAskLogout}
                 title="Vuoi uscire?"
-                description="Potrai rientrare quando vuoi con la tua email."
+                description="Potrai rientrare quando vuoi."
             >
                 <div className="flex flex-col gap-2.5 md:flex-row-reverse md:justify-start">
                     <Link

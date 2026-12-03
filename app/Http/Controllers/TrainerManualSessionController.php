@@ -52,13 +52,13 @@ class TrainerManualSessionController extends Controller
             'new_client.name.required_with' => 'Scrivi il nome del cliente.',
             'new_client.email.email' => 'Scrivi un’email valida.',
             'new_client.phone.regex' => 'Il telefono può avere solo numeri, spazi e +.',
-            'service_id.required' => 'Scegli la seduta.',
+            'service_id.required' => 'Scegli il servizio.',
             'date.*' => 'Scegli il giorno.',
             'time.*' => 'Scegli l’ora.',
             'note.max' => 'La nota può avere al massimo '.TrainerSessionNoteController::NOTE_MAX.' caratteri.',
         ]);
 
-        $service = $profile->services()->find((int) $data['service_id']) ?? throw ValidationException::withMessages(['service_id' => 'Scegli una delle tue sedute.']);
+        $service = $profile->services()->find((int) $data['service_id']) ?? throw ValidationException::withMessages(['service_id' => 'Scegli uno dei tuoi servizi.']);
         $place = isset($data['place_id']) ? $profile->places()->find((int) $data['place_id']) : null;
         $start = CarbonImmutable::createFromFormat('Y-m-d H:i', "{$data['date']} {$data['time']}", 'Europe/Rome')
             ?? throw ValidationException::withMessages(['date' => 'Scegli il giorno.']);
@@ -78,7 +78,7 @@ class TrainerManualSessionController extends Controller
         }
 
         if ($record->isRegistered()) {
-            Inertia::flash('toast', ['type' => 'success', 'message' => "Proposta inviata: {$record->user?->first_name} riceverà una notifica per accettarla."]);
+            Inertia::flash('toast', ['type' => 'success', 'message' => 'Proposta inviata: la seduta è confermata quando il cliente accetta.']);
 
             return back();
         }

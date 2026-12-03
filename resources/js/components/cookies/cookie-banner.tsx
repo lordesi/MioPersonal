@@ -51,8 +51,8 @@ export default function CookieBanner({
                 >
                     <div className="flex min-w-0 flex-1 flex-col gap-1.5 md:gap-3">
                         <DialogPrimitive.Title className="text-[18px] leading-6 font-bold tracking-[-0.26px] md:text-[28px] md:leading-[1.12] md:font-light md:tracking-[-0.035em]">
-                            Migliora la tua{' '}
-                            <strong className="font-bold">esperienza</strong>
+                            Solo cookie{' '}
+                            <strong className="font-bold">tecnici</strong>
                         </DialogPrimitive.Title>
                         <p
                             id="cookie-banner-text"
@@ -72,10 +72,7 @@ export default function CookieBanner({
                             </span>
                             <span className="hidden md:inline">
                                 Usiamo solo i cookie necessari per far
-                                funzionare il sito: mantengono l’accesso,
-                                proteggono i moduli e ricordano le tue
-                                preferenze. Non si possono disattivare. Per
-                                saperne di più leggi la{' '}
+                                funzionare il sito. Dettagli nella{' '}
                                 <Link
                                     href={cookies.url()}
                                     className={policyLinkClassName}

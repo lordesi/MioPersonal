@@ -5,6 +5,7 @@ use App\Actions\Bookings\GenerateSeries;
 use App\Actions\Bookings\SendSessionReminders;
 use App\Actions\Bookings\SendTrainerDailySummaries;
 use App\Actions\Catalog\ImportMunicipalities;
+use App\Actions\Catalog\ImportMunicipalityCoordinates;
 use App\Actions\GroupSessions\SendGroupSessionReminders;
 use App\Actions\Trainer\DeleteTrainerProfile;
 use App\Actions\Trainer\RelinkServices;
@@ -425,6 +426,10 @@ Artisan::command('municipalities:import {file : The ISTAT CSV} {--force : Also w
     }
 
     $this->info("Added {$result['added']}, updated {$result['updated']} (of which {$result['linked']} linked to their ISTAT code), switched off {$result['switched_off']}.");
+
+    // The centers of the new ones (database/data/municipality-coordinates.csv).
+    $located = app(ImportMunicipalityCoordinates::class)();
+    $this->info("Coordinates added to {$located} municipalities.");
 
     return 0;
 })->purpose('Import or update the Italian municipalities from the ISTAT CSV');

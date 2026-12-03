@@ -48,6 +48,28 @@ class CatalogApiTest extends TestCase
         $this->assertNotContains('beginner', array_column($goals, 'slug'));
     }
 
+    public function test_the_nearest_municipality_is_the_one_whose_center_is_closest()
+    {
+        City::factory()->create(['name' => 'Bussero', 'slug' => 'bussero', 'province_code' => 'MI', 'region' => 'Lombardia', 'istat_code' => '015040', 'lat' => 45.53333, 'lng' => 9.36667]);
+        City::factory()->create(['name' => 'Agrate Brianza', 'slug' => 'agrate-brianza', 'province_code' => 'MB', 'region' => 'Lombardia', 'istat_code' => '108001', 'lat' => 45.57833, 'lng' => 9.35222]);
+
+        // Bussero, not the capital Monza (CatalogSeeder) nor Agrate a few km north.
+        $this->getJson(route('api.nearest-municipality', ['lat' => 45.53, 'lng' => 9.37]))
+            ->assertOk()
+            ->assertJsonPath('data.slug', 'bussero')
+            ->assertJsonPath('data.label', 'Bussero (MI)');
+
+        $this->getJson(route('api.nearest-municipality', ['lat' => 45.58, 'lng' => 9.35]))
+            ->assertJsonPath('data.slug', 'agrate-brianza');
+
+        // At sea, far from every municipality.
+        $this->getJson(route('api.nearest-municipality', ['lat' => 40.0, 'lng' => 5.0]))
+            ->assertOk()
+            ->assertJsonPath('data', null);
+
+        $this->getJson(route('api.nearest-municipality', ['lat' => 'north']))->assertUnprocessable();
+    }
+
     public function test_the_municipalities_are_found_by_the_start_of_a_word_without_case_or_accents()
     {
         City::factory()->create(['name' => 'Bergamasco', 'slug' => 'bergamasco', 'province_code' => 'AL', 'region' => 'Piemonte', 'istat_code' => '006013']);

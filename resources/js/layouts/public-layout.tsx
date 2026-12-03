@@ -1,9 +1,11 @@
 import { usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
+import ClientSidebar from '@/components/layout/client/client-sidebar';
 import ClientTabBar from '@/components/layout/client/client-tab-bar';
 import GuestTabBar from '@/components/layout/guest-tab-bar';
 import PublicFooter from '@/components/layout/public-footer';
 import PublicHeader from '@/components/layout/public-header';
+import TrainerSidebar from '@/components/layout/trainer/trainer-sidebar';
 import TrainerTabBar from '@/components/layout/trainer/trainer-tab-bar';
 import DarkHeader from '@/components/mp/dark-header';
 import { isExplorePage } from '@/lib/explore-pages';
@@ -47,20 +49,29 @@ export default function PublicLayout({
     const page = usePage();
     const tabs = exploreTabs(page.component, page.props);
     const showTabs = tabs !== null;
+    const sidebar = searchSidebar(page.component, page.props);
 
     if (DARK_PAGES.includes(page.component)) {
         return (
-            <div className="theme-dark relative flex min-h-screen flex-col">
-                <DarkHeader
-                    className={
-                        hideHeaderOnMobile ? 'hidden md:block' : undefined
-                    }
-                />
-                <main className="flex flex-1 flex-col">{children}</main>
-                <PublicFooter
-                    variant="dark"
-                    className={showTabs ? 'max-md:pb-28' : undefined}
-                />
+            <div className="theme-dark relative flex min-h-screen">
+                {sidebar && (
+                    // The trainer's menu is fixed to the window: this keeps its room too.
+                    <div className="hidden w-25 shrink-0 pt-4 pl-4 md:block">
+                        {sidebar}
+                    </div>
+                )}
+                <div className="relative flex min-w-0 flex-1 flex-col">
+                    <DarkHeader
+                        className={
+                            hideHeaderOnMobile ? 'hidden md:block' : undefined
+                        }
+                    />
+                    <main className="flex flex-1 flex-col">{children}</main>
+                    <PublicFooter
+                        variant="dark"
+                        className={showTabs ? 'max-md:pb-28' : undefined}
+                    />
+                </div>
                 {tabs}
             </div>
         );
@@ -76,6 +87,46 @@ export default function PublicLayout({
             {tabs}
         </div>
     );
+}
+
+/**
+ * Desktop, on the searches: the side menu of the client's or the trainer's
+ * area stays on the left, as the tab bar does on phones. Not on the home.
+ */
+function searchSidebar(
+    component: string,
+    props: ReturnType<typeof usePage>['props'],
+): ReactNode | null {
+    if (!isExplorePage(component) || component === 'public/home') {
+        return null;
+    }
+
+    const user = props.auth?.user;
+
+    if (user?.role === 'client') {
+        return (
+            <ClientSidebar
+                current="search"
+                unreadChats={props.clientArea?.unreadChats ?? 0}
+                userName={user.name}
+                avatar={user.avatar}
+            />
+        );
+    }
+
+    if (user?.role === 'trainer') {
+        return (
+            <TrainerSidebar
+                current={null}
+                pendingCount={props.trainerTabs?.pendingCount ?? 0}
+                unreadChats={props.trainerTabs?.unreadChats ?? 0}
+                userName={user.name}
+                avatar={user.avatar}
+            />
+        );
+    }
+
+    return null;
 }
 
 /**

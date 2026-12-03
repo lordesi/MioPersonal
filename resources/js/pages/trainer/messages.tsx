@@ -23,7 +23,7 @@ export default function Messages({ conversations, selected }: MessagesProps) {
                 selected={selected}
                 baseHref={messages.url()}
                 emptyTitle="Ancora nessun messaggio"
-                emptyDescription="Quando un tuo cliente con un account ti scrive, trovi qui la chat."
+                emptyDescription="Qui trovi le chat con i tuoi clienti."
             />
         </>
     );

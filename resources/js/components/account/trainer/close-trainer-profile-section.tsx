@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 
 const consequences = [
     'Il tuo profilo non sarà più visibile nella ricerca.',
-    'Le prenotazioni future vengono annullate.',
+    'Le sedute future vengono annullate.',
 ];
 
 /**
@@ -70,7 +70,7 @@ export default function CloseTrainerProfileSection({
                             id="close-hint"
                             className="text-[13px] leading-4.5 text-sidebar-muted-foreground"
                         >
-                            Se vuoi solo una pausa, usa “Metti in pausa”: non
+                            Se vuoi solo una pausa, usa «Metti in pausa»: non
                             perdi nulla.
                         </span>
                     </span>

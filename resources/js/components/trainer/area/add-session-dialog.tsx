@@ -104,8 +104,8 @@ function SessionForm({
                     <DialogHeader>
                         <DialogTitle>Aggiungi seduta</DialogTitle>
                         <DialogDescription>
-                            Per mettere una seduta in calendario serve almeno un
-                            servizio: il prezzo e la durata partono da lì.
+                            Prima crea almeno un servizio: prezzo e durata si
+                            prendono da lì.
                         </DialogDescription>
                     </DialogHeader>
                     <DialogFooter>

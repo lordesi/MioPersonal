@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Actions\Catalog\ImportMunicipalities;
+use App\Actions\Catalog\ImportMunicipalityCoordinates;
 use App\Models\User;
 use App\Support\Staging;
 use Illuminate\Database\Seeder;
@@ -24,6 +25,8 @@ class DatabaseSeeder extends Seeder
 
         // Every municipality, not only the capitals of CatalogSeeder: the city fields search them.
         app(ImportMunicipalities::class)(database_path('data/istat-comuni.csv'));
+        // Their centers, for "Usa la mia posizione".
+        app(ImportMunicipalityCoordinates::class)();
 
         // Example trainers, never in production: in local and on the staging site.
         if (app()->isLocal() || Staging::active()) {

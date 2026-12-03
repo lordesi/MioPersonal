@@ -142,21 +142,6 @@ export default function Home({
                     {dayBookings.length === 0 && nextElsewhere && (
                         <FreeDay day={day} today={today} />
                     )}
-                    {nextElsewhere && (
-                        <>
-                            <NextLabel
-                                label="Prossima prenotazione"
-                                start={nextElsewhere.start}
-                                onPick={pickDay}
-                            />
-                            <DayItemCard
-                                item={nextElsewhere}
-                                now={now}
-                                open={nextOpen}
-                                onToggle={() => setNextOpen(!nextOpen)}
-                            />
-                        </>
-                    )}
                     {dayBookings.length > 0 && nextElsewhere && (
                         <span className="mt-1 text-[15px] font-semibold text-muted-foreground">
                             {day === today ? 'Oggi' : formatDayLong(day)}
@@ -216,6 +201,21 @@ export default function Home({
                                 </Link>
                             </div>
                         )
+                    )}
+                    {nextElsewhere && (
+                        <>
+                            <NextLabel
+                                label="Prossima seduta"
+                                start={nextElsewhere.start}
+                                onPick={pickDay}
+                            />
+                            <DayItemCard
+                                item={nextElsewhere}
+                                now={now}
+                                open={nextOpen}
+                                onToggle={() => setNextOpen(!nextOpen)}
+                            />
+                        </>
                     )}
                 </section>
             </div>

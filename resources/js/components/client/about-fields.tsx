@@ -1,19 +1,19 @@
-import { Check, Plus, X } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 import { useId, useState } from 'react';
 import type { FormEvent, KeyboardEvent } from 'react';
 import type {
     BirthYears,
     PreferencesData,
 } from '@/components/client/preferences-fields';
+import FormSection from '@/components/client/form-section';
 import { Field, pillClassName } from '@/components/client/profile-field';
-import AccordionSection from '@/components/client/accordion-section';
 import ChoiceSelect from '@/components/mp/choice-select';
-import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { greyPillButtonClassName } from '@/components/trainer/ui/styles';
 import { cn } from '@/lib/utils';
 
 type Option = { value: string; label: string };
@@ -34,10 +34,10 @@ const fitnessLevels: Option[] = [
 
 /** The values of App\Enums\TrainingExperience. */
 const trainingExperiences: Option[] = [
-    { value: 'never', label: 'Non mi sono mai allenato' },
+    { value: 'never', label: 'Inizio ora' },
     { value: 'under_1', label: 'Meno di 1 anno' },
-    { value: '1_3', label: 'Da 1 a 3 anni' },
-    { value: '3_5', label: 'Da 3 a 5 anni' },
+    { value: '1_3', label: '1–3 anni' },
+    { value: '3_5', label: '3–5 anni' },
     { value: 'over_5', label: 'Più di 5 anni' },
 ];
 
@@ -100,18 +100,11 @@ export default function AboutFields({
     }
 
     return (
-        <AccordionSection
+        <FormSection
             title="Su di te"
-            summary={
-                fitnessLevels.find(
-                    (level) => level.value === data.fitness_level,
-                )?.label ?? 'Facoltativo'
-            }
+            note="Lo leggono solo i trainer a cui chiedi una seduta: li aiuta a prepararla su misura per te."
+            aside="Facoltativo"
         >
-            <p className="text-[15px] leading-5 text-muted-foreground">
-                Lo leggono solo i trainer a cui chiedi una seduta: li aiuta a
-                prepararla su misura per te.
-            </p>
             <div className="grid gap-4 sm:grid-cols-2">
                 <div className="flex flex-col gap-2">
                     <Label htmlFor={birthYearId} className="font-semibold">
@@ -168,8 +161,6 @@ export default function AboutFields({
                     )}
                 </Field>
             </div>
-
-            <div aria-hidden="true" className="h-px bg-border" />
 
             <ChoicePills
                 label="Il tuo livello"
@@ -228,8 +219,6 @@ export default function AboutFields({
                 round
             />
 
-            <div aria-hidden="true" className="h-px bg-border" />
-
             <SportsField
                 sports={data.sports}
                 onChange={(sports) => setData('sports', sports)}
@@ -265,8 +254,6 @@ export default function AboutFields({
                 </p>
             </div>
 
-            <div aria-hidden="true" className="h-px bg-border" />
-
             <div className="flex flex-col gap-3.5">
                 <div className="flex items-start gap-3">
                     <Checkbox
@@ -292,11 +279,9 @@ export default function AboutFields({
                             Voglio indicare altezza e peso
                         </span>
                         <span className="text-[13px] font-normal text-muted-foreground">
-                            Acconsento a che MioPersonal li conservi, insieme al
-                            peso che segno nel tempo nella Panoramica, e li
-                            mostri solo ai trainer a cui chiedo una seduta.
-                            Posso toglierli quando voglio: togliendo la spunta
-                            li cancelliamo.
+                            Acconsento a salvarli, insieme al peso che segno nel
+                            tempo, e a mostrarli solo ai trainer a cui chiedo
+                            una seduta. Togliendo la spunta vengono cancellati.
                         </span>
                     </Label>
                 </div>
@@ -324,7 +309,7 @@ export default function AboutFields({
                     </div>
                 )}
             </div>
-        </AccordionSection>
+        </FormSection>
     );
 }
 
@@ -364,13 +349,6 @@ function ChoicePills({
                                 round && 'w-10 justify-center px-0',
                             )}
                         >
-                            {value === option.value && !round && (
-                                <Check
-                                    aria-hidden="true"
-                                    strokeWidth={3}
-                                    className="size-3.5"
-                                />
-                            )}
                             {option.label}
                         </ToggleGroupItem>
                     ))}
@@ -436,23 +414,22 @@ function SportsField({
                     onKeyDown={(event) => event.key === 'Enter' && add(event)}
                     className="h-12 rounded-xl bg-card px-3.5 text-[17px] md:text-[15px]"
                 />
-                <Button
+                <button
                     type="button"
-                    variant="outline"
                     disabled={full || draft.trim() === ''}
                     onClick={() => add()}
-                    className="h-12 rounded-xl px-4 font-semibold"
+                    className={cn(greyPillButtonClassName, 'h-12 self-auto')}
                 >
-                    <Plus aria-hidden="true" />
+                    <Plus aria-hidden="true" className="size-4.5" />
                     Aggiungi
-                </Button>
+                </button>
             </div>
             {sports.length > 0 && (
                 <ul className="flex flex-wrap gap-2">
                     {sports.map((sport) => (
                         <li
                             key={sport}
-                            className="inline-flex h-9 items-center gap-1 rounded-full bg-foreground pr-1 pl-3.5 text-sm font-medium text-background"
+                            className="inline-flex h-10 items-center gap-1 rounded-xl bg-primary pr-1 pl-3.5 text-[15px] font-semibold text-primary-foreground"
                         >
                             {sport}
                             <button
@@ -463,7 +440,7 @@ function SportsField({
                                         sports.filter((item) => item !== sport),
                                     )
                                 }
-                                className="flex size-7 items-center justify-center rounded-full hover:bg-background/20"
+                                className="flex size-8 items-center justify-center rounded-lg hover:bg-black/10"
                             >
                                 <X aria-hidden="true" className="size-3.5" />
                             </button>
@@ -499,7 +476,7 @@ function NumberInput({
                 {label}
                 <span className="sr-only"> in {unit}</span>
             </Label>
-            <div className="flex h-12 items-center rounded-xl border bg-card pr-3.5 focus-within:border-foreground focus-within:ring-[3px] focus-within:ring-foreground/10">
+            <div className="flex h-12 items-center rounded-[14px] border border-transparent bg-card pr-3.5 focus-within:border-brand">
                 <input
                     id={id}
                     type="number"

@@ -69,13 +69,13 @@ class AdminBookingsController extends Controller
         };
     }
 
-    /** "Dal cliente, 30 h prima", "Nessuna risposta in tempo", "Segnata dal trainer". */
+    /** "Dal cliente, 30 h prima", "Nessuna risposta in tempo", "Assenza segnata dal trainer". */
     private static function note(Booking $booking): ?string
     {
         return match (self::status($booking)) {
             'cancelled' => self::cancelledNote($booking),
             'expired' => 'Nessuna risposta in tempo',
-            'no_show' => 'Segnata dal trainer',
+            'no_show' => 'Assenza segnata dal trainer',
             default => null,
         };
     }

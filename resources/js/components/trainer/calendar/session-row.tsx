@@ -221,7 +221,7 @@ function ChatIcon({ size }: { size: number }) {
 function Field({ label, value }: { label: string; value: string }) {
     return (
         <div className="flex min-w-0 flex-col gap-0.5">
-            <span className="text-xs font-semibold tracking-[0.02em] text-muted-foreground">
+            <span className="text-xs font-semibold tracking-[0.02em] text-muted-foreground uppercase">
                 {label}
             </span>
             <b className="text-[15px] leading-5 font-semibold">{value}</b>
@@ -274,10 +274,10 @@ export function SessionDetails({
     return (
         <>
             <div className="grid grid-cols-2 gap-x-4 gap-y-3.5">
-                <Field label="QUANDO" value={whenLabel(item)} />
-                <Field label="DOVE" value={item.place || '—'} />
-                <Field label="SEDUTA" value={serviceShort(item)} />
-                <Field label="PAGAMENTO" value={paymentLabel(item)} />
+                <Field label="Quando" value={whenLabel(item)} />
+                <Field label="Dove" value={item.place || '—'} />
+                <Field label="Servizio" value={serviceShort(item)} />
+                <Field label="Pagamento" value={paymentLabel(item)} />
             </div>
 
             <NoteBox item={item} />
@@ -364,8 +364,8 @@ export function SessionDetails({
                 <div className="flex flex-col gap-3 rounded-2xl bg-[rgba(255,107,107,0.08)] p-3.5">
                     <span className="text-[15px] leading-5.25 font-semibold">
                         {item.offApp
-                            ? `Annullare la seduta con ${name}? Non è su MioPersonal: avvisalo tu.`
-                            : `Annullare la seduta con ${name}? Gli mandiamo subito un avviso.`}
+                            ? `Annullare la seduta con ${name}? Non ha un account: avvisa tu ${name}.`
+                            : `Annullare la seduta con ${name}? Avvisiamo subito ${name}.`}
                     </span>
                     <div className="flex gap-2">
                         <button
@@ -394,7 +394,7 @@ export function SessionDetails({
                 <span className="text-sm font-semibold text-muted-foreground">
                     {item.offApp
                         ? `Seduta annullata. Ricordati di avvisare ${name}.`
-                        : `Seduta annullata. ${name} è stato avvisato.`}
+                        : `Seduta annullata. Abbiamo avvisato ${name}.`}
                 </span>
             )}
 
@@ -403,14 +403,14 @@ export function SessionDetails({
                     href={clients.url({ query: { cliente: item.clientId } })}
                     className="self-start text-sm font-semibold text-[#42D7D9] no-underline hover:text-[#7FE6E7]"
                 >
-                    Apri la scheda del cliente
+                    Scheda cliente
                 </Link>
             )}
         </>
     );
 }
 
-/** NOTE DELLA SEDUTA: the trainer's own note, written or changed in place. */
+/** "Nota della seduta": the trainer's own note, written or changed in place. */
 function NoteBox({ item }: { item: CalendarItem }) {
     const fieldId = useId();
     const [editing, setEditing] = useState(false);
@@ -440,9 +440,9 @@ function NoteBox({ item }: { item: CalendarItem }) {
             <div className="flex items-center justify-between gap-2">
                 <label
                     htmlFor={fieldId}
-                    className="text-xs font-semibold tracking-[0.02em] text-muted-foreground"
+                    className="text-xs font-semibold tracking-[0.02em] text-muted-foreground uppercase"
                 >
-                    NOTE DELLA SEDUTA
+                    Nota della seduta
                 </label>
                 {editing ? (
                     <button
@@ -462,7 +462,7 @@ function NoteBox({ item }: { item: CalendarItem }) {
                         }}
                         className="cursor-pointer border-0 bg-transparent p-0 text-sm font-semibold text-[#42D7D9]"
                     >
-                        {note ? 'Modifica nota' : '+ Aggiungi nota'}
+                        {note ? 'Modifica' : '+ Aggiungi nota'}
                     </button>
                 )}
             </div>
@@ -518,10 +518,10 @@ function Proposal({ item, name }: { item: CalendarItem; name: string }) {
                             {formatDateMedium(item.proposedStart)},{' '}
                             {formatTime(item.proposedStart)}
                         </b>
-                        : aspetti la risposta di {name}.
+                        . In attesa di {name}.
                     </>
                 ) : (
-                    `Hai proposto questa seduta: aspetti che ${name} accetti.`
+                    `Seduta proposta: ${name} deve ancora accettare.`
                 )}
             </span>
             <button

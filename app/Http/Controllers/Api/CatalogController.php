@@ -16,7 +16,9 @@ use Illuminate\Http\Request;
  *  - GET /api/goals: the active training goals;
  *  - GET /api/municipalities?q=berg&limit=10: the autocomplete of the city
  *    fields, "Nome (SIGLA)" because some municipalities share a name;
- *    ?slugs=bergamo,castro-le gives the names of chosen ones.
+ *    ?slugs=bergamo,castro-le gives the names of chosen ones;
+ *  - GET /api/municipalities/nearest?lat=45.53&lng=9.37: the municipality
+ *    closest to the user's position ("Usa la mia posizione").
  * Public, read only, limited per IP (RateLimiter "catalog-api").
  */
 class CatalogController extends Controller
@@ -70,6 +72,22 @@ class CatalogController extends Controller
             : MunicipalitySearch::search($request->string('q')->value(), $request->integer('limit', MunicipalitySearch::DEFAULT_LIMIT));
 
         return $this->cached(['data' => $data]);
+    }
+
+    /**
+     * "Usa la mia posizione": the municipality closest to the point, or null.
+     * The browser sends the position rounded to ~1 km; it is not saved.
+     */
+    public function nearestMunicipality(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'lat' => ['required', 'numeric', 'between:-90,90'],
+            'lng' => ['required', 'numeric', 'between:-180,180'],
+        ]);
+
+        return response()
+            ->json(['data' => MunicipalitySearch::nearest((float) $data['lat'], (float) $data['lng'])])
+            ->header('Cache-Control', 'private, max-age='.self::MAX_AGE_SECONDS);
     }
 
     /**

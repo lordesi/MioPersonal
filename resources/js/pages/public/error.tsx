@@ -17,7 +17,7 @@ type ErrorStatus = 403 | 419 | 429 | 500 | 503;
 const messages: Record<ErrorStatus, { title: string; text: string }> = {
     403: {
         title: 'Questa pagina non è per il tuo account.',
-        text: 'È riservata a un altro tipo di account. Torna alla home: dal menu del tuo account trovi la tua area.',
+        text: 'È riservata a un altro tipo di account. Trovi la tua area dal menu.',
     },
     419: {
         title: 'La pagina è scaduta.',

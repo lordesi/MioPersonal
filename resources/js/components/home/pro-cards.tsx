@@ -17,7 +17,7 @@ const cards: {
 }[] = [
     {
         title: 'Sei un personal trainer?',
-        text: 'Profilo, agenda, richieste e clienti in un posto solo. Gratis.',
+        text: 'Profilo, agenda, richieste e clienti in un unico posto. Gratis.',
         action: 'Crea il tuo profilo',
         href: trainerRegister.url(),
         // Sharp and dark like the rest of the home: the athlete on the right, under the light.

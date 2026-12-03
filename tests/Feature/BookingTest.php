@@ -219,6 +219,32 @@ class BookingTest extends TestCase
             ->assertSessionHasNoErrors();
     }
 
+    public function test_a_trainer_open_to_their_clients_only_also_lets_in_the_clients_of_their_list()
+    {
+        $trainer = $this->trainer(['accepts_new_clients' => false]);
+        $listed = User::factory()->create();
+        $trainer->clientRecords()->create(['name' => $listed->name, 'user_id' => $listed->id]);
+
+        $this->actingAs($listed)
+            ->post(route('trainers.book', $trainer->slug), $this->request($trainer))
+            ->assertSessionHasNoErrors();
+    }
+
+    public function test_a_trainer_not_accepting_bookings_cannot_be_booked_even_by_their_clients()
+    {
+        $trainer = $this->trainer(['accepts_bookings' => false]);
+        $known = User::factory()->create();
+        Booking::factory()->for($trainer)->for($known, 'client')->confirmed()
+            ->at(CarbonImmutable::parse('2026-10-12 18:00', 'Europe/Rome'))->create();
+
+        $this->actingAs($known)
+            ->post(route('trainers.book', $trainer->slug), $this->request($trainer))
+            ->assertSessionHasErrors(['start' => 'Al momento questo trainer non accetta prenotazioni online.']);
+
+        $this->get(route('trainers.show', $trainer->slug))
+            ->assertInertia(fn (Assert $page) => $page->where('trainer.bookingClosed', 'all'));
+    }
+
     public function test_guests_go_through_the_login_and_come_back_to_their_slot()
     {
         $trainer = $this->trainer();

@@ -146,7 +146,7 @@ export default function GalleryPhotos({
 
             {photos.length === 0 && (
                 <p className="text-[13px] leading-4.5 text-muted-foreground">
-                    I profili con più di una foto ricevono più visite.
+                    I profili con foto ricevono più visite.
                 </p>
             )}
         </Section>

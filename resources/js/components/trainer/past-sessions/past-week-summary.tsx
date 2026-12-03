@@ -15,7 +15,7 @@ export default function PastWeekSummary({ summary }: { summary: Summary }) {
 
     const stats = [
         {
-            label: 'Sedute in 7 giorni',
+            label: 'Sedute (ultimi 7 giorni)',
             value: String(summary.sessions),
             brand: false,
         },

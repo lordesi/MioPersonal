@@ -38,6 +38,8 @@ class TrainerProfileSettingsController extends Controller
         $data = $request->validate([
             'visible_in_search' => ['required', 'boolean'],
             'accepts_new_clients' => ['required', 'boolean'],
+            // "Chi può prenotarti › Nessuno"; left out, it stays as it is.
+            'accepts_bookings' => ['sometimes', 'boolean'],
             'pause' => ['nullable', 'in:1w,2w,1m,custom,none'],
             // "Scegli le date": the pause starts today and ends on this day.
             'pause_until' => [
@@ -59,6 +61,10 @@ class TrainerProfileSettingsController extends Controller
             'accepts_new_clients' => (bool) $data['accepts_new_clients'],
         ]);
 
+        if (isset($data['accepts_bookings'])) {
+            $profile->accepts_bookings = (bool) $data['accepts_bookings'];
+        }
+
         if (isset($data['pause'])) {
             // Bookable again from midnight of that day in Rome, saved in UTC.
             $profile->paused_until = match ($data['pause']) {
@@ -76,7 +82,7 @@ class TrainerProfileSettingsController extends Controller
 
         $profile->save();
 
-        // A pause moves the first free slot of the search.
+        // A pause moves the first free slot of the search; "Nessuno" takes it away.
         TrainerSlots::refresh($profile);
 
         return back();

@@ -59,7 +59,7 @@ class BookingNotificationsTest extends TestCase
             // Saved in UTC, written in Rome time; the same text of the push (first name and initial only).
             $this->assertSame([
                 'title' => 'Nuova richiesta da Luca M.',
-                'body' => 'lun 19 ott alle 18:00. Conferma o rifiuta dall’app.',
+                'body' => 'lun 19 ott alle 18:00. Conferma o rifiuta.',
                 'url' => parse_url(route('trainer.requests'), PHP_URL_PATH),
             ], $notification->toArray($trainer->user));
 

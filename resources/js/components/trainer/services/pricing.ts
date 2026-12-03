@@ -16,7 +16,7 @@ export type FirstSessionMode = 'off' | 'free' | 'paid';
 export const PACKAGE_SESSION_OPTIONS = [5, 10, 20];
 
 /** The name of a kind of session still without one. */
-export const NEW_SESSION_NAME = 'Nuovo tipo di seduta';
+export const NEW_SESSION_NAME = 'Nuovo servizio';
 
 /** 30 → "30 min", 60 → "1 h", 90 → "1 h 30", 150 → "2 h 30": headers and chips. */
 export function shortDuration(minutes: number): string {

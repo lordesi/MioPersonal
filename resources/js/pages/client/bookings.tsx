@@ -21,6 +21,7 @@ import {
     carbCardClassName,
 } from '@/components/mp/area-bits';
 import DarkDialog from '@/components/mp/dark-dialog';
+import ModalSheet, { ModalSheetBody } from '@/components/mp/modal-sheet';
 import { searchUrl } from '@/lib/search';
 import { cn } from '@/lib/utils';
 import type {
@@ -254,16 +255,17 @@ export default function Bookings({
                 {request && <PendingBookingCard booking={request} />}
             </DarkDialog>
 
-            <DarkDialog
+            {/* Drawn like the windows of the trainer and the search. */}
+            <ModalSheet
                 open={showPast}
                 onOpenChange={setShowPast}
                 title="Sedute passate"
-                className="md:max-w-160"
+                size="lg"
             >
-                <div className="-mx-1 max-h-[70dvh] overflow-y-auto px-1">
+                <ModalSheetBody>
                     <SessionHistory sessions={past} />
-                </div>
-            </DarkDialog>
+                </ModalSheetBody>
+            </ModalSheet>
         </>
     );
 }

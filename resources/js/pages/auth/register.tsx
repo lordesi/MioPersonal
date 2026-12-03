@@ -280,19 +280,19 @@ function ClientAccount({ googleEnabled }: { googleEnabled: boolean }) {
                                     error={errors.terms}
                                 >
                                     <span className="text-[15px] leading-5">
-                                        Ho 18 anni o più e accetto{' '}
+                                        Ho almeno 18 anni e accetto i{' '}
                                         <a
                                             href={TERMS_HREF}
                                             className="text-brand underline"
                                         >
                                             Termini
                                         </a>{' '}
-                                        e{' '}
+                                        e l’
                                         <a
                                             href={PRIVACY_HREF}
                                             className="text-brand underline"
                                         >
-                                            Privacy
+                                            Informativa privacy
                                         </a>
                                     </span>
                                 </ConsentCheckbox>

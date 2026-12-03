@@ -101,7 +101,7 @@ function PastSessionRow({ session }: { session: TrainerPastSession }) {
                     <>
                         <SessionOutcomeToggle session={session} />
                         <span className="text-[11px] leading-3.5 text-muted-foreground tabular-nums">
-                            Fino a{' '}
+                            Modificabile fino a{' '}
                             {formatDayShort(session.noShowUntil).toLowerCase()}
                         </span>
                     </>

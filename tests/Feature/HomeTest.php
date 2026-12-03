@@ -40,7 +40,8 @@ class HomeTest extends TestCase
         $this->actingAs(User::factory()->create())->get(route('home'))
             ->assertInertia(fn (Assert $page) => $page->where('trainerTabs', null));
 
-        $trainer = TrainerProfile::where('status', 'approved')->firstOrFail();
+        // A trainer of their own: the demo ones have requests waiting (Giulia's from Martina).
+        $trainer = TrainerProfile::factory()->approved()->create();
         $this->actingAs($trainer->user)->get(route('home'))
             ->assertInertia(fn (Assert $page) => $page->where('trainerTabs', ['pendingCount' => 0, 'unreadChats' => 0]));
     }

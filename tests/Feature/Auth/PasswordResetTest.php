@@ -151,7 +151,7 @@ class PasswordResetTest extends TestCase
             $mail = $notification->toMail($user);
             $html = (string) $mail->render();
 
-            $this->assertSame('Reimposta la tua password', $mail->subject);
+            $this->assertSame('Reimposta la password', $mail->subject);
             $this->assertStringContainsString('Scegli una nuova password', $html);
             $this->assertStringContainsString('Il link è valido per 60 minuti.', $html);
             // The link opens the page to choose the password, with the email already filled in.

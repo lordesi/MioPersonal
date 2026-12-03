@@ -57,9 +57,9 @@ export default function DeleteAccountSection({
                                 id={`${confirmationId}-title`}
                                 className="text-[15px] leading-5.5 font-semibold"
                             >
-                                L’account viene bloccato subito e cancellato
-                                dopo 30 giorni: se cambi idea, accedi di nuovo
-                                entro allora. Per confermare scrivi ELIMINA.
+                                L’account viene bloccato subito ed eliminato
+                                dopo 30 giorni. Se cambi idea, accedi entro
+                                quella data.
                             </span>
                             <PendingBookings
                                 trainers={pendingBookingTrainers}
@@ -135,7 +135,7 @@ export default function DeleteAccountSection({
                         className={areaButtonClassName('destructive', 'md')}
                         onClick={() => setOpen(true)}
                     >
-                        Elimina il mio account
+                        Elimina account
                     </button>
                 </div>
             )}

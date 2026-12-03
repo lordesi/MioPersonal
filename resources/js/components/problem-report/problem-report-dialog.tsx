@@ -71,7 +71,7 @@ export default function ProblemReportDialog({
                     Segnala un <strong className="font-bold">problema</strong>
                 </>
             }
-            description="Raccontaci cosa non ha funzionato. Insieme al testo ci arrivano la pagina in cui sei, il tipo di telefono o computer e il browser."
+            description="Raccontaci cosa non ha funzionato. Riceviamo anche pagina, dispositivo e browser."
         >
             <Form
                 {...ProblemReportController.store.form()}

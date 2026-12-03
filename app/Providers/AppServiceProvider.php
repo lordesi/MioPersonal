@@ -136,7 +136,7 @@ class AppServiceProvider extends ServiceProvider
             ]));
 
         ResetPassword::toMailUsing(fn (User $user, string $token) => (new MailMessage)
-            ->subject('Reimposta la tua password')
+            ->subject('Reimposta la password')
             ->view(['mail.auth.reset-password', 'mail.auth.reset-password-text'], [
                 'url' => route('password.reset', ['token' => $token, 'email' => $user->getEmailForPasswordReset()]),
                 'validity' => self::validity((int) config('auth.passwords.users.expire', 60)),

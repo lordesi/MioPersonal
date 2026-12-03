@@ -42,8 +42,8 @@ export default function AutoConfirmSwitch({ on }: { on: boolean }) {
                     className="text-[15px] leading-5 text-muted-foreground"
                 >
                     {on
-                        ? 'Le nuove richieste si confermano da sole.'
-                        : 'Senza risposta in tempo, la richiesta si annulla.'}
+                        ? 'Le richieste si confermano da sole.'
+                        : 'Confermi tu ogni richiesta entro 24 ore.'}
                 </span>
             </span>
             <AreaSwitch

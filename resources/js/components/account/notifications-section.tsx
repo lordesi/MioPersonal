@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { Bell, BellRing, CalendarClock, Download } from 'lucide-react';
+import { Bell, BellRing, CalendarClock } from 'lucide-react';
 import { useState } from 'react';
 import AccountSettingsController from '@/actions/App/Http/Controllers/AccountSettingsController';
 import SettingSwitch, {
@@ -9,7 +9,6 @@ import SettingsSection from '@/components/account/settings-section';
 import { AreaRowGroup, areaButtonClassName } from '@/components/mp/area-bits';
 import { usePushNotifications } from '@/hooks/use-push-notifications';
 import type { PushState } from '@/lib/push';
-import { installApp, openAppPrompt, useInstallMethod } from '@/lib/pwa';
 import type { PushCategorySetting } from '@/types';
 
 type NotificationsSectionProps = {
@@ -31,9 +30,9 @@ const pushTexts: Record<PushState, string> = {
 
 /** What to do, only where there is something to do. */
 const pushHints: Partial<Record<PushState, string>> = {
-    denied: 'Consenti le notifiche nelle impostazioni del sito del browser.',
+    denied: 'Attiva le notifiche dalle impostazioni del browser.',
     'needs-install':
-        'In Safari tocca Condividi → «Aggiungi alla schermata Home», poi aprila e attivale da qui.',
+        'In Safari tocca Condividi → «Aggiungi alla schermata Home», poi apri l’app e attivale da qui.',
 };
 
 /** One switch saved at once; it goes back if the server says no. */
@@ -63,7 +62,6 @@ export default function NotificationsSection({
         Object.fromEntries(savedCategories.map((c) => [c.key, c.enabled])),
     );
     const push = usePushNotifications();
-    const installMethod = useInstallMethod();
 
     const saveReminders = (checked: boolean) => {
         setReminders(checked);
@@ -79,75 +77,50 @@ export default function NotificationsSection({
 
     return (
         <SettingsSection id="notifiche" title="Notifiche" icon={Bell}>
-            {(push.state !== null || installMethod !== null) && (
+            {push.state !== null && (
                 <AreaRowGroup title="Questo dispositivo">
-                    {push.state !== null && (
-                        <SettingInfoRow
-                            icon={BellRing}
-                            label="Notifiche push"
-                            value={
-                                <span role="status">
-                                    {push.failed
-                                        ? 'Non è andata: riprova tra poco'
-                                        : pushTexts[push.state]}
-                                </span>
-                            }
-                            note={pushHints[push.state]}
-                            action={
-                                <>
-                                    {push.state === 'off' && (
-                                        <button
-                                            type="button"
-                                            disabled={push.processing}
-                                            onClick={() => void push.enable()}
-                                            className={areaButtonClassName(
-                                                'primary',
-                                                'sm',
-                                            )}
-                                        >
-                                            Attiva
-                                        </button>
-                                    )}
-                                    {push.state === 'on' && (
-                                        <button
-                                            type="button"
-                                            disabled={push.processing}
-                                            onClick={() => void push.disable()}
-                                            className={areaButtonClassName(
-                                                'outline',
-                                                'sm',
-                                            )}
-                                        >
-                                            Disattiva
-                                        </button>
-                                    )}
-                                </>
-                            }
-                        />
-                    )}
-                    {installMethod !== null && (
-                        <SettingInfoRow
-                            icon={Download}
-                            label="App MioPersonal"
-                            value="Sulla schermata Home, come un’app"
-                            action={
-                                <button
-                                    type="button"
-                                    onClick={() =>
-                                        installMethod === 'prompt'
-                                            ? void installApp()
-                                            : openAppPrompt()
-                                    }
-                                    className={areaButtonClassName(
-                                        'outline',
-                                        'sm',
-                                    )}
-                                >
-                                    Installa
-                                </button>
-                            }
-                        />
-                    )}
+                    <SettingInfoRow
+                        icon={BellRing}
+                        label="Notifiche push"
+                        value={
+                            <span role="status">
+                                {push.failed
+                                    ? 'Non siamo riusciti: riprova tra poco'
+                                    : pushTexts[push.state]}
+                            </span>
+                        }
+                        note={pushHints[push.state]}
+                        action={
+                            <>
+                                {push.state === 'off' && (
+                                    <button
+                                        type="button"
+                                        disabled={push.processing}
+                                        onClick={() => void push.enable()}
+                                        className={areaButtonClassName(
+                                            'primary',
+                                            'sm',
+                                        )}
+                                    >
+                                        Attiva
+                                    </button>
+                                )}
+                                {push.state === 'on' && (
+                                    <button
+                                        type="button"
+                                        disabled={push.processing}
+                                        onClick={() => void push.disable()}
+                                        className={areaButtonClassName(
+                                            'outline',
+                                            'sm',
+                                        )}
+                                    >
+                                        Disattiva
+                                    </button>
+                                )}
+                            </>
+                        }
+                    />
                 </AreaRowGroup>
             )}
 
@@ -183,7 +156,7 @@ export default function NotificationsSection({
                         ))}
                     </AreaRowGroup>
                     <p className="text-[13px] leading-4.5 text-muted-foreground">
-                        Gli avvisi spenti restano nella campanella del sito.
+                        Quelli spenti li trovi comunque in Inbox → Notifiche.
                     </p>
                 </div>
             )}

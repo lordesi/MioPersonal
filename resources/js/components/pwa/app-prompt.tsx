@@ -163,7 +163,7 @@ export default function AppPrompt({
     }
 
     const installing = method !== null;
-    const title = installing ? 'Scarica l’app' : 'Attiva le notifiche';
+    const title = installing ? 'Installa l’app' : 'Attiva le notifiche';
     const description = installing
         ? undefined
         : role === 'client'
@@ -243,7 +243,7 @@ export default function AppPrompt({
                     onClick={() => close()}
                     className="flex h-12 items-center justify-center self-center rounded-full px-5 text-[17px] font-semibold tracking-[-0.43px] text-foreground outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
                 >
-                    Magari più tardi
+                    Non ora
                 </button>
             </div>
         </DarkDialog>

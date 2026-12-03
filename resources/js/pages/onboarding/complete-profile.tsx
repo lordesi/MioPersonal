@@ -78,10 +78,10 @@ const timeIcons: Record<string, LucideIcon> = {
     weekend: CalendarDays,
 };
 
-/** "Genere" (App\Enums\Sex), as in the design: two tiles. */
+/** "Sesso" (App\Enums\Sex), as in the design: two tiles. */
 const sexes = [
-    { value: 'male', label: 'Maschio', icon: Mars },
-    { value: 'female', label: 'Femmina', icon: Venus },
+    { value: 'male', label: 'Uomo', icon: Mars },
+    { value: 'female', label: 'Donna', icon: Venus },
 ];
 
 /** App\Enums\TrainingExperience, with the short labels of the design. */
@@ -188,7 +188,7 @@ export default function CompleteProfile({
                     Dove ti <b>alleni</b>?
                 </>
             ),
-            intro: 'Ti mostriamo prima i trainer vicini e nel modo che preferisci.',
+            intro: 'Ti mostriamo prima i trainer vicini a te e come preferisci allenarti.',
         },
         3: {
             title: (
@@ -844,7 +844,7 @@ function AboutStep({
 
     return (
         <>
-            <Group title="Genere">
+            <Group title="Sesso">
                 <div className="grid grid-cols-2 gap-2">
                     {sexes.map((sex) => {
                         const on = data.sex === sex.value;

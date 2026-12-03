@@ -76,7 +76,7 @@ export default function ConversationList({
             await pinConversation(conversation.recordId, !conversation.pinned);
             toast.success(
                 conversation.pinned
-                    ? 'Chat tolta dai fissati'
+                    ? 'Chat non più fissata'
                     : 'Chat fissata in alto',
             );
             onPinned();
@@ -115,7 +115,7 @@ export default function ConversationList({
                 open={clearing !== null}
                 onOpenChange={(open) => !open && setClearing(null)}
                 title={`Eliminare la chat con ${clearing?.name.split(' ')[0] ?? ''}?`}
-                description="I messaggi spariscono solo per te: l’altra persona continua a vederli. I nuovi messaggi arriveranno qui come sempre."
+                description="I messaggi spariscono solo per te: l’altra persona continua a vederli."
                 confirmLabel="Elimina chat"
                 cancelLabel="Annulla"
                 destructive
@@ -304,7 +304,7 @@ function Row({
                         ) : (
                             <Pin aria-hidden="true" className="size-5.5" />
                         )}
-                        {conversation.pinned ? 'Sblocca' : 'Fissa'}
+                        {conversation.pinned ? 'Non fissare' : 'Fissa'}
                     </button>
                     {onClear && (
                         <button
@@ -386,7 +386,7 @@ function Row({
                         >
                             {last === null ? (
                                 <span className="truncate">
-                                    Nessun messaggio: scrivi per primo
+                                    Nessun messaggio, inizia tu
                                 </span>
                             ) : (
                                 <>
@@ -433,11 +433,6 @@ function Row({
                             </CountPill>
                         )}
                     </span>
-                    {conversation.subtitle && (
-                        <span className="truncate text-[13px] leading-4.5 text-muted-foreground">
-                            {conversation.subtitle}
-                        </span>
-                    )}
                 </span>
             </Link>
         </div>

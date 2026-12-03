@@ -77,8 +77,8 @@ export default function SessionNote({
                     className,
                 )}
             >
-                <PencilLine aria-hidden="true" className="size-3.5" />
-                Aggiungi nota
+                <PencilLine aria-hidden="true" className="size-3.5" />+ Aggiungi
+                nota
             </button>
         );
     }
@@ -95,7 +95,7 @@ export default function SessionNote({
                 htmlFor={fieldId}
                 className="text-[13px] font-semibold text-muted-foreground"
             >
-                Nota sulla seduta (la leggi solo tu)
+                Nota della seduta · privata
             </label>
             <textarea
                 id={fieldId}

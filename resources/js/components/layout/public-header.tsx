@@ -231,7 +231,7 @@ function GuestMenu({ active }: { active: SearchKind | null }) {
             >
                 <SheetTitle className="sr-only">Menu</SheetTitle>
                 <nav aria-label="Menu" className="flex flex-col">
-                    <span className="px-3 pb-1 text-[11px] font-semibold tracking-[0.08em] text-muted-foreground">
+                    <span className="px-3 pb-1 text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
                         ESPLORA
                     </span>
                     {kinds.map((kind) => (
@@ -253,8 +253,8 @@ function GuestMenu({ active }: { active: SearchKind | null }) {
                             {kind.label}
                         </Link>
                     ))}
-                    <span className="px-3 pt-4 pb-1 text-[11px] font-semibold tracking-[0.08em] text-muted-foreground">
-                        PER I PROFESSIONISTI
+                    <span className="px-3 pt-4 pb-1 text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+                        Per i professionisti
                     </span>
                     {links.map((link) => (
                         <Link

@@ -61,7 +61,7 @@ export default function VerifyEmail({ status }: { status?: string }) {
                     <strong className="font-semibold break-all text-foreground">
                         {user.email}
                     </strong>
-                    : serve per entrare {area}.
+                    . Aprilo per entrare {area}.
                 </AuthIntro>
 
                 <ol className="flex flex-col rounded-[22px] border border-separator bg-card p-3 text-base [&>li]:py-2">

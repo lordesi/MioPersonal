@@ -109,7 +109,7 @@ export default function ClientContactsSection({
                         id={id}
                         rows={3}
                         maxLength={NOTES_MAX}
-                        placeholder="Es. Citofono Siligato, secondo piano. Porta asciugamano e scarpe pulite."
+                        placeholder="Es. Citofono Rossi, secondo piano. Porta un asciugamano."
                         value={choices.arrivalNotes}
                         onChange={(event) =>
                             setChoices({

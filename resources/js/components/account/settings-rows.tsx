@@ -67,8 +67,8 @@ export function PrivacyPage() {
         <div className="flex flex-col gap-8">
             <AreaRowGroup title="I tuoi dati">
                 <SettingInfoRow
-                    label="Statistiche anonime"
-                    value="Ci aiutano a migliorare MioPersonal"
+                    label="Cookie"
+                    value="Usiamo solo quelli tecnici"
                     action={
                         <button
                             type="button"

@@ -11,14 +11,14 @@ export default function ClientSummary({ client }: { client: TrainerClient }) {
     const attendance = over > 0 ? Math.round((client.done / over) * 100) : null;
 
     const stats = [
-        { label: 'Sedute fatte', value: String(client.done), brand: false },
+        { label: 'Sedute svolte', value: String(client.done), brand: false },
         {
             label: 'Presenze',
             value: attendance === null ? '–' : `${attendance}%`,
             brand: attendance !== null,
         },
         {
-            label: 'Spesi con te',
+            label: 'Incassato',
             value: formatPrice(client.paidCents),
             brand: false,
         },

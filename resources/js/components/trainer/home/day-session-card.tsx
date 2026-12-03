@@ -128,8 +128,7 @@ export default function DaySessionCard({
 
                     {session.kind === 'pending' && (
                         <p className="text-[13px] text-muted-foreground">
-                            In attesa della tua risposta: la trovi in “Da
-                            confermare”.
+                            Aspetta la tua risposta.
                         </p>
                     )}
 
@@ -188,7 +187,7 @@ export default function DaySessionCard({
                                     href={clientHref}
                                     className="self-start text-[15px] font-semibold text-brand"
                                 >
-                                    Apri scheda
+                                    Scheda cliente
                                 </Link>
                             )}
                         </div>

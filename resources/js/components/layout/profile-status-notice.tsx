@@ -31,7 +31,7 @@ export default function ProfileStatusNotice({
         missing: {
             icon: PencilLine,
             title: 'Completa il tuo profilo',
-            text: 'Finché non lo invii e il nostro team non lo approva, i clienti non ti trovano.',
+            text: 'I clienti ti trovano quando lo invii e il nostro team lo approva.',
         },
         review: {
             icon: Clock,
@@ -40,7 +40,7 @@ export default function ProfileStatusNotice({
         },
         changes: {
             icon: CircleAlert,
-            title: 'Il nostro team ti chiede di sistemare il profilo',
+            title: 'Da sistemare nel profilo',
             text: message ?? 'Correggi i punti indicati e invialo di nuovo.',
         },
         rejected: {
@@ -86,7 +86,7 @@ export default function ProfileStatusNotice({
                     >
                         {status === 'missing'
                             ? 'Completa il profilo'
-                            : 'Modifica il profilo'}
+                            : 'Modifica profilo'}
                     </Link>
                 )}
             </span>

@@ -42,7 +42,7 @@ class TrainerPhotoController extends Controller
             'photos.*.image' => 'Le foto devono essere immagini JPG o PNG.',
             'photos.*.mimes' => 'Le foto devono essere immagini JPG o PNG.',
             'photos.*.max' => 'Ogni foto può pesare al massimo 5 MB.',
-            'photos.*.dimensions' => 'Ogni foto deve essere almeno 800 × 500 px.',
+            'photos.*.dimensions' => 'Ogni foto deve misurare almeno 800 × 500 px.',
             'photos.*.uploaded' => 'Non siamo riusciti a caricare una foto: riprova.',
         ]);
 

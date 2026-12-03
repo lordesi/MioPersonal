@@ -46,7 +46,7 @@ enum Achievement: string
             self::FirstLog => 'Il primo allenamento segnato nel diario.',
             self::FirstEvent => 'Il primo corso o evento di gruppo.',
             self::Weeks4, self::Weeks12, self::Weeks26, self::Weeks52 => 'Settimane di fila con l’obiettivo raggiunto.',
-            self::Trainings10, self::Trainings25, self::Trainings50, self::Trainings100 => 'Sedute, corsi e allenamenti segnati, tutti insieme.',
+            self::Trainings10, self::Trainings25, self::Trainings50, self::Trainings100 => 'Sedute e allenamenti segnati, tutti insieme.',
             self::Disciplines3 => 'Tre modi diversi di allenarsi.',
         };
     }

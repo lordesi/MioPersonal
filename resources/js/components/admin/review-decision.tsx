@@ -135,10 +135,6 @@ export default function ReviewDecision({
                     >
                         Rifiuta
                     </button>
-                    <span className="text-xs text-muted-foreground">
-                        «Approva» si attiva quando hai spuntato tutti i
-                        controlli.
-                    </span>
                 </div>
             )}
 

@@ -53,7 +53,7 @@ export function DarkCard({
 export const dashedBoxClassName =
     'flex flex-col gap-3 border-b border-separator py-4';
 
-/** "+ Aggiungi un tipo di seduta": a grey outlined button (design "Aggiungi un'altra certificazione"). */
+/** "+ Aggiungi servizio": a grey outlined button (design "Aggiungi un'altra certificazione"). */
 export function AddButton({
     children,
     className,

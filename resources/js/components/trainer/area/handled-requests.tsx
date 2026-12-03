@@ -85,8 +85,8 @@ export default function HandledRequests({
             <div role="status">
                 <InboxEmpty
                     icon={CalendarCheck}
-                    title="Nessuna richiesta gestita"
-                    description="Qui trovi le richieste confermate, rifiutate o scadute negli ultimi 30 giorni."
+                    title="Nessuna richiesta"
+                    description="Qui trovi le richieste degli ultimi 30 giorni."
                 />
             </div>
         );

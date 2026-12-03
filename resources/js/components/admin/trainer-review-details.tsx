@@ -164,7 +164,8 @@ export function TrainerReviewDetails({
                 )}
                 <p className="text-xs text-muted-foreground">
                     Gli attestati si aprono con un link temporaneo e vengono
-                    cancellati dopo la decisione, come da privacy policy.
+                    cancellati dopo la decisione, come previsto dall’Informativa
+                    privacy.
                 </p>
             </AdminPanel>
 

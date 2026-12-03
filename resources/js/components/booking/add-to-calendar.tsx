@@ -132,7 +132,7 @@ export default function AddToCalendar({
                     className="text-[13px] leading-[18px] text-muted-foreground"
                 >
                     Evento creato. Se {booking.trainer.firstName} sposta o
-                    annulla, lo vedi in «Le mie prenotazioni».
+                    annulla, lo vedi in «Prenotazioni».
                 </p>
             )}
         </section>

@@ -38,7 +38,7 @@ class TrainerSeriesController extends Controller
         Gate::authorize('asTrainer', $client);
 
         if ($client->user_id === null) {
-            throw ValidationException::withMessages(['series' => 'Il cliente deve prima iscriversi: manda il suo link personale.']);
+            throw ValidationException::withMessages(['series' => 'Il cliente non ha ancora un account: mandagli il link d’invito.']);
         }
 
         $today = CarbonImmutable::now(TrainerSlots::TIMEZONE)->toDateString();
@@ -50,11 +50,11 @@ class TrainerSeriesController extends Controller
             'starts_on' => ['required', 'date_format:Y-m-d', 'after_or_equal:'.$today],
             'ends_on' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:starts_on', 'before_or_equal:'.CarbonImmutable::parse($today)->addDays(self::MAX_DAYS)->toDateString()],
         ], [
-            'service_id.required_without' => 'Scegli che tipo di seduta.',
-            'service_id.prohibits' => 'Scegli il tipo di seduta oppure il pacchetto, non tutti e due.',
+            'service_id.required_without' => 'Scegli il servizio.',
+            'service_id.prohibits' => 'Scegli il servizio oppure il pacchetto, non tutti e due.',
             'weekday.*' => 'Scegli il giorno della settimana.',
             'start_time.*' => 'Scegli l’orario.',
-            'starts_on.*' => 'Scegli da quando parte (da oggi in poi).',
+            'starts_on.*' => 'Scegli la data di inizio (da oggi in poi).',
             'ends_on.after_or_equal' => 'La fine non può venire prima dell’inizio.',
             'ends_on.before_or_equal' => 'Le sedute fisse durano al massimo un anno: potrai rinnovarle.',
         ]);
@@ -69,7 +69,7 @@ class TrainerSeriesController extends Controller
     }
 
     /**
-     * "4 sedute fissate. Saltate perché occupate o chiuse: 3 nov."
+     * "4 sedute fissate. Non create perché occupate o chiuse: 3 nov."
      *
      * @param  list<string>  $skipped  Y-m-d
      */
@@ -81,7 +81,7 @@ class TrainerSeriesController extends Controller
             return $message;
         }
 
-        return $message.' Saltate perché occupate o chiuse: '.collect($skipped)
+        return $message.' Non create perché occupate o chiuse: '.collect($skipped)
             ->map(fn (string $date) => CarbonImmutable::parse($date)->settings(['locale' => 'it'])->isoFormat('D MMM'))
             ->implode(', ').'.';
     }

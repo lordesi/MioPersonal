@@ -21,7 +21,7 @@ import {
 } from '@/components/trainer/ui/styles';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { deviceToday } from '@/lib/calendar';
-import { formatDateMedium, formatPrice } from '@/lib/format';
+import { formatPrice, formatUntilDayShort } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { SeriesService, TrainerClient } from '@/types';
 
@@ -85,8 +85,8 @@ function SeriesRow({ item }: { item: TrainerClient['series'][number] }) {
     const details = [
         `${item.name} · ${item.minutes} min`,
         item.usesPackage && 'dal pacchetto',
-        item.endsOn && `fino al ${formatDateMedium(item.endsOn)}`,
-        `${item.upcomingCount} in calendario`,
+        item.endsOn && `fino ${formatUntilDayShort(item.endsOn)}`,
+        `${item.upcomingCount} già in calendario`,
     ].filter(Boolean);
 
     return (
@@ -123,7 +123,7 @@ function SeriesRow({ item }: { item: TrainerClient['series'][number] }) {
                     className="flex flex-col gap-2.5"
                 >
                     <span className="text-[15px] font-semibold">
-                        E le sedute già in calendario?
+                        Terminare? E le sedute già in calendario?
                     </span>
                     <div className="flex flex-wrap gap-2">
                         <button
@@ -153,11 +153,11 @@ function SeriesRow({ item }: { item: TrainerClient['series'][number] }) {
                                 'bg-transparent text-muted-foreground',
                             )}
                         >
-                            Indietro
+                            Annulla
                         </button>
                     </div>
                     <span className={noteClassName}>
-                        Il cliente riceve un solo avviso.
+                        Avvisiamo il cliente con un solo messaggio.
                     </span>
                 </div>
             )}
@@ -188,9 +188,9 @@ export function SeriesDialog({
     const isMobile = useIsMobile();
     const firstName = client.name.split(' ')[0];
     const blocked = !client.registered
-        ? `Si può fissare quando ${firstName} si iscrive con il suo link personale.`
+        ? `Disponibile quando ${firstName} crea un account dal suo link.`
         : services.length === 0 && client.seriesPackage === null
-          ? 'Aggiungi prima una seduta in «Servizi e prezzi».'
+          ? 'Prima aggiungi un servizio in «Servizi e prezzi».'
           : null;
 
     const body = (
@@ -342,11 +342,11 @@ function SeriesForm({
 
             <div className="flex flex-col gap-2.5">
                 <label htmlFor={`${id}-what`}>
-                    <SectionLabel>CHE SEDUTA</SectionLabel>
+                    <SectionLabel>SERVIZIO</SectionLabel>
                 </label>
                 <ChoiceSelect
                     id={`${id}-what`}
-                    aria-label="Che seduta"
+                    aria-label="Servizio"
                     align="start"
                     value={what}
                     onChange={setWhat}

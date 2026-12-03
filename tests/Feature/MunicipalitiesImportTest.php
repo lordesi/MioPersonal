@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Actions\Catalog\ImportMunicipalities;
+use App\Actions\Catalog\ImportMunicipalityCoordinates;
 use App\Models\City;
 use Database\Seeders\CatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -78,6 +79,47 @@ class MunicipalitiesImportTest extends TestCase
 
         // Two municipalities with the same name: the province in both slugs.
         $this->assertSame(['castro-bg', 'castro-le'], City::where('name', 'Castro')->orderBy('slug')->pluck('slug')->all());
+    }
+
+    public function test_the_coordinates_fill_the_municipalities_without_and_keep_the_capitals()
+    {
+        app(ImportMunicipalities::class)($this->istatFile($this->rows()));
+        $bergamo = City::where('slug', 'bergamo')->sole();
+        $bergamo->update(['lat' => 45.69, 'lng' => 9.67]);
+
+        $file = tempnam(sys_get_temp_dir(), 'coordinates');
+        file_put_contents($file, 'istat_code,lat,lng
+016065,45.80000,9.98000
+016024,1.00000,1.00000
+999999,45.00000,9.00000
+');
+
+        $this->assertSame(1, app(ImportMunicipalityCoordinates::class)($file));
+
+        $castro = City::where('istat_code', '016065')->sole();
+        $this->assertEqualsWithDelta(45.8, $castro->lat, 0.00001);
+        $this->assertEqualsWithDelta(9.98, $castro->lng, 0.00001);
+        // The capital keeps the coordinates of cities.csv.
+        $this->assertEqualsWithDelta(45.69, $bergamo->refresh()->lat, 0.00001);
+        // Again: nothing left to fill.
+        $this->assertSame(0, app(ImportMunicipalityCoordinates::class)($file));
+    }
+
+    public function test_the_coordinates_file_of_the_repository_covers_every_municipality()
+    {
+        $file = fopen(database_path('data/municipality-coordinates.csv'), 'r');
+        $this->assertNotFalse($file);
+        fgetcsv($file, escape: '');
+        $codes = [];
+
+        while (($line = fgetcsv($file, escape: '')) !== false) {
+            $codes[] = $line[0];
+            // Inside Italy.
+            $this->assertTrue((float) $line[1] > 35 && (float) $line[1] < 47.2 && (float) $line[2] > 6.5 && (float) $line[2] < 18.6, "{$line[0]} is out of Italy");
+        }
+
+        app(ImportMunicipalities::class)(database_path('data/istat-comuni.csv'));
+        $this->assertSame([], array_values(array_diff(City::query()->whereNotNull('istat_code')->pluck('istat_code')->all(), $codes)));
     }
 
     public function test_running_it_again_changes_nothing_and_keeps_the_slugs()

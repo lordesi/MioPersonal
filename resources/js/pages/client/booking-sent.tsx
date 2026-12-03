@@ -72,7 +72,7 @@ export default function BookingSent({ booking }: BookingSentProps) {
         {
             label: 'Prezzo',
             value: booking.group
-                ? `${formatPrice(booking.priceCents)} in ${booking.group.people}`
+                ? `${formatPrice(booking.priceCents)} in ${booking.group.people} persone`
                 : formatPrice(booking.priceCents),
         },
     ];
@@ -101,7 +101,7 @@ export default function BookingSent({ booking }: BookingSentProps) {
                     </h1>
                     <p className="text-[17px] leading-6 text-muted-foreground">
                         {confirmed
-                            ? `${trainer.firstName} conferma le prenotazioni in automatico: la seduta è già confermata.`
+                            ? `${trainer.firstName} conferma in automatico: sei a posto.`
                             : `${trainer.firstName} deve confermare. Ti avvisiamo nell’Inbox appena risponde.`}
                     </p>
                 </div>
@@ -175,8 +175,7 @@ export default function BookingSent({ booking }: BookingSentProps) {
                             Invita i tuoi amici
                         </h2>
                         <p className="text-[15px] leading-5 text-muted-foreground">
-                            Manda il link a chi viene con te: si registra, si
-                            unisce alla seduta e riceve conferme e promemoria.
+                            Manda il link a chi viene con te.
                         </p>
                         <BookingGroup
                             bookingId={booking.id}
@@ -198,7 +197,7 @@ export default function BookingSent({ booking }: BookingSentProps) {
                     description={
                         confirmed
                             ? 'Una notifica 2 ore prima della seduta.'
-                            : 'Una notifica sul telefono appena risponde, e i promemoria prima della seduta.'
+                            : 'Una notifica appena risponde e i promemoria prima della seduta.'
                     }
                     dismissKey="booking-sent"
                 />

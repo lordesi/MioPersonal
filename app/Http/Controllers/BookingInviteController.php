@@ -41,7 +41,7 @@ class BookingInviteController extends Controller
 
         return Inertia::render('public/invite', [
             // A private link: never in the search engines.
-            'seo' => Seo::page('Invito a una seduta', 'Un amico ti invita ad allenarvi insieme su MioPersonal.', index: false),
+            'seo' => Seo::page('Invito a una seduta', 'Allenatevi insieme su MioPersonal.', index: false),
             'token' => $token,
             'invite' => [
                 'bookerFirstName' => $booking->client->first_name ?? 'Un amico',
@@ -155,8 +155,8 @@ class BookingInviteController extends Controller
 
             if ($people - 1 < $joined) {
                 throw ValidationException::withMessages(['people' => $joined === 1
-                    ? 'Un amico partecipa già: toglilo prima di scendere a meno persone.'
-                    : "{$joined} amici partecipano già: togline qualcuno prima di scendere a meno persone."]);
+                    ? 'Un amico partecipa già: toglilo prima di ridurre le persone.'
+                    : "{$joined} amici partecipano già: togline qualcuno prima di ridurre le persone."]);
             }
 
             $booking->forceFill([

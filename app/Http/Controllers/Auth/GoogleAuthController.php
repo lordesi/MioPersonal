@@ -67,7 +67,7 @@ class GoogleAuthController extends Controller
         $user = $request->user();
 
         if ($user->password === null) {
-            Inertia::flash('toast', ['type' => 'error', 'message' => 'Imposta prima una password: è l’unico modo per entrare senza Google.']);
+            Inertia::flash('toast', ['type' => 'error', 'message' => 'Imposta prima una password: senza Google è l’unico modo per accedere.']);
 
             return back();
         }
@@ -232,7 +232,7 @@ class GoogleAuthController extends Controller
 
         $user->forceFill(['google_id' => $googleUser->getId()])->save();
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Google collegato: ora puoi entrare anche con Google.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Google collegato: ora puoi accedere anche con Google.']);
 
         return to_route($settings);
     }

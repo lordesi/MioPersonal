@@ -32,7 +32,7 @@ import type { SessionOptions } from '@/types';
 /** The most sessions in one package (TrainerPackageController::MAX_SESSIONS). */
 const MAX_SESSIONS = 100;
 
-/** DURATA DI OGNI SEDUTA: as in "Aggiungi seduta". */
+/** DURATA: as in "Aggiungi seduta". */
 const LENGTHS = [30, 45, 60, 90];
 
 type Errors = Partial<Record<string, string>>;
@@ -247,7 +247,7 @@ function PackageForm({
                 </div>
             </div>
 
-            <Section label="DURATA DI OGNI SEDUTA">
+            <Section label="DURATA">
                 <div className="flex flex-wrap gap-1.5">
                     {(LENGTHS.includes(minutes)
                         ? LENGTHS

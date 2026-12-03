@@ -423,17 +423,18 @@
     /*
      * The pages drawn like "Disponibilità" and "Servizi e prezzi"
      * (AreaLook in onboarding/dark-fields.tsx): grey fields without an
-     * outline, turquoise while typing, red on an error.
+     * outline, turquoise while typing, red on an error. In the trainer's
+     * area and in the client's (dark) one.
      */
-    .trainer-area
+    :is(.trainer-area, .theme-dark)
         .area-look
         :is(
             [data-slot='input'],
             [data-slot='textarea'],
             [data-slot='select-trigger']
         ):not([type='checkbox'], [type='radio'], [type='file']),
-    .trainer-area .area-look .border-input,
-    .trainer-area .area-look .field-pill {
+    :is(.trainer-area, .theme-dark) .area-look .border-input,
+    :is(.trainer-area, .theme-dark) .area-look .field-pill {
         border-color: transparent;
         border-radius: 14px;
         background-color: var(--card);
@@ -452,7 +453,7 @@
     }
 
     /* No lines between the rows: only spacing, as in "Disponibilità". */
-    .trainer-area .area-look .border-b.border-separator {
+    :is(.trainer-area, .theme-dark) .area-look .border-b.border-separator {
         border-bottom-color: transparent;
     }
 }

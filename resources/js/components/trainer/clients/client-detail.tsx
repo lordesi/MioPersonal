@@ -101,7 +101,7 @@ export default function ClientDetail({
               ]
             : []),
         {
-            label: 'Prenota',
+            label: 'Aggiungi',
             icon: Calendar,
             onClick: onBook ?? undefined,
             disabled: onBook === null,
@@ -263,7 +263,7 @@ export default function ClientDetail({
     );
 }
 
-/** "In programma" and "Svolte". */
+/** "In programma" and "Passate". */
 function Sessions({
     client,
     onBook,
@@ -288,7 +288,7 @@ function Sessions({
                                 onClick={onBook}
                                 className={greyPillButtonClassName}
                             >
-                                + Prenota una seduta
+                                + Aggiungi seduta
                             </button>
                         )}
                     </>
@@ -336,7 +336,7 @@ function Sessions({
                                         </span>
                                         {session.proposedStart ? (
                                             <StatusChip tone="waiting">
-                                                In attesa
+                                                Proposta inviata
                                             </StatusChip>
                                         ) : (
                                             first && (
@@ -357,9 +357,10 @@ function Sessions({
             {client.past.length > 0 && (
                 <section className="flex flex-col gap-3">
                     <div className="flex flex-col gap-1">
-                        <h3 className={sectionTitleClassName}>Svolte</h3>
+                        <h3 className={sectionTitleClassName}>Passate</h3>
                         <p className={noteClassName}>
-                            {client.done} in totale
+                            {client.done}{' '}
+                            {client.done === 1 ? 'svolta' : 'svolte'}
                             {client.missed > 0 &&
                                 ` · ${client.missed} ${client.missed === 1 ? 'saltata' : 'saltate'}`}
                         </p>

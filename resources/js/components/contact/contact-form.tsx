@@ -240,14 +240,14 @@ export default function ContactForm({
                             error={errors.privacy}
                             checkboxClassName={darkCheckboxClassName}
                         >
-                            Ho letto la{' '}
+                            Ho letto l’
                             <Link
                                 href={privacy()}
                                 className="text-brand underline"
                             >
-                                privacy policy
+                                Informativa privacy
                             </Link>{' '}
-                            e acconsento a essere ricontattato via email.
+                            e accetto di ricevere risposta via email.
                         </ConsentCheckbox>
                     </div>
 

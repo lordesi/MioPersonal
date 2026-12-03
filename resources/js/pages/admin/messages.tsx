@@ -49,7 +49,7 @@ export default function Messages({ messages }: MessagesProps) {
                 <EmptyState
                     icon={Inbox}
                     title="Nessun messaggio"
-                    description="I messaggi della pagina Contatti compaiono qui, e arrivano anche via email."
+                    description="I messaggi della pagina Contatti compaiono qui e arrivano anche via email."
                     bordered
                 />
             </>

@@ -51,7 +51,7 @@ export default function SharedNote({ client }: { client: TrainerClient }) {
                     Nota per {firstName}
                 </h3>
                 <p className={noteClassName}>
-                    La legge nella sua Panoramica e riceve un avviso.
+                    La vede nella sua area e riceve un avviso.
                     {client.sharedNoteAt &&
                         ` Ultima modifica ${formatAgo(client.sharedNoteAt, now)}.`}
                 </p>

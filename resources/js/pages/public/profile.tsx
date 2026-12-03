@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import { useEffect } from 'react';
 import {
     Award,
@@ -43,6 +43,7 @@ import { gymSearchUrl } from '@/lib/gym';
 import { hoverPrefetch } from '@/lib/prefetch';
 import { searchUrl } from '@/lib/search';
 import { cn } from '@/lib/utils';
+import { login } from '@/routes';
 import { search as eventsSearch } from '@/routes/events';
 import type {
     CourseSummary,
@@ -86,6 +87,7 @@ export default function Profile({
     courses,
     seo,
 }: ProfileProps) {
+    const { auth } = usePage().props;
     const firstName = trainer.name.split(' ')[0];
     const favorite = useFavorite(trainer.slug, trainer.favorite);
     const share = useShare(trainer.name);
@@ -311,8 +313,7 @@ export default function Profile({
                         <strong>
                             {firstName} ti ha invitato su MioPersonal.
                         </strong>{' '}
-                        Da qui prenoti le sedute in pochi secondi, vedi gli
-                        orari liberi e trovi tutto nella tua area.
+                        Vedi gli orari liberi e prenoti in pochi secondi.
                     </p>
                 )}
                 {preview && (
@@ -321,8 +322,7 @@ export default function Profile({
                         className="mt-6 rounded-[20px] px-4 py-3.5 text-[15px] shadow-[inset_0_0_0_1px_var(--field)]"
                     >
                         <strong>Anteprima:</strong> il profilo non è ancora
-                        pubblico. Lo vedi solo tu (e il nostro team) finché non
-                        viene approvato.
+                        pubblico. Per ora lo vedete solo tu e il nostro team.
                     </p>
                 )}
 
@@ -356,12 +356,36 @@ export default function Profile({
                             trainerFirstName={firstName}
                         />
 
-                        <DayTimeSection
-                            booking={booking}
-                            availability={trainer.availability}
-                            waitlistDays={trainer.waitlistDays}
-                            trainerFirstName={firstName}
-                        />
+                        {trainer.bookingClosed ? (
+                            <ProfileBlock
+                                id="giorno-title"
+                                anchor="giorno"
+                                title="Prenotazioni"
+                                titleClassName={profileTitle}
+                            >
+                                <p className="max-w-160 text-[17px] leading-6 text-muted-foreground">
+                                    {trainer.bookingClosed === 'all'
+                                        ? `Al momento ${firstName} non accetta prenotazioni online.`
+                                        : `Al momento ${firstName} non accetta nuovi clienti: possono prenotare solo i suoi clienti.`}
+                                </p>
+                                {trainer.bookingClosed === 'new' &&
+                                    !auth?.user && (
+                                        <Link
+                                            href={login()}
+                                            className="self-start text-[17px] font-semibold text-brand outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                        >
+                                            Sei già suo cliente? Accedi
+                                        </Link>
+                                    )}
+                            </ProfileBlock>
+                        ) : (
+                            <DayTimeSection
+                                booking={booking}
+                                availability={trainer.availability}
+                                waitlistDays={trainer.waitlistDays}
+                                trainerFirstName={firstName}
+                            />
+                        )}
 
                         {trainer.certifications.length > 0 && (
                             <CertificationsList
@@ -376,12 +400,14 @@ export default function Profile({
                         />
                     </div>
 
-                    <BookingAside
-                        booking={booking}
-                        online={trainer.online}
-                        notes={[trainer.responseTimeLabel]}
-                        trainerFirstName={firstName}
-                    />
+                    {!trainer.bookingClosed && (
+                        <BookingAside
+                            booking={booking}
+                            online={trainer.online}
+                            notes={[trainer.responseTimeLabel]}
+                            trainerFirstName={firstName}
+                        />
+                    )}
                 </div>
             </div>
 
@@ -448,7 +474,7 @@ export default function Profile({
                 )}
             </div>
 
-            <BookingBar booking={booking} />
+            {!trainer.bookingClosed && <BookingBar booking={booking} />}
         </>
     );
 }

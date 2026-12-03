@@ -247,7 +247,7 @@ class TrainerProfileController extends Controller
             'socials' => TrainerSocials::publicLinks($profile),
             // From the trainer's answers of the last 90 days (App\Support\ResponseTimes); never with "Conferma immediata".
             'responseTimeLabel' => $profile->auto_confirm ? null : ResponseTimes::label($profile->response_minutes),
-            'cancellationLabel' => "Cancellazione gratuita fino a {$profile->free_cancellation_hours} ore prima",
+            'cancellationLabel' => "Annullamento gratuito fino a {$profile->free_cancellation_hours} ore prima",
             // Under the booking button: how soon the client gets an answer.
             'confirmLabel' => $profile->auto_confirm ? 'Conferma immediata' : "Conferma entro {$profile->confirm_hours} ore",
             'rating' => $profile->rating(),
@@ -273,6 +273,9 @@ class TrainerProfileController extends Controller
             'reviews' => $this->reviews($profile, self::REVIEWS_PREVIEW),
             // The whole "Prenotabile fino a" of the trainer: the calendar goes as far.
             'availability' => TrainerSlots::days($profile, $profile->booking_window_days),
+            // "Chi può prenotarti": null = this viewer can book; 'all' = nobody can
+            // online, 'new' = only the trainer's own clients (a guest may be one: "Accedi").
+            'bookingClosed' => $profile->acceptsBookingsFrom($viewer) ? null : ($profile->acceptsBookings() ? 'new' : 'all'),
             // "Avvisami se si libera": the full days the viewer is waiting for.
             'waitlistDays' => $viewer === null ? [] : WaitlistEntry::query()
                 ->where('user_id', $viewer->id)->where('trainer_profile_id', $profile->id)

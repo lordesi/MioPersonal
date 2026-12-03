@@ -93,8 +93,8 @@ export function NextBookingCard({
             )}
         >
             <div className="flex items-center justify-between gap-3">
-                <span className="text-xs font-semibold tracking-[0.02em] text-brand">
-                    PROSSIMA SEDUTA
+                <span className="text-xs font-semibold tracking-[0.02em] text-brand uppercase">
+                    Prossima seduta
                 </span>
                 <AreaBadge tone={badge.tone}>{badge.label}</AreaBadge>
             </div>
@@ -348,7 +348,7 @@ function DetailsBody({
                 </div>
                 {freeCancellation && !cancelled && (
                     <div className="flex items-start gap-2.5 text-muted-foreground">
-                        <dt className="sr-only">Cancellazione</dt>
+                        <dt className="sr-only">Annullamento gratuito</dt>
                         <Clock
                             aria-hidden="true"
                             className="mt-0.5 size-4.5 shrink-0"

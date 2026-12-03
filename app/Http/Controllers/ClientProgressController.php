@@ -57,7 +57,7 @@ class ClientProgressController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => $new === []
             ? 'Allenamento segnato.'
-            : 'Allenamento segnato. Nuovo traguardo: '.implode(', ', array_map(fn (Achievement $achievement) => $achievement->title(), $new)).'!']);
+            : 'Allenamento segnato. '.(count($new) === 1 ? 'Nuovo traguardo: ' : 'Nuovi traguardi: ').implode(', ', array_map(fn (Achievement $achievement) => $achievement->title(), $new)).'!']);
 
         return back();
     }
@@ -93,7 +93,7 @@ class ClientProgressController extends Controller
         $client = $request->user();
 
         if ($client->clientPreference?->body_data_consent_at === null) {
-            throw ValidationException::withMessages(['weight' => 'Per segnare il peso serve il tuo consenso, in "Il mio profilo".']);
+            throw ValidationException::withMessages(['weight' => 'Per segnare il peso serve il tuo consenso: lo dai in «Il mio profilo».']);
         }
 
         $today = $this->today();

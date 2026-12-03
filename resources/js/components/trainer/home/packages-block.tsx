@@ -102,7 +102,7 @@ export default function PackagesBlock({
 
             {packages.length === 0 ? (
                 <p className="rounded-[24px] bg-card px-4 py-5 text-[15px] text-muted-foreground">
-                    Nessun pacchetto in corso
+                    Nessun pacchetto attivo
                 </p>
             ) : variant === 'tiles' ? (
                 <div id={listId} className="grid grid-cols-2 gap-2.5">
@@ -208,7 +208,7 @@ export default function PackagesBlock({
                     aria-controls={listId}
                     className="inline-flex min-h-11 items-center justify-center gap-1.5 self-center text-[15px] font-semibold text-brand outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
                 >
-                    {all ? 'Mostra meno' : `Vedi tutti e ${packages.length}`}
+                    {all ? 'Mostra meno' : `Vedi tutti (${packages.length})`}
                     <ChevronDown
                         aria-hidden="true"
                         className={cn(

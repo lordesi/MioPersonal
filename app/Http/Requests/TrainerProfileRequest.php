@@ -216,7 +216,7 @@ class TrainerProfileRequest extends FormRequest
             'sessions.required' => 'Aggiungi almeno un servizio con una durata e il suo prezzo.',
             'sessions.min' => 'Aggiungi almeno un servizio con una durata e il suo prezzo.',
             'sessions.array' => 'Aggiungi almeno un servizio con una durata e il suo prezzo.',
-            'sessions.max' => 'Puoi aggiungere al massimo '.self::MAX_SESSION_TYPES.' tipi di seduta.',
+            'sessions.max' => 'Puoi aggiungere al massimo '.self::MAX_SESSION_TYPES.' servizi.',
             'sessions.*.name.required' => 'Scrivi il nome di ogni servizio.',
             'sessions.*.name.max' => 'Il nome di un servizio può avere al massimo '.self::SESSION_NAME_MAX.' caratteri.',
             'sessions.*.name.distinct' => 'Due servizi non possono avere lo stesso nome.',
@@ -232,7 +232,7 @@ class TrainerProfileRequest extends FormRequest
             'sessions.*.online_prices.*.price_cents.*' => 'Il prezzo online di ogni durata deve essere tra 1 e 10.000 €.',
             'sessions.*.group_prices.array' => 'Scrivi un prezzo per ogni numero di persone e ogni durata.',
             'sessions.*.group_prices.max' => 'Al massimo '.Service::MAX_PEOPLE.' persone per seduta.',
-            'sessions.*.group_prices.*.people.*' => 'Una seduta può essere da 2 a '.Service::MAX_PEOPLE.' persone.',
+            'sessions.*.group_prices.*.people.*' => 'Una seduta di gruppo può avere da 2 a '.Service::MAX_PEOPLE.' persone.',
             'sessions.*.group_prices.*.minutes.*' => 'Scegli le durate tra quelle proposte.',
             'sessions.*.group_prices.*.price_cents.*' => 'Il prezzo per più persone deve essere tra 1 e 10.000 €.',
             'first_session.minutes.*' => 'Scegli la durata della prima seduta.',
@@ -335,7 +335,7 @@ class TrainerProfileRequest extends FormRequest
             'notice_hours.*' => 'Scegli il preavviso minimo tra le opzioni.',
             'booking_window_days.*' => 'Scegli fino a quando si può prenotare.',
             'max_sessions_per_day.*' => 'Scegli il massimo di sedute al giorno.',
-            'free_cancellation_hours.*' => 'Scegli fino a quando si può cancellare.',
+            'free_cancellation_hours.*' => 'Scegli fino a quando si può annullare gratis.',
         ];
     }
 
@@ -428,7 +428,7 @@ class TrainerProfileRequest extends FormRequest
             'photo.image' => 'La foto deve essere un’immagine JPG o PNG.',
             'photo.mimes' => 'La foto deve essere un’immagine JPG o PNG.',
             'photo.max' => 'La foto può pesare al massimo 5 MB.',
-            'photo.dimensions' => 'La foto deve essere almeno 400 × 400 px.',
+            'photo.dimensions' => 'La foto deve misurare almeno 400 × 400 px.',
             'photo.uploaded' => 'Non siamo riusciti a caricare la foto: riprova.',
             'disciplines.required' => 'Scegli almeno una disciplina.',
             'disciplines.min' => 'Scegli almeno una disciplina.',

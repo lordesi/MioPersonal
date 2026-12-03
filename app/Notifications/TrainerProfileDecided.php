@@ -41,17 +41,17 @@ class TrainerProfileDecided extends Notification implements ShouldQueue
         [$title, $body, $url] = match ($this->review->decision) {
             TrainerReviewDecision::Approved => [
                 'Il tuo profilo è online',
-                'Ora compari nella ricerca di MioPersonal e i clienti possono prenotarti.',
+                'Ora i clienti ti trovano e possono prenotarti.',
                 $this->profileUrl,
             ],
             TrainerReviewDecision::Changes => [
                 'Manca poco: sistema il tuo profilo',
-                'Prima di pubblicarlo ci servono alcune modifiche. Trovi l’elenco nel tuo profilo.',
+                'Ci servono alcune modifiche: trovi l’elenco nel profilo.',
                 route('trainer.register'),
             ],
             default => [
-                'Non possiamo pubblicare il tuo profilo',
-                'Lo abbiamo controllato e non rispetta i nostri requisiti. Trovi il motivo nella tua area trainer.',
+                'Profilo non approvato',
+                'Non rispetta i nostri requisiti: trovi il motivo nella tua area.',
                 route('trainer.today'),
             ],
         };

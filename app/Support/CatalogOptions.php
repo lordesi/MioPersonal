@@ -157,9 +157,8 @@ final class CatalogOptions
     }
 
     /**
-     * The municipalities with a center (the provincial capitals): "Usa la mia
-     * posizione" finds the closest one to the user's position in the browser,
-     * so the position stays there.
+     * The provincial capitals with their center: "Usa la mia posizione" falls
+     * back on the closest one when /api/municipalities/nearest can't answer.
      *
      * @return list<array{value: string, label: string, region: string, lat: float, lng: float}>
      */
@@ -167,6 +166,7 @@ final class CatalogOptions
     {
         return self::remember('cities-with-coordinates', fn () => array_values(City::query()
             ->active()
+            ->where('is_province_capital', true)
             ->whereNotNull('lat')
             ->whereNotNull('lng')
             ->orderBy('name')

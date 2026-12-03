@@ -172,7 +172,7 @@ class TrainerClientRecordsController extends Controller
             'note' => ['nullable', 'string', 'max:200'],
         ], [
             'amount.required' => 'Scrivi quanto ha pagato.',
-            'amount.regex' => 'Scrivi un importo in euro, per esempio 45 o 45,50.',
+            'amount.regex' => 'Scrivi un importo in euro, es. 45 o 45,50.',
             'paid_on.required' => 'Scegli il giorno.',
             'paid_on.before_or_equal' => 'Il giorno non può essere nel futuro.',
         ]);

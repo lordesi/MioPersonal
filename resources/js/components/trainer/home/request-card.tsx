@@ -184,7 +184,7 @@ export default function RequestCard({
                     className="flex flex-col gap-3 rounded-2xl bg-card p-3.5"
                 >
                     <span id={askId} className="text-[15px] font-semibold">
-                        Rifiutare la richiesta di {firstName}? Lo slot di{' '}
+                        Rifiutare la richiesta di {firstName}? L’orario di{' '}
                         {formatDayTimeRelative(request.start)} torna libero.
                     </span>
                     <span className="flex gap-2">
@@ -272,7 +272,7 @@ function Attendance({
         <span className="inline-flex h-7 items-center gap-1.5 rounded-full bg-secondary px-2.5 text-[13px] font-medium tabular-nums">
             <Check aria-hidden="true" className="size-3.25" strokeWidth={2.5} />
             {rate === null
-                ? `${label}: nessuna seduta ancora`
+                ? `${label}: ancora nessuna seduta`
                 : `${label} ${rate.rate}% su ${rate.sessions === 1 ? '1 seduta' : `${rate.sessions} sedute`}`}
         </span>
     );

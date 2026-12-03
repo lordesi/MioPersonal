@@ -120,9 +120,9 @@ const headCell = 'px-3 py-3 font-semibold first:pl-4 last:pr-4';
 const bodyCell = 'px-3 py-3 first:pl-4 last:pr-4';
 
 /**
- * "Sospendi" / "Riattiva" and "Cancella dati" / "Annulla cancellazione"
+ * "Sospendi" / "Riattiva" and "Elimina account" / "Annulla eliminazione"
  * (AdminUserStatusController): saved on the server, the user is logged out
- * at once. The data goes 30 days after "Cancella dati".
+ * at once. The data goes 30 days after "Elimina account".
  */
 export default function Users({ clients, trainers, gyms, search }: UsersProps) {
     const [tab, setTab] = useState<Tab>('clients');
@@ -200,7 +200,7 @@ export default function Users({ clients, trainers, gyms, search }: UsersProps) {
                         className="font-semibold"
                         onClick={confirmDelete}
                     >
-                        Cancella dati
+                        Elimina account
                     </Button>
                 </div>
             )}
@@ -351,7 +351,7 @@ export default function Users({ clients, trainers, gyms, search }: UsersProps) {
                                                 onClick={() => setToDelete(row)}
                                                 className="h-8 px-2.5 text-[13px] underline"
                                             >
-                                                Cancella dati
+                                                Elimina account
                                             </button>
                                         ) : (
                                             <Button
@@ -366,7 +366,7 @@ export default function Users({ clients, trainers, gyms, search }: UsersProps) {
                                                     )
                                                 }
                                             >
-                                                Annulla cancellazione
+                                                Annulla eliminazione
                                             </Button>
                                         )}
                                     </span>
@@ -384,7 +384,9 @@ function StatusBadge({ row }: { row: UserRow }) {
     if (row.deletionAt !== null) {
         return (
             <AdminBadge variant="muted">
-                {row.deletionByUser ? 'Si è cancellato · ' : 'Cancellazione · '}
+                {row.deletionByUser
+                    ? 'Eliminazione richiesta · '
+                    : 'Eliminazione · '}
                 {formatDateMedium(row.deletionAt)}
             </AdminBadge>
         );

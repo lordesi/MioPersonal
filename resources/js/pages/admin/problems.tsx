@@ -50,7 +50,7 @@ export default function Problems({ problems }: ProblemsProps) {
                 <EmptyState
                     icon={Bug}
                     title="Nessun problema segnalato"
-                    description="Quello che gli utenti inviano con «Segnala un problema» compare qui, e arriva anche via email."
+                    description="Quello che gli utenti inviano con «Segnala un problema» compare qui e arriva anche via email."
                     bordered
                 />
             </>

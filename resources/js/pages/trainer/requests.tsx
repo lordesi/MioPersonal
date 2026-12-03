@@ -93,7 +93,7 @@ export default function Requests({ requests, handled }: RequestsProps) {
                                     <InboxEmpty
                                         icon={Inbox}
                                         title="Nessuna richiesta da confermare"
-                                        description="Quando un cliente chiede una seduta la trovi qui e in Oggi."
+                                        description="Le nuove richieste compaiono qui e in Oggi."
                                     />
                                 </div>
                             ) : (

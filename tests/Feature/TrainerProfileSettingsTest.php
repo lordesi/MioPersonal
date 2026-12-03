@@ -37,7 +37,7 @@ class TrainerProfileSettingsTest extends TestCase
 
         $this->get(route('trainer.settings'))
             ->assertInertia(fn (Assert $page) => $page
-                ->where('visibility', ['visibleInSearch' => false, 'acceptsNewClients' => true, 'pausedUntil' => '2026-10-18', 'paused' => false])
+                ->where('visibility', ['visibleInSearch' => false, 'acceptsNewClients' => true, 'acceptsBookings' => true, 'pausedUntil' => '2026-10-18', 'paused' => false])
             );
 
         // "Riprendi ora"; without "pause" the pause stays as it is.
@@ -45,6 +45,28 @@ class TrainerProfileSettingsTest extends TestCase
         $this->assertNull($profile->refresh()->paused_until);
 
         CarbonImmutable::setTestNow();
+    }
+
+    public function test_chi_puo_prenotarti_nessuno_is_saved_and_hides_the_first_free_slot()
+    {
+        $profile = TrainerProfile::factory()->approved()->create();
+        $switches = ['visible_in_search' => true, 'accepts_new_clients' => false];
+
+        $this->actingAs($profile->user)
+            ->patch(route('trainer.visibility.update'), [...$switches, 'accepts_bookings' => false])
+            ->assertSessionHasNoErrors();
+
+        $profile->refresh();
+        $this->assertFalse($profile->accepts_bookings);
+        $this->assertSame('none', $profile->bookableBy());
+        $this->assertNull($profile->next_free_slot_at);
+
+        // Without "accepts_bookings" (an older page) it stays as it is.
+        $this->patch(route('trainer.visibility.update'), $switches)->assertSessionHasNoErrors();
+        $this->assertFalse($profile->refresh()->accepts_bookings);
+
+        $this->patch(route('trainer.visibility.update'), [...$switches, 'accepts_bookings' => true]);
+        $this->assertSame('clients', $profile->refresh()->bookableBy());
     }
 
     public function test_a_pause_until_a_chosen_day()

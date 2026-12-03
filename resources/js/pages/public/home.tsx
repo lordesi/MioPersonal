@@ -1,5 +1,6 @@
 import { Head } from '@inertiajs/react';
 import HomeHero from '@/components/home/home-hero';
+import type { HeroSearchOptions } from '@/components/home/home-hero';
 import HomeShelf from '@/components/home/home-shelf';
 import ProCards from '@/components/home/pro-cards';
 import { eventCard, gymCard } from '@/components/mp/cards';
@@ -29,6 +30,8 @@ type HomeProps = {
     gyms: Shelf<GymSummary>;
     /** "Prossimi eventi": hidden when empty. */
     events: GroupSessionSummary[];
+    /** The choices of the desktop search bar. */
+    search: HeroSearchOptions;
     seo: SeoData;
 };
 
@@ -37,11 +40,17 @@ type HomeProps = {
  * trainers, the gyms and the events switched on, and the sign-ups for
  * professionals.
  */
-export default function Home({ trainers, gyms, events, seo }: HomeProps) {
+export default function Home({
+    trainers,
+    gyms,
+    events,
+    search,
+    seo,
+}: HomeProps) {
     return (
         <>
             <Head title={seo.title} />
-            <HomeHero />
+            <HomeHero search={search} />
             <HomeShelf
                 id={`${trainers.key}-trainers`}
                 title={trainers.title}
