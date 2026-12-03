@@ -29,7 +29,7 @@ const cookies = [
     {
         name: 'remember_web_…',
         purpose:
-            'Ti mantiene collegato se scegli «Resta collegato» o accedi con Google',
+            'Ti mantiene collegato se scegli «Ricordami» o accedi con Google',
         duration: 'Fino a 400 giorni',
         type: 'Tecnico',
     },

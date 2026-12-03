@@ -35,6 +35,8 @@ class TrainerSettingsController extends Controller
             'visibility' => $profile === null ? null : [
                 'visibleInSearch' => $profile->visible_in_search,
                 'acceptsNewClients' => $profile->accepts_new_clients,
+                // "Nessuno" of "Chi può prenotarti".
+                'acceptsBookings' => $profile->acceptsBookings(),
                 // The first day bookable again, in Rome ("YYYY-MM-DD").
                 'pausedUntil' => $pausedUntil?->setTimezone(TrainerSlots::TIMEZONE)->toDateString(),
                 // The old "Metti in pausa" without an end: ended by "Riprendi ora".

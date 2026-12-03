@@ -70,7 +70,7 @@ function chosenDurations(pricing: Pricing): number[] {
     ].sort((a, b) => a - b);
 }
 
-/** "1 tipo di seduta · 2 durate", under the button on phones. */
+/** "1 servizio · 2 durate", under the button on phones. */
 export function servicesSummary(draft: TrainerDraft): string {
     const kinds = draft.pricing.sessions.length;
     const durations = chosenDurations(draft.pricing).length;
@@ -79,7 +79,7 @@ export function servicesSummary(draft: TrainerDraft): string {
         return 'Scegli almeno una durata';
     }
 
-    return `${kinds} ${kinds === 1 ? 'tipo' : 'tipi'} di seduta · ${durations} ${durations === 1 ? 'durata' : 'durate'}`;
+    return `${kinds} ${kinds === 1 ? 'servizio' : 'servizi'} · ${durations} ${durations === 1 ? 'durata' : 'durate'}`;
 }
 
 const firstModes: { value: FirstSessionMode; label: string }[] = [
@@ -155,7 +155,7 @@ export default function StepServices({ draft, update }: StepProps) {
         <div className="flex flex-col gap-10 md:gap-12">
             <Section
                 title="Durata delle sedute"
-                description="Scegline una o più: valgono per ogni tipo di seduta."
+                description="Scegline una o più: valgono per ogni servizio."
             >
                 <ChipRow
                     label="Durate"
@@ -170,7 +170,7 @@ export default function StepServices({ draft, update }: StepProps) {
 
             <Section
                 title="Le tue sedute"
-                description="Tocca una seduta per scrivere prezzi, descrizione e cosa è incluso. I clienti lo vedono nel tuo profilo."
+                description="Tocca un servizio per aggiungere prezzi, descrizione e cosa include."
                 aside={
                     <Counter>
                         {pricing.sessions.length} di {MAX_SESSION_TYPES}
@@ -211,7 +211,7 @@ export default function StepServices({ draft, update }: StepProps) {
                 </div>
                 {pricing.sessions.length < MAX_SESSION_TYPES && (
                     <AddButton onClick={addSession}>
-                        Aggiungi un tipo di seduta
+                        Aggiungi servizio
                     </AddButton>
                 )}
             </Section>
@@ -226,7 +226,7 @@ export default function StepServices({ draft, update }: StepProps) {
 
             <Section
                 title="Extra"
-                description="Facoltativi: aiutano chi è indeciso a provare e a tornare."
+                description="Facoltativi: invogliano a provare e a tornare."
             >
                 <InviteFriends
                     sessions={pricing.sessions}
@@ -269,7 +269,7 @@ function SessionCard({
     onRemove?: () => void;
 }) {
     const id = useId();
-    const name = session.name.trim() || 'questo tipo di seduta';
+    const name = session.name.trim() || 'questo servizio';
     const included = session.included ?? [];
     const [line, setLine] = useState('');
     const cents = session.prices
@@ -285,7 +285,7 @@ function SessionCard({
         session.prices.map((item) => shortDuration(item.minutes)).join(' · '),
         session.note.trim() ? 'Descrizione pronta' : 'Senza descrizione',
         included.length === 0
-            ? 'nulla di incluso'
+            ? 'niente incluso'
             : included.length === 1
               ? '1 cosa inclusa'
               : `${included.length} cose incluse`,
@@ -315,7 +315,7 @@ function SessionCard({
             >
                 <span className="flex min-w-0 flex-1 flex-col gap-0.75">
                     <span className="truncate text-[17px] font-semibold">
-                        {session.name.trim() || 'Nuovo tipo di seduta'}
+                        {session.name.trim() || 'Nuovo servizio'}
                     </span>
                     <span className="text-[13px] leading-4.5 text-muted-foreground">
                         {summary}
@@ -560,15 +560,15 @@ function OnlinePrices({
     return (
         <Section
             title="Sedute online"
-            description="Alleni sia di persona sia online."
+            description="Alleni sia in presenza sia online."
         >
             <DarkCard>
                 <SwitchRow
                     title="Stessi prezzi online"
                     description={
                         pricing.onlineSamePrice
-                            ? 'Online costa come di persona.'
-                            : 'Scrivi i prezzi online di ogni tipo di seduta.'
+                            ? 'Online costa come in presenza.'
+                            : 'Scrivi i prezzi online di ogni servizio.'
                     }
                     checked={pricing.onlineSamePrice}
                     onCheckedChange={(onlineSamePrice) =>
@@ -580,8 +580,7 @@ function OnlinePrices({
                 <div className="flex flex-col gap-2 md:grid md:grid-cols-2 md:gap-3">
                     {pricing.sessions.map((session, index) => {
                         const name =
-                            session.name.trim() ||
-                            `Tipo di seduta ${index + 1}`;
+                            session.name.trim() || `Servizio ${index + 1}`;
 
                         return (
                             <DarkCard key={index}>
@@ -658,7 +657,7 @@ function InviteFriends({
         >
             <SwitchRow
                 title="Invita un amico"
-                description="Chi prenota può portare amici nella stessa seduta e invitarli con un link. Lo slot resta suo."
+                description="Chi prenota può portare amici nella stessa seduta, invitandoli con un link."
                 checked={on}
                 onCheckedChange={switchFriends}
             />
@@ -688,8 +687,7 @@ export function FriendsFields({
     return (
         <>
             {sessions.map((session, index) => {
-                const name =
-                    session.name.trim() || `Tipo di seduta ${index + 1}`;
+                const name = session.name.trim() || `Servizio ${index + 1}`;
                 const group = groupPrices(session);
 
                 return (
@@ -1041,7 +1039,7 @@ function PackageSavings({
         <p className="text-[13px] leading-4.5 text-muted-foreground">
             {separateCents !== null
                 ? `Separate costerebbero ${formatPrice(separateCents)}`
-                : `Imposta il prezzo da ${shortDuration(item.minutes)} nel listino per calcolare il risparmio`}
+                : `Aggiungi il prezzo da ${shortDuration(item.minutes)} per vedere il risparmio`}
             {savingCents > 0 && (
                 <span className="font-semibold text-brand">
                     {` · Il cliente risparmia ${formatPrice(savingCents)} (${percent}%)`}

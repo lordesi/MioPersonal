@@ -57,7 +57,7 @@ class CreateTrainerSession
         }
 
         if ($service->kind !== 'session' || ! $service->is_active) {
-            throw ValidationException::withMessages(['service_id' => 'Scegli una delle tue sedute.']);
+            throw ValidationException::withMessages(['service_id' => 'Scegli uno dei tuoi servizi.']);
         }
 
         if ($minutes < self::MIN_MINUTES || $minutes > self::MAX_MINUTES || $minutes % 5 !== 0) {

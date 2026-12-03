@@ -270,7 +270,7 @@ function CertificationCard({
                     </button>
                 )}
                 <span className="text-[13px] leading-4.5 text-muted-foreground">
-                    PDF, JPG o PNG. Privato, lo vede solo il nostro team.
+                    PDF, JPG o PNG. Lo vede solo il nostro team.
                 </span>
             </div>
         </DarkCard>

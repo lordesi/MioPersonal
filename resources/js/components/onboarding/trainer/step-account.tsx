@@ -1,4 +1,4 @@
-import { ArrowRight, Info, KeyRound, PanelLeft } from 'lucide-react';
+import { Info, KeyRound, PanelLeft } from 'lucide-react';
 import type { ComponentProps } from 'react';
 import StepAccountFields, {
     TermsCard,
@@ -40,8 +40,8 @@ const changes = [
     },
     {
         icon: Info,
-        title: 'Addio pagine cliente',
-        text: 'Alcune funzionalità non saranno più disponibili.',
+        title: 'Niente più area cliente',
+        text: 'Le pagine da cliente non saranno più disponibili.',
     },
 ];
 
@@ -58,20 +58,22 @@ export default function StepAccount({ account, fields }: StepAccountProps) {
         <div className="flex flex-col gap-8">
             <Section
                 title="Il tuo account"
-                description="Diventa un account trainer: non ne serve uno nuovo."
+                description="Il tuo account diventa un account trainer, senza crearne uno nuovo."
             >
                 <CurrentAccount {...account} />
                 <ul className="flex flex-col gap-2">
                     {changes.map((item) => (
                         <li
                             key={item.title}
-                            className="flex items-start gap-3 rounded-[20px] bg-card p-4"
+                            className="flex items-center gap-3.5 rounded-2xl bg-card py-3.5 pr-4 pl-3.5"
                         >
-                            <item.icon
-                                aria-hidden="true"
-                                className="mt-0.5 size-5 shrink-0 text-brand"
-                            />
-                            <span className="flex flex-col gap-0.5">
+                            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand/12 text-brand">
+                                <item.icon
+                                    aria-hidden="true"
+                                    className="size-4.5"
+                                />
+                            </span>
+                            <span className="flex min-w-0 flex-col gap-0.5">
                                 <span className="text-[15px] leading-5 font-semibold">
                                     {item.title}
                                 </span>
@@ -93,37 +95,31 @@ export default function StepAccount({ account, fields }: StepAccountProps) {
     );
 }
 
-/** A client's account: the same one, from "Cliente" to "Trainer". */
+/**
+ * A client's account: the same one becomes a trainer's. The initials, the
+ * name and the email, and a turquoise "Diventa trainer" (no arrows).
+ */
 function CurrentAccount({ name, email }: { name: string; email: string }) {
     const getInitials = useInitials();
 
     return (
-        <div className="flex flex-wrap items-center gap-4 rounded-[26px] bg-card p-4 md:rounded-[20px] md:p-5">
+        <div className="flex flex-wrap items-center gap-x-3.5 gap-y-3 rounded-2xl bg-card p-4">
             <span
                 aria-hidden="true"
-                className="flex size-14 shrink-0 items-center justify-center rounded-full text-[19px] font-bold text-brand shadow-[inset_0_0_0_1.5px_var(--brand)]"
+                className="flex size-13 shrink-0 items-center justify-center rounded-full bg-[#1c1e21] text-[18px] font-bold text-foreground"
             >
                 {getInitials(name)}
             </span>
-            <span className="flex min-w-45 flex-1 flex-col gap-0.5">
-                <span className="text-[17px] leading-5.5 font-semibold">
+            <span className="flex min-w-0 flex-[1_1_180px] flex-col gap-0.5">
+                <span className="truncate text-[17px] leading-5.5 font-semibold">
                     {name}
                 </span>
                 <span className="truncate text-[13px] leading-4.5 text-muted-foreground">
                     {email}
                 </span>
             </span>
-            <span className="flex items-center gap-2 text-[13px] font-semibold">
-                <span className="inline-flex h-8 items-center rounded-full px-3 text-muted-foreground shadow-[inset_0_0_0_1px_var(--field)]">
-                    Cliente
-                </span>
-                <ArrowRight
-                    aria-label="diventa"
-                    className="size-4 text-muted-foreground"
-                />
-                <span className="inline-flex h-8 items-center rounded-full px-3 text-brand shadow-[inset_0_0_0_1.5px_var(--brand)]">
-                    Trainer
-                </span>
+            <span className="inline-flex h-8 shrink-0 items-center rounded-full bg-brand/12 px-3 text-[13px] font-semibold text-brand">
+                Diventa trainer
             </span>
         </div>
     );

@@ -42,7 +42,7 @@ class EmailVerificationTest extends TestCase
         $html = (string) $mail->render();
 
         $this->assertSame('Conferma la tua email', $mail->subject);
-        $this->assertStringContainsString('Ciao Giorgio, benvenuto!', $html);
+        $this->assertStringContainsString('Ciao Giorgio!', $html);
         $this->assertStringContainsString('Il link è valido per 24 ore.', $html);
     }
 

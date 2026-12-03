@@ -71,7 +71,7 @@ export default function ProposalCard({ booking }: ProposalCardProps) {
                         {formatHoursLeft(
                             hoursUntil(booking.proposal.expiresAt),
                         )}{' '}
-                        per rispondere: poi resta l’orario di adesso.
+                        per rispondere, poi resta l’orario attuale.
                     </p>
                 </div>
             </div>
@@ -91,7 +91,7 @@ export default function ProposalCard({ booking }: ProposalCardProps) {
                     className="h-10 px-4 max-md:h-11 max-md:flex-[1_1_140px]"
                     onClick={() => answer(decline(booking.id))}
                 >
-                    Tieni l’orario di adesso
+                    Tieni l’orario attuale
                 </Button>
                 <CancelBookingDialog
                     trainerFirstName={booking.trainerFirstName}

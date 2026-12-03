@@ -35,7 +35,7 @@ export const bookingRuleOptions: {
     {
         name: 'freeCancellationHours',
         field: 'free_cancellation_hours',
-        label: 'Cancellazione',
+        label: 'Annullamento gratuito',
         options: [12, 24, 48],
         format: (n) => `Fino a ${n} ore prima`,
     },

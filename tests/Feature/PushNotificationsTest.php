@@ -101,7 +101,7 @@ class PushNotificationsTest extends TestCase
         $push = (new BookingRequested($booking))->toWebPush($booking->trainerProfile->user)->toArray();
 
         $this->assertSame('Nuova richiesta da Luca M.', $push['title']);
-        $this->assertStringEndsWith('. Conferma o rifiuta dall’app.', $push['body']);
+        $this->assertStringEndsWith('. Conferma o rifiuta.', $push['body']);
         $this->assertStringNotContainsString('Nota privata', json_encode($push, JSON_THROW_ON_ERROR));
         $this->assertSame(route('trainer.requests'), $push['data']['url']);
     }

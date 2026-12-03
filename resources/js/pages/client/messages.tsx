@@ -22,7 +22,7 @@ export default function Messages({ conversations, selected }: MessagesProps) {
                 selected={selected}
                 baseHref={messages.url()}
                 emptyTitle="Ancora nessun messaggio"
-                emptyDescription="Dopo la tua prima seduta con un trainer, potrai scrivergli qui."
+                emptyDescription="Dopo la prima seduta potrai scrivere qui al tuo trainer."
             />
         </>
     );

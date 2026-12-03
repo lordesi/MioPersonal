@@ -84,7 +84,7 @@ export const placeLabel = (place: TrainingPlace) =>
         studio: 'In studio',
         gym: place.title,
         home: 'A domicilio',
-        park: "All'aperto",
+        park: 'All’aperto',
         online: 'Online',
     })[place.type];
 
@@ -109,7 +109,7 @@ const placeCard: Record<
     },
     park: {
         icon: Trees,
-        title: "All'aperto",
+        title: 'All’aperto',
         sub: (place) => place.detail,
     },
     home: {
@@ -186,7 +186,7 @@ function SectionHeading({
 
 /**
  * "Scegli il servizio": one card each, the chosen one outlined turquoise,
- * with its description and "Cosa otterrai".
+ * with its description and "Cosa include".
  */
 export function ServicesSection({
     services,
@@ -289,7 +289,7 @@ export function ServicesSection({
                             {service.included.length > 0 && (
                                 <div className="flex flex-col gap-2">
                                     <span className="text-[13px] font-semibold tracking-[0.6px] text-muted-foreground uppercase">
-                                        Cosa otterrai
+                                        Cosa include
                                     </span>
                                     <ul className="flex flex-col gap-2">
                                         {service.included.map((line) => (
@@ -534,7 +534,7 @@ export function DayTimeSection({
                 <SectionHeading
                     id="day-title"
                     title="Scegli giorno e ora"
-                    description="Vedi solo gli orari ancora liberi"
+                    description="Mostriamo solo gli orari liberi"
                 />
                 {booking.durations.length > 1 && (
                     <div

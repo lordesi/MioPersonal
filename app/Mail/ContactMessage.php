@@ -43,7 +43,7 @@ class ContactMessage extends Mailable
                 'paragraphs' => ["Rispondi a questa email per scrivere direttamente a {$this->contact['name']}."],
                 'items' => [],
                 'details' => [
-                    'Sei' => $this->contact['roleLabel'],
+                    'Ruolo' => $this->contact['roleLabel'],
                     'Argomento' => $this->contact['topicLabel'],
                     'Nome' => $this->contact['name'],
                     'Email' => $this->contact['email'],

@@ -481,7 +481,7 @@ export default function MessageThread({
                 open={clearing}
                 onOpenChange={setClearing}
                 title="Eliminare la chat?"
-                description={`I messaggi spariscono solo per te: ${firstName} continua a vederli. I nuovi messaggi arriveranno qui come sempre.`}
+                description={`I messaggi spariscono solo per te: ${firstName} continua a vederli.`}
                 confirmLabel="Elimina chat"
                 cancelLabel="Annulla"
                 destructive
@@ -501,7 +501,7 @@ export default function MessageThread({
                         disabled={loadingOlder}
                         className="my-2 h-9 self-center rounded-full bg-card text-[13px]"
                     >
-                        {loadingOlder ? 'Carico…' : 'Messaggi precedenti'}
+                        {loadingOlder ? 'Caricamento…' : 'Messaggi precedenti'}
                     </Button>
                 )}
 
@@ -517,9 +517,9 @@ export default function MessageThread({
                             Scrivi a {firstName}
                         </p>
                         <p className="text-sm text-muted-foreground">
-                            I messaggi restano qui, solo tra voi due. Puoi
-                            mandare anche foto, schede PDF e vocali: restano
-                            disponibili per {ATTACHMENT_DAYS} giorni.
+                            Solo tra voi due. Puoi mandare anche foto, PDF e
+                            vocali: restano disponibili per {ATTACHMENT_DAYS}{' '}
+                            giorni.
                         </p>
                     </div>
                 )}

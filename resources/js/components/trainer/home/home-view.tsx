@@ -130,9 +130,7 @@ export default function HomeView(props: HomeViewProps) {
         >
             <AreaSectionHeader
                 id="agenda-title"
-                title={
-                    isToday ? 'Prenotazioni di oggi' : 'Prenotazioni del giorno'
-                }
+                title={isToday ? 'Sedute di oggi' : 'Sedute del giorno'}
                 count={daySessions.length}
                 link={{
                     label: 'Calendario',

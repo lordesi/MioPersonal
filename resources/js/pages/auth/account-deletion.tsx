@@ -47,13 +47,12 @@ export default function AccountDeletion({
                 </span>
 
                 <AuthIntro>
-                    Hai chiesto di eliminare il tuo account: i tuoi dati
-                    verranno cancellati{' '}
+                    Il tuo account verrà eliminato{' '}
                     <strong className="text-foreground">
                         {formatDayLong(deletionDate).toLowerCase()}
                     </strong>
-                    . Se hai cambiato idea puoi tenerlo; le prenotazioni già
-                    annullate non tornano.
+                    . Se hai cambiato idea puoi tenerlo (le prenotazioni già
+                    annullate non tornano).
                 </AuthIntro>
 
                 <Form {...cancel.form()} className="flex flex-col">

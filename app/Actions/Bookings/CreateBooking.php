@@ -31,10 +31,10 @@ use Illuminate\Validation\ValidationException;
  */
 class CreateBooking
 {
-    public const SLOT_TAKEN = 'Slot appena preso: qualcuno l’ha prenotato un attimo prima di te. Scegli un altro orario.';
+    public const SLOT_TAKEN = 'Questo orario è appena stato prenotato. Scegline un altro.';
 
     /** The trainer just took that time on their Google calendar. */
-    public const TRAINER_BUSY = 'Il trainer si è appena impegnato a quest’ora. Scegli un altro orario.';
+    public const TRAINER_BUSY = 'Il trainer non è più libero a quest’ora. Scegli un altro orario.';
 
     /** PostgreSQL error code of an exclusion constraint (`bookings_no_overlap`). */
     private const EXCLUSION_VIOLATION = '23P01';
@@ -81,7 +81,7 @@ class CreateBooking
 
         if ($price === null) {
             throw ValidationException::withMessages(['people' => $service->maxPeople() > 1
-                ? "Questa seduta è per al massimo {$service->maxPeople()} persone."
+                ? "Questa seduta è per massimo {$service->maxPeople()} persone."
                 : 'Questa seduta è per una persona sola.']);
         }
 
@@ -199,7 +199,7 @@ class CreateBooking
     {
         // One package at a time: the sessions of the one going on are booked from "Il tuo pacchetto".
         if (OpenPackages::heldBy($profile, null, $client->id)) {
-            throw ValidationException::withMessages(['service_id' => 'Hai già un pacchetto attivo con questo trainer: prenota le sedute da “Il tuo pacchetto”.']);
+            throw ValidationException::withMessages(['service_id' => 'Hai già un pacchetto attivo con questo trainer: prenota le sedute da «Il tuo pacchetto».']);
         }
 
         return $profile->clientPackages()->create([
@@ -244,14 +244,16 @@ class CreateBooking
         }
     }
 
-    /** "Accetta nuovi clienti" off: only who already booked this trainer can book again. */
+    /** "Chi può prenotarti": "Solo i miei clienti" lets in the trainer's own clients only, "Nessuno" nobody. */
     private function ensureAcceptsClient(TrainerProfile $profile, User $client): void
     {
-        if ($profile->accepts_new_clients || $profile->bookings()->where('client_id', $client->id)->exists()) {
+        if ($profile->acceptsBookingsFrom($client)) {
             return;
         }
 
-        throw ValidationException::withMessages(['start' => 'Al momento questo trainer non accetta nuovi clienti.']);
+        throw ValidationException::withMessages(['start' => $profile->acceptsBookings()
+            ? 'Al momento questo trainer non accetta nuovi clienti.'
+            : 'Al momento questo trainer non accetta prenotazioni online.']);
     }
 
     /** "Prima seduta" only for the first booking of a client with this trainer. */

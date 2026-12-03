@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils';
 import type { ClientAbout as About } from '@/types';
 
 /**
- * "Sul cliente": what the client wrote in "Su di te" of "Completa il tuo
+ * "Info sul cliente": what the client wrote in "Su di te" of "Completa il tuo
  * profilo", in "Richieste" (to decide) and in "Clienti" (to prepare the
  * session). Only the answers given.
  */
@@ -61,7 +61,7 @@ export default function ClientAbout({
                     id={titleId}
                     className="text-[15px] leading-5.5 font-semibold"
                 >
-                    Sul cliente
+                    Info sul cliente
                 </h3>
             )}
             {rows.length > 0 && (

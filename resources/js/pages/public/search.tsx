@@ -52,7 +52,7 @@ const sortOptions: {
     label: string;
 }[] = [
     { value: 'pertinenza', label: 'Pertinenza' },
-    { value: 'slot', label: 'Primo slot' },
+    { value: 'slot', label: 'Primo orario libero' },
     { value: 'prezzo', label: 'Prezzo' },
     { value: 'valutazione', label: 'Valutazione' },
 ];
@@ -165,16 +165,16 @@ export default function Search({
     const emptyHint = (() => {
         switch (suggestions?.step) {
             case 'some':
-                return `Nessuno fa tutto quello che hai scelto ${place}: questi profili ne fanno almeno una parte.`;
+                return `Nessuno ${place} ha tutto ciò che cerchi. Questi si avvicinano.`;
             case 'fewer-filters': {
                 const left = Object.entries(minorFilterNames)
                     .filter(([name]) => filters[name as keyof ActiveFilters])
                     .map(([, name]) => name as string);
 
-                return `Questi profili sono simili, ma senza ${left.length === 1 ? 'il filtro' : 'i filtri'} ${joinNames(left)}.`;
+                return `Profili simili, senza ${left.length === 1 ? 'il filtro' : 'i filtri'} ${joinNames(left)}.`;
             }
             case 'city':
-                return `Nessuno ${place} fa quello che hai scelto: ecco gli altri trainer ${place}.`;
+                return `Nessuno ${place} corrisponde ai filtri. Ecco gli altri trainer della zona.`;
             default:
                 return 'Prova a togliere un filtro o ad allargare la zona.';
         }

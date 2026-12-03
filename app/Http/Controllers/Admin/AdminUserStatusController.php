@@ -46,7 +46,7 @@ class AdminUserStatusController extends Controller
 
         $scheduleDeletion->handle($user, User::DELETION_BY_ADMIN);
 
-        return $this->done('user.deletion_scheduled', $user, "Dati di {$user->name} in cancellazione: spariscono tra ".User::DELETION_GRACE_DAYS.' giorni.');
+        return $this->done('user.deletion_scheduled', $user, "Account di {$user->name} in eliminazione: i dati verranno cancellati tra ".User::DELETION_GRACE_DAYS.' giorni.');
     }
 
     /** Also a deletion the user asked for: they asked the team to keep the account. */
@@ -55,7 +55,7 @@ class AdminUserStatusController extends Controller
         $user->forceFill(['deletion_scheduled_at' => null, 'deletion_requested_by' => null])->save();
         $this->refreshSlots($user);
 
-        return $this->done('user.deletion_cancelled', $user, "Cancellazione annullata: {$user->name}");
+        return $this->done('user.deletion_cancelled', $user, "Eliminazione annullata: {$user->name}");
     }
 
     /**

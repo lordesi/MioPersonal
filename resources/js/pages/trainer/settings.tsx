@@ -260,7 +260,7 @@ export default function TrainerSettings({
                         )}
                         {view === 'elimina' && (
                             <DeleteAccountSection
-                                description="Cancelliamo account, profilo, preferiti e recensioni dopo 30 giorni, il tempo per ripensarci. Le sedute future vengono annullate subito."
+                                description="Le sedute future vengono annullate subito. Account, profilo, preferiti e recensioni li cancelliamo dopo 30 giorni: fino ad allora puoi ripensarci."
                                 hasPassword={account.hasPassword}
                             />
                         )}

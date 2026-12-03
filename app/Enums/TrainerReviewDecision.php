@@ -16,7 +16,7 @@ enum TrainerReviewDecision: string
     {
         return match ($this) {
             self::Approved => 'approvato',
-            self::Changes => 'da modificare: modifiche richieste',
+            self::Changes => 'rimandato: modifiche richieste',
             self::Rejected => 'rifiutato',
             self::Undone => 'di nuovo in revisione: decisione annullata',
         };

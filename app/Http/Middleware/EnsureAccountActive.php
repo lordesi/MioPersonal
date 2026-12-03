@@ -49,6 +49,6 @@ class EnsureAccountActive
 
         return $user->suspended_at !== null
             ? "Il tuo account è sospeso. Per informazioni scrivi a {$contact}."
-            : "Il tuo account è in eliminazione. Per informazioni scrivi a {$contact}.";
+            : "Il tuo account sta per essere eliminato. Per informazioni scrivi a {$contact}.";
     }
 }

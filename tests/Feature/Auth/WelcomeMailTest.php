@@ -57,9 +57,9 @@ class WelcomeMailTest extends TestCase
         $html = (string) $mail->render();
 
         $this->assertSame(['mail'], (new Welcome)->via($user));
-        $this->assertSame('Benvenuto su MioPersonal', $mail->subject);
+        $this->assertSame('Ti diamo il benvenuto su MioPersonal', $mail->subject);
         $this->assertStringContainsString('mp-card', $html);
-        $this->assertStringContainsString('Ciao Giorgio, benvenuto!', $html);
+        $this->assertStringContainsString('Ciao Giorgio!', $html);
         $this->assertStringContainsString(route('trainers.search'), $html);
 
         $text = app(Mailer::class)->render(['text' => $mail->view[1]], $mail->data());

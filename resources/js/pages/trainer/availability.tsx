@@ -58,7 +58,7 @@ export default function Availability({
 }: AvailabilityProps) {
     return (
         <>
-            <Head title="Le tue disponibilità" />
+            <Head title="Disponibilità" />
 
             <ProfilePage
                 title="Disponibilità"
@@ -771,7 +771,7 @@ function ClosuresSection({
                 onClick={() => setAdding(true)}
                 className="h-11 self-start rounded-full bg-card px-4.5 text-[15px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-                + Aggiungi ferie o chiusura
+                + Aggiungi chiusura
             </button>
             <ClosureDialog
                 open={adding}
@@ -807,7 +807,7 @@ const RULES: {
     {
         name: 'noticeHours',
         label: 'Preavviso minimo',
-        hint: 'Quanto prima dell’inizio si può ancora prenotare: con 12 ore, alle 10 di mattina i clienti vedono gli orari dalle 22 in poi.',
+        hint: 'Il tempo minimo tra la prenotazione e l’inizio della seduta.',
         format: formatHours,
     },
     {
@@ -818,7 +818,7 @@ const RULES: {
     },
     {
         name: 'freeCancellationHours',
-        label: 'Cancellazione gratis',
+        label: 'Annullamento gratuito',
         hint: 'Fino a quando il cliente può annullare da solo una seduta confermata.',
         format: (n) => `${n} ore prima`,
     },
@@ -905,8 +905,8 @@ function RulesSection({
                         className="text-sm text-muted-foreground"
                     >
                         {autoConfirm
-                            ? 'Le richieste diventano subito sedute confermate.'
-                            : 'Ogni richiesta la confermi tu, entro 24 ore.'}
+                            ? 'Le richieste si confermano da sole.'
+                            : 'Confermi tu ogni richiesta entro 24 ore.'}
                     </span>
                 </span>
                 <AreaSwitch

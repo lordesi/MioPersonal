@@ -37,7 +37,7 @@ export function ErrorText({ children }: { children?: string }) {
     ) : null;
 }
 
-/** A pill of TIPO DI SEDUTA, LUOGO and DURATA. */
+/** A pill of SERVIZIO, LUOGO and DURATA. */
 export function Pill({
     on,
     onClick,
@@ -279,7 +279,7 @@ export function ClientSection({
                         </div>
                     ) : form.clients.length === 0 ? (
                         <p className="m-0 px-1 text-[13px] text-muted-foreground">
-                            Non hai ancora clienti: aggiungine uno nuovo.
+                            Non hai ancora clienti: aggiungine uno.
                         </p>
                     ) : (
                         listOpen && (
@@ -655,12 +655,12 @@ export function PackageSection({ form }: { form: SessionForm }) {
     );
 }
 
-/** TIPO DI SEDUTA (the trainer's services), LUOGO (with more places), DURATA. */
+/** SERVIZIO (the trainer's services), LUOGO (with more places), DURATA. */
 export function SessionSections({ form }: { form: SessionForm }) {
     return (
         <>
             <div className="flex flex-col gap-2.5">
-                <SectionLabel>TIPO DI SEDUTA</SectionLabel>
+                <SectionLabel>SERVIZIO</SectionLabel>
                 <div className="flex flex-wrap gap-1.5">
                     {form.services.map((service) => (
                         <Pill
@@ -709,7 +709,7 @@ export function SessionSections({ form }: { form: SessionForm }) {
     );
 }
 
-/** "+ Aggiungi una nota": the trainer's own note, from the start. */
+/** "+ Aggiungi nota": the trainer's own note, from the start. */
 export function NoteSection({ form }: { form: SessionForm }) {
     const [open, setOpen] = useState(form.note !== '');
 
@@ -732,7 +732,7 @@ export function NoteSection({ form }: { form: SessionForm }) {
                 focusRing,
             )}
         >
-            + Aggiungi una nota
+            + Aggiungi nota
         </button>
     );
 }

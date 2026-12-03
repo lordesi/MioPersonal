@@ -69,7 +69,7 @@ export default function Overview({ todo, stats, activity }: OverviewProps) {
             },
             {
                 count: todo.reportedCount,
-                label: 'Profili e recensioni segnalate',
+                label: 'Profili e recensioni segnalati',
                 hint: 'Segnalati dagli utenti',
                 href: reports(),
             },
@@ -96,7 +96,7 @@ export default function Overview({ todo, stats, activity }: OverviewProps) {
             {
                 label: 'Trainer attivi',
                 value: String(stats.activeTrainers),
-                detail: 'Entrati nelle ultime 24 ore',
+                detail: 'Hanno usato l’app nelle ultime 24 ore',
             },
             {
                 label: 'Palestre attive',

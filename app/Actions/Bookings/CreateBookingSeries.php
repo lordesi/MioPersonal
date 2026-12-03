@@ -38,7 +38,7 @@ class CreateBookingSeries
             ->exists();
 
         if ($exists) {
-            throw ValidationException::withMessages(['series' => 'Questo cliente ha già una seduta fissa a quel giorno e a quell’ora.']);
+            throw ValidationException::withMessages(['series' => 'Questo cliente ha già una seduta fissa quel giorno a quell’ora.']);
         }
 
         $series = new BookingSeries([
@@ -135,7 +135,7 @@ class CreateBookingSeries
 
         // The "Prima seduta" and the packages are not sessions to repeat every week.
         if ($service === null || $service->kind !== 'session' || $service->isFirstSession()) {
-            throw ValidationException::withMessages(['service_id' => 'Scegli una delle tue sedute.']);
+            throw ValidationException::withMessages(['service_id' => 'Scegli uno dei tuoi servizi.']);
         }
 
         return [$service->displayName(), $service->price_cents, $service->minutes, $service->id, null, (bool) $service->online_only];

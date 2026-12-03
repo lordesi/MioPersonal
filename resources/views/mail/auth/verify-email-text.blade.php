@@ -1,7 +1,7 @@
 {{-- Plain text: {!! !!} because "&" or "'" must stay as they are, there is no HTML here. --}}
-{!! filled($name) ? "Ciao {$name}, benvenuto!" : 'Ciao, benvenuto!' !!}
+{!! filled($name) ? "Ciao {$name}!" : 'Ciao!' !!}
 
-Ti manca solo un passo: conferma il tuo indirizzo email per attivare l'account e iniziare a prenotare le tue sedute.
+Ti manca solo un passo: conferma il tuo indirizzo email per attivare l'account.
 
 Conferma la tua email:
 {!! $url !!}

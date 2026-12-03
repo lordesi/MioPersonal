@@ -51,8 +51,8 @@ export default function ForgotPassword({ status }: { status?: string }) {
                     {({ processing, errors }) => (
                         <>
                             <AuthIntro>
-                                Scrivi l’email del tuo account: ti mandiamo un
-                                link per sceglierne una nuova.
+                                Scrivi la tua email: ti mandiamo un link per
+                                scegliere una nuova password.
                             </AuthIntro>
 
                             {status && <AuthStatus>{status}</AuthStatus>}

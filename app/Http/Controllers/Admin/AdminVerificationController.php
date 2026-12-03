@@ -68,7 +68,7 @@ class AdminVerificationController extends Controller
             'message' => ['nullable', 'string', 'max:2000', 'required_if:decision,rejected'],
             'internal_note' => ['nullable', 'string', 'max:2000'],
         ], [
-            'message.required_if' => 'Scrivi il motivo del rifiuto: il trainer lo riceve via email.',
+            'message.required_if' => 'Scrivi il motivo del rifiuto: il trainer lo vede nella sua area.',
         ]);
 
         $decision = TrainerReviewDecision::from($data['decision']);

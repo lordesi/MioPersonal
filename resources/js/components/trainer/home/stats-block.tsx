@@ -77,7 +77,7 @@ export default function StatsBlock({
             delta: percentChange(stats.views, stats.viewsBefore),
         },
         {
-            label: 'Sedute fatte',
+            label: 'Sedute svolte',
             value: stats.sessions.toLocaleString('it-IT'),
             delta: percentChange(stats.sessions, stats.sessionsBefore),
         },
@@ -92,7 +92,7 @@ export default function StatsBlock({
                       : null,
         },
         {
-            label: 'Richieste confermate',
+            label: 'Tasso di conferma',
             value:
                 stats.confirmedRate === null
                     ? '–'
@@ -161,7 +161,7 @@ export default function StatsBlock({
                                 : 'text-muted-foreground',
                         )}
                     >
-                        {earningsDelta} rispetto al periodo prima
+                        {earningsDelta} sul periodo precedente
                     </span>
                 )}
             </div>

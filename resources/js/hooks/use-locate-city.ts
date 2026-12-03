@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { closestCity, currentPosition, PositionError } from '@/lib/geo';
+import { nearestCity } from '@/lib/municipalities';
 
 export const LOCATION_ERROR =
     'Non riusciamo a leggere la tua posizione: scegli la città dall’elenco.';
@@ -8,13 +9,48 @@ export const LOCATION_DENIED =
 
 type Point = { lat: number; lng: number };
 
+/** The municipality found: value = slug, label = "Nome (SIGLA)". */
+export type LocatedCity = { value: string; label: string };
+
+/**
+ * The municipality where the user is: asked to the server
+ * (/api/municipalities/nearest, every municipality has its center). When the
+ * server can't answer, the closest of `capitals`, found in the browser.
+ */
+export async function locateCity(
+    capitals: readonly (Point & LocatedCity)[],
+): Promise<LocatedCity | null> {
+    const position = await currentPosition();
+
+    try {
+        const city = await nearestCity(position);
+
+        if (city) {
+            return city;
+        }
+    } catch (problem) {
+        console.error(problem);
+    }
+
+    const capital = closestCity([...capitals], position);
+
+    return capital ? { value: capital.value, label: capital.label } : null;
+}
+
+/** The message for a failed "Usa la mia posizione". */
+export function locationErrorMessage(problem: unknown): string {
+    return problem instanceof PositionError && problem.problem === 'denied'
+        ? LOCATION_DENIED
+        : LOCATION_ERROR;
+}
+
 /**
  * "Usa la mia posizione": asks the browser for the position and gives the
- * closest city of the list. The position stays in the browser (lib/geo.ts).
+ * municipality where the user is (see locateCity).
  */
-export function useLocateCity<T extends Point>(
-    cities: T[],
-    onFound: (city: T) => void,
+export function useLocateCity(
+    capitals: readonly (Point & LocatedCity)[],
+    onFound: (city: LocatedCity) => void,
 ) {
     const [locating, setLocating] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -23,10 +59,8 @@ export function useLocateCity<T extends Point>(
         setLocating(true);
         setError(null);
 
-        currentPosition()
-            .then((position) => {
-                const city = closestCity(cities, position);
-
+        locateCity(capitals)
+            .then((city) => {
                 if (city) {
                     onFound(city);
                 } else {
@@ -34,12 +68,7 @@ export function useLocateCity<T extends Point>(
                 }
             })
             .catch((problem: unknown) =>
-                setError(
-                    problem instanceof PositionError &&
-                        problem.problem === 'denied'
-                        ? LOCATION_DENIED
-                        : LOCATION_ERROR,
-                ),
+                setError(locationErrorMessage(problem)),
             )
             .finally(() => setLocating(false));
     };

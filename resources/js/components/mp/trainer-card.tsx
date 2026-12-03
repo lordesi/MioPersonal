@@ -7,15 +7,15 @@ import { hoverPrefetch } from '@/lib/prefetch';
 import { cn } from '@/lib/utils';
 import type { TrainerSummary } from '@/types';
 
-/** "Dal vivo e online", "Dal vivo", "Online". */
+/** "In presenza e online", "In presenza", "Online". */
 export function trainingModeLabel(online: TrainerSummary['online']): string {
     switch (online) {
         case 'also':
-            return 'Dal vivo e online';
+            return 'In presenza e online';
         case 'only':
             return 'Online';
         default:
-            return 'Dal vivo';
+            return 'In presenza';
     }
 }
 

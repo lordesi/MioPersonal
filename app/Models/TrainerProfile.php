@@ -39,7 +39,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property CarbonImmutable|null $status_changed_at
  * @property CarbonImmutable|null $approved_at
  * @property bool $visible_in_search
- * @property bool $accepts_new_clients
+ * @property bool $accepts_bookings "Chi può prenotarti" not "Nessuno": clients can book online
+ * @property bool $accepts_new_clients with accepts_bookings: new clients too, not only the trainer's own
  * @property CarbonImmutable|null $paused_until
  * @property CarbonImmutable|null $paused_at "Metti in pausa" without an end; null = active
  * @property int $notice_hours
@@ -68,7 +69,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 #[ObservedBy(IndexNowObserver::class)]
 #[Fillable([
     'headline', 'bio', 'experience', 'instagram', 'goals', 'city_id',
-    'visible_in_search', 'accepts_new_clients', 'paused_until',
+    'visible_in_search', 'accepts_bookings', 'accepts_new_clients', 'paused_until',
     'notice_hours', 'booking_window_days',
     'max_sessions_per_day', 'free_cancellation_hours', 'auto_confirm',
     'session_minutes',
@@ -99,6 +100,7 @@ class TrainerProfile extends Model
             'status_changed_at' => 'datetime',
             'approved_at' => 'datetime',
             'visible_in_search' => 'boolean',
+            'accepts_bookings' => 'boolean',
             'accepts_new_clients' => 'boolean',
             'paused_until' => 'datetime',
             'paused_at' => 'datetime',
@@ -322,6 +324,46 @@ class TrainerProfile extends Model
     public function reviews(): HasMany
     {
         return $this->hasMany(Review::class);
+    }
+
+    /**
+     * "Chi può prenotarti": whether this client (null = a guest) can book
+     * online. "Solo i miei clienti" lets in who already booked this trainer
+     * or is in their "Clienti" list.
+     */
+    public function acceptsBookingsFrom(?User $client): bool
+    {
+        if (! $this->acceptsBookings()) {
+            return false;
+        }
+
+        if ($this->accepts_new_clients) {
+            return true;
+        }
+
+        return $client !== null && (
+            $this->bookings()->where('client_id', $client->id)->exists()
+            || $this->clientRecords()->where('user_id', $client->id)->exists()
+        );
+    }
+
+    /**
+     * "Chi può prenotarti" is not "Nessuno". A profile just created and not
+     * read again has no value yet: the database default, true.
+     */
+    public function acceptsBookings(): bool
+    {
+        return $this->accepts_bookings ?? true;
+    }
+
+    /** What "Chi può prenotarti" is set to: 'all', 'clients' or 'none'. */
+    public function bookableBy(): string
+    {
+        return match (true) {
+            ! $this->acceptsBookings() => 'none',
+            ! $this->accepts_new_clients => 'clients',
+            default => 'all',
+        };
     }
 
     /**

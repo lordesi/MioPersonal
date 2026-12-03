@@ -29,12 +29,12 @@ class ProfileDecisionNotificationsTest extends TestCase
 
         $this->assertSame([
             'title' => 'Il tuo profilo è online',
-            'body' => 'Ora compari nella ricerca di MioPersonal e i clienti possono prenotarti.',
+            'body' => 'Ora i clienti ti trovano e possono prenotarti.',
             'url' => '/trainer/giulia',
         ], $texts(TrainerReviewDecision::Approved));
         $this->assertSame('Manca poco: sistema il tuo profilo', $texts(TrainerReviewDecision::Changes)['title']);
         $this->assertSame(parse_url(route('trainer.register'), PHP_URL_PATH), $texts(TrainerReviewDecision::Changes)['url']);
-        $this->assertSame('Non possiamo pubblicare il tuo profilo', $texts(TrainerReviewDecision::Rejected)['title']);
+        $this->assertSame('Profilo non approvato', $texts(TrainerReviewDecision::Rejected)['title']);
         // The team's message is in the notice at the top of the trainer area.
         $this->assertSame(parse_url(route('trainer.today'), PHP_URL_PATH), $texts(TrainerReviewDecision::Rejected)['url']);
     }

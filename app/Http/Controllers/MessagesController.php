@@ -67,7 +67,7 @@ class MessagesController extends Controller
         $selected = $records->firstWhere('id', $request->integer('con'));
 
         return Inertia::render($isTrainer ? 'trainer/messages' : 'client/messages', [
-            'conversations' => function () use ($records, $user, $selected, $isTrainer) {
+            'conversations' => function () use ($records, $user, $selected) {
                 $unread = $this->unreadCounts($records, $user);
 
                 return $records->map(fn (TrainerClient $record) => [
@@ -75,8 +75,6 @@ class MessagesController extends Controller
                     // The number on the row: the other one's messages not read yet.
                     // The open one is read now (thread()).
                     'unreadCount' => $record->is($selected) ? 0 : $unread->get($record->conversation->id ?? 0, 0),
-                    // Under the name: what the trainer teaches ("Boxe"); for the trainer, nothing.
-                    'subtitle' => $isTrainer ? null : $record->trainerProfile->disciplines->first()?->name,
                 ])->values()->all();
             },
             'selected' => fn () => $selected === null ? null : $this->thread($selected, $user),
@@ -493,8 +491,7 @@ class MessagesController extends Controller
         if ($user->role === UserRole::Trainer) {
             $query->where('trainer_profile_id', $user->trainerProfile->id ?? 0);
         } else {
-            // The discipline under the trainer's name.
-            $query->where('user_id', $user->id)->with('trainerProfile.disciplines');
+            $query->where('user_id', $user->id);
         }
 
         return $query->get()

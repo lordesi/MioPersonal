@@ -134,8 +134,8 @@ export default function Invite({ seo, token, invite, state }: InviteProps) {
                             · {perPersonLabel(invite.priceCents, invite.people)}
                         </span>
                         <span className="text-[13px] font-normal text-muted-foreground md:text-[15px]">
-                            Totale {formatPrice(invite.priceCents)}, da pagare
-                            al trainer.
+                            Totale {formatPrice(invite.priceCents)}, si paga al
+                            trainer.
                         </span>
                     </Row>
                 </ul>
@@ -231,14 +231,14 @@ function InviteAction({
                         Accedi o registrati per partecipare
                     </Link>
                     <p className={hintClassName}>
-                        {seats}. Ci vuole un minuto, ed è gratis.
+                        {seats}. È gratis e ci vuole un minuto.
                     </p>
                 </div>
             );
         case 'joined':
             return (
                 <Notice
-                    text="Ci sei! Trovi la seduta in Le mie prenotazioni."
+                    text="Ci sei! Trovi la seduta in «Prenotazioni»."
                     action
                 />
             );
@@ -255,7 +255,7 @@ function InviteAction({
             return (
                 <>
                     <Notice
-                        text={`I posti sono già tutti presi. Chiedi a ${bookerFirstName} se si libera un posto.`}
+                        text={`Posti esauriti. Chiedi a ${bookerFirstName} se se ne libera uno.`}
                     />
                     <SearchOther />
                 </>
@@ -282,7 +282,7 @@ function Notice({ text, action = false }: { text: string; action?: boolean }) {
                     href={bookings()}
                     className={cn(brandOutlineClassName, 'shrink-0')}
                 >
-                    Vai alle mie prenotazioni
+                    Vai alle prenotazioni
                 </Link>
             )}
         </div>

@@ -58,8 +58,8 @@ export default function ChooseUsername({ username, linkPrefix }: Props) {
                                 {linkPrefix
                                     ? 'È il tuo nome su MioPersonal e il link della tua pagina pubblica. '
                                     : 'È il tuo nome su MioPersonal. '}
-                                Ne abbiamo preparato uno per te: puoi tenerlo o
-                                sceglierne un altro.{' '}
+                                Te ne abbiamo preparato uno: puoi tenerlo o
+                                cambiarlo.{' '}
                                 <strong className="text-foreground">
                                     Dopo la conferma non potrai più cambiarlo.
                                 </strong>

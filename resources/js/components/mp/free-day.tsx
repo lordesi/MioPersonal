@@ -24,7 +24,7 @@ export function FreeDay({ day, today }: { day: string; today: string }) {
             </span>
             <div className="min-w-0">
                 <p className="text-[16px] leading-5.5 font-semibold">
-                    {day === today ? 'Oggi sei libero' : 'Giornata libera'}
+                    Giornata libera
                 </p>
                 <p className="text-[14px] leading-5 text-muted-foreground">
                     Niente in agenda{' '}

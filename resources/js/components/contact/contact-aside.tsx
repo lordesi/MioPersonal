@@ -51,10 +51,10 @@ export default function ContactAside({
                         I tuoi dati
                     </span>
                     <span className="text-[13px] leading-4.5 text-muted-foreground md:text-[15px] md:leading-5.25">
-                        Per accedere, correggere o cancellare i tuoi dati scegli
-                        l’argomento «Privacy e dati». Trovi tutto nella{' '}
+                        Per vedere, correggere o cancellare i tuoi dati scegli
+                        «Privacy e dati». Dettagli nell’
                         <Link href={privacy()} className="text-brand underline">
-                            privacy policy
+                            Informativa privacy
                         </Link>
                         .
                     </span>

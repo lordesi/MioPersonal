@@ -54,7 +54,7 @@ export default function BookingGroup({
             return;
         }
 
-        const text = `Ti va di allenarti con me con ${trainerName}? Entra con questo link:`;
+        const text = `Ti alleni con me? Seduta con ${trainerName}, entra da qui:`;
 
         if (navigator.share) {
             try {
@@ -199,7 +199,7 @@ export default function BookingGroup({
                         ))}
                     </div>
                     <span className={cn('w-full text-xs', muted)}>
-                        Il prezzo per più persone è quello attuale del trainer.
+                        Il prezzo si aggiorna in base alle persone.
                     </span>
                 </div>
             )}
@@ -240,7 +240,7 @@ export default function BookingGroup({
             {isBooker && group.inviteUrl && group.freeSeats > 0 && (
                 <p className={cn('flex gap-2 text-xs', muted)}>
                     <UserPlus aria-hidden="true" className="size-4 flex-none" />
-                    Solo chi ha il link può unirsi: lo slot resta tuo.
+                    Solo chi ha il link può unirsi.
                 </p>
             )}
 

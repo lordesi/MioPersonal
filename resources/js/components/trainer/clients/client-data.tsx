@@ -38,7 +38,7 @@ export default function ClientData({ client }: { client: TrainerClient }) {
             <Contacts client={client} />
             <Goal client={client} />
             {client.about && (
-                <Section title="Sul cliente">
+                <Section title="Info sul cliente">
                     <ClientAbout about={client.about} withoutTitle />
                 </Section>
             )}
@@ -112,7 +112,7 @@ function Contacts({ client }: { client: TrainerClient }) {
             note={
                 client.registered
                     ? undefined
-                    : 'Non è ancora iscritto: solo tu vedi e modifichi questi dati.'
+                    : 'Senza account: solo tu vedi e modifichi questi dati.'
             }
             action={
                 !client.registered &&
@@ -139,7 +139,7 @@ function Contacts({ client }: { client: TrainerClient }) {
                             Nessun contatto.
                             {client.registered
                                 ? ''
-                                : ' Aggiungilo con «Modifica» o mandagli il link personale.'}
+                                : ' Aggiungilo con «Modifica».'}
                         </p>
                     )}
                     {(phone || email) && (
@@ -329,7 +329,7 @@ function PersonalLink({ client }: { client: TrainerClient }) {
     const [copied, copy] = useClipboard();
     const link = client.inviteLink ?? '';
     const firstName = client.name.split(' ')[0];
-    const message = `Ciao ${firstName}! Da ora puoi prenotare le nostre sedute qui, vedi subito gli orari liberi: ${link}`;
+    const message = `Ciao ${firstName}! Ora puoi prenotare le sedute con me da qui e vedere subito gli orari liberi: ${link}`;
 
     return (
         <div
@@ -343,8 +343,8 @@ function PersonalLink({ client }: { client: TrainerClient }) {
                     Il suo link personale
                 </span>
                 <span className={noteClassName}>
-                    Quando si iscrive da qui ritrova la sua scheda e le tue
-                    note.
+                    Se crea l’account da questo link, resta collegato alla sua
+                    scheda.
                 </span>
             </span>
             <span className="flex flex-wrap gap-2">
@@ -405,7 +405,7 @@ function Goal({ client }: { client: TrainerClient }) {
             title="Obiettivo"
             note={
                 theirs
-                    ? `${client.name.split(' ')[0]} ha scritto: «${theirs}». Il tuo lo vedi solo tu.`
+                    ? `${client.name.split(' ')[0]} ha scritto: «${theirs}». Il tuo obiettivo lo vedi solo tu.`
                     : 'Solo tu lo vedi.'
             }
         >
@@ -475,7 +475,7 @@ function RemoveClient({ client }: { client: TrainerClient }) {
             )}
         >
             <span className="text-[15px] font-semibold">
-                Rimuovere {client.name}? Note e incassi vanno persi.
+                Rimuovere {client.name}? Perderai note e storico.
             </span>
             <span className="flex flex-wrap gap-2">
                 <button

@@ -48,6 +48,41 @@ final class MunicipalitySearch
             ->get(['istat_code', 'slug', 'name', 'province_code'])));
     }
 
+    /** Half the side of the square searched first around the position, in degrees (~30 km). */
+    private const NEAR_DEGREES = 0.3;
+
+    /**
+     * "Usa la mia posizione": the active municipality whose center is the
+     * closest to the point. Only the municipalities in a square around it are
+     * compared; none there (at sea, abroad) gives null.
+     *
+     * @return array{istat_code: string|null, slug: string, name: string, province_code: string, label: string}|null
+     */
+    public static function nearest(float $lat, float $lng): ?array
+    {
+        // Longitude degrees are shorter in the north: the square stays about as wide as tall.
+        $lngDegrees = self::NEAR_DEGREES / max(0.2, cos(deg2rad($lat)));
+
+        $closest = City::query()
+            ->active()
+            ->whereBetween('lat', [$lat - self::NEAR_DEGREES, $lat + self::NEAR_DEGREES])
+            ->whereBetween('lng', [$lng - $lngDegrees, $lng + $lngDegrees])
+            ->get(['istat_code', 'slug', 'name', 'province_code', 'lat', 'lng'])
+            ->sortBy(fn (City $city) => self::distanceKm($lat, $lng, (float) $city->lat, (float) $city->lng))
+            ->first();
+
+        return $closest === null ? null : self::format([$closest])[0];
+    }
+
+    /** Straight-line distance in km (haversine), as lib/geo.ts in the browser. */
+    private static function distanceKm(float $fromLat, float $fromLng, float $toLat, float $toLng): float
+    {
+        $h = sin(deg2rad($toLat - $fromLat) / 2) ** 2
+            + cos(deg2rad($fromLat)) * cos(deg2rad($toLat)) * sin(deg2rad($toLng - $fromLng) / 2) ** 2;
+
+        return 2 * 6371 * asin(sqrt($h));
+    }
+
     /**
      * The municipalities with these slugs (active or not: a choice saved
      * before a merge still has its name), for the fields that show them.

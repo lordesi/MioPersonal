@@ -35,12 +35,12 @@ export function statusOf(client: TrainerClient): {
     }
 
     if (!client.registered) {
-        return { text: 'Non ancora iscritto', tone: 'muted' };
+        return { text: 'Senza account', tone: 'muted' };
     }
 
     if (client.lastSession) {
         return {
-            text: `Inattivo da ${formatMonthYear(client.lastSession)}`,
+            text: `Nessuna seduta da ${formatMonthYear(client.lastSession)}`,
             tone: 'muted',
         };
     }
@@ -95,5 +95,5 @@ export function sinceOf(client: TrainerClient): string {
         return `${client.lastService || 'Cliente'} · da ${formatMonthYear(client.firstSession)}`;
     }
 
-    return client.registered ? 'Ancora nessuna seduta' : 'Non ancora iscritto';
+    return client.registered ? 'Ancora nessuna seduta' : 'Senza account';
 }

@@ -297,7 +297,7 @@ export function AreaSectionHeader({
 }
 
 /**
- * The switch of the site (the same as "Resta collegato" on the login). The
+ * The switch of the site (the same as "Ricordami" on the login). The
  * label and the note are written next to it by the page.
  */
 export function AreaSwitch({

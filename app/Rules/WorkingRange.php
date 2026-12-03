@@ -13,7 +13,7 @@ use Illuminate\Contracts\Validation\ValidationRule;
  */
 class WorkingRange implements ValidationRule
 {
-    public const MESSAGE = 'Controlla gli orari: le fasce vanno dalle 06:00 alle 24:00, a mezz’ore.';
+    public const MESSAGE = 'Controlla gli orari: le fasce vanno dalle 06:00 alle 24:00, a intervalli di mezz’ora.';
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {

@@ -93,7 +93,7 @@ export default function ServicesEditor({
                         id="services-sessions"
                         className={sectionTitleClassName}
                     >
-                        Le tue sedute
+                        I tuoi servizi
                     </h2>
                     <p className={noteClassName}>
                         Scegli quanto durano e scrivi il prezzo di ognuna.
@@ -138,7 +138,7 @@ export default function ServicesEditor({
                         }
                         className={linkButtonClassName}
                     >
-                        + Aggiungi un tipo di seduta
+                        + Aggiungi servizio
                     </button>
                 )}
             </section>
@@ -192,7 +192,7 @@ function SessionItem({
     onRemove?: () => void;
 }) {
     const id = useId();
-    const name = session.name.trim() || 'questo tipo di seduta';
+    const name = session.name.trim() || 'questo servizio';
     const included = session.included ?? [];
     const minutes = session.prices.map((price) => price.minutes);
     // A new one starts with its name to write.
@@ -236,7 +236,7 @@ function SessionItem({
                         value={session.name}
                         maxLength={SESSION_NAME_MAX}
                         placeholder="Nome, es. Seduta singola o Boxe"
-                        aria-label="Nome del tipo di seduta"
+                        aria-label="Nome del servizio"
                         aria-invalid={nameError !== null}
                         aria-describedby={nameError ? `${id}-error` : undefined}
                         onChange={(event) =>
@@ -358,7 +358,7 @@ function SessionItem({
                         maxLength={NOTE_MAX}
                         value={session.note}
                         autoFocus={session.note === ''}
-                        placeholder="Es. Allenamento funzionale, adatto anche a chi inizia. Porta scarpe comode e un asciugamano."
+                        placeholder="Es. Adatto anche a chi inizia. Porta un asciugamano."
                         onChange={(event) =>
                             onChange({ note: event.target.value })
                         }
@@ -635,14 +635,13 @@ function Friends({
         >
             {on &&
                 pricing.sessions.map((session, index) => {
-                    const name =
-                        session.name.trim() || `Tipo di seduta ${index + 1}`;
+                    const name = session.name.trim() || `Servizio ${index + 1}`;
                     const group = groupPrices(session);
 
                     return (
                         <div key={index} className="flex flex-col gap-2.5">
                             <span className={fieldLabelClassName}>
-                                {name}: persone al massimo
+                                {name}: massimo persone
                             </span>
                             <div
                                 role="group"
@@ -874,7 +873,7 @@ function PackageItem({
             <p className="text-[13px] leading-4.5 text-muted-foreground">
                 {separateCents !== null
                     ? `Separate costerebbero ${formatPrice(separateCents)}`
-                    : `Scrivi il prezzo da ${shortDuration(item.minutes)} di una seduta per vedere il risparmio`}
+                    : `Inserisci il prezzo della seduta da ${shortDuration(item.minutes)} per vedere il risparmio`}
                 {savingCents > 0 && (
                     <span className="font-semibold text-brand">
                         {` · risparmio ${formatPrice(savingCents)} (${percent}%)`}

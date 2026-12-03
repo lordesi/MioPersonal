@@ -89,7 +89,7 @@ export default function SocialAccountsField({
         }
 
         toast.error(
-            'Il browser ha bloccato la finestra: consenti i popup per questo sito, oppure collega i social più tardi da “Modifica profilo”.',
+            'Il browser ha bloccato la finestra. Consenti i popup per questo sito e riprova.',
         );
     };
 
@@ -121,8 +121,7 @@ export default function SocialAccountsField({
                 </span>
             </legend>
             <p className="-mt-1 text-[13px] text-muted-foreground">
-                Collega i tuoi profili: sul tuo profilo pubblico compaiono le
-                icone che li aprono.
+                Le icone compaiono sul tuo profilo pubblico.
             </p>
 
             <ul className="flex flex-col gap-2">
@@ -199,9 +198,9 @@ export default function SocialAccountsField({
                     />
                 ) : (
                     <p className="text-[13px] text-muted-foreground">
-                        Instagram si collega solo con un account professionale
-                        (creator o business: lo attivi gratis in un minuto
-                        dall’app, in Impostazioni → Tipo di account).{' '}
+                        Serve un account Instagram professionale (creator o
+                        business): si attiva dall’app, in Impostazioni → Tipo di
+                        account.{' '}
                         <button
                             type="button"
                             onClick={() => setManual(true)}

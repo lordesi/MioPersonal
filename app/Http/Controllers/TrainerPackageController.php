@@ -38,7 +38,7 @@ class TrainerPackageController extends Controller
     /** The highest price, in cents (€ 10.000). */
     public const MAX_PRICE_CENTS = 1_000_000;
 
-    public const ALREADY_HELD = 'Ha già un pacchetto attivo: eliminalo dalla sua scheda prima di aggiungerne un altro.';
+    public const ALREADY_HELD = 'Questo cliente ha già un pacchetto attivo: eliminalo dalla sua scheda prima di aggiungerne un altro.';
 
     public function store(Request $request, AddClientRecord $addRecord): RedirectResponse
     {

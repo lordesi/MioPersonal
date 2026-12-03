@@ -70,7 +70,7 @@ export default function Profile({
             >
                 {draft === null ? (
                     <p className="text-[15px] text-muted-foreground">
-                        Finché il profilo non è approvato lo modifichi dalla{' '}
+                        Finché il profilo non è approvato, lo modifichi dalla{' '}
                         <Link
                             href={register()}
                             className="font-semibold text-brand underline-offset-4 hover:underline"
@@ -195,7 +195,7 @@ function ProfileForm({
     let status: string | undefined;
 
     if (locked) {
-        status = 'Prima di poter modificare il profilo, deve essere approvato.';
+        status = 'Potrai modificarlo dopo l’approvazione.';
     } else if (form.hasErrors) {
         status = 'Controlla i campi segnati';
     } else if (changed) {
@@ -233,7 +233,7 @@ function ProfileForm({
                                 </AreaSection>
                                 <AreaSection
                                     title="Foto della galleria"
-                                    note="Allenamenti, studio, attrezzi: si salvano subito."
+                                    note="Si salvano subito."
                                     aside={`${gallery.length} di ${maxGalleryPhotos}`}
                                 >
                                     {/* Its buttons don't submit this form: each action is saved right away. */}
@@ -276,7 +276,7 @@ function ProfileForm({
                             <div className="flex min-w-0 flex-col gap-12">
                                 <AreaSection
                                     title="Discipline e obiettivi"
-                                    note="Cosa insegni e cosa aiuti a raggiungere: servono a farti trovare."
+                                    note="Servono ai clienti per trovarti."
                                 >
                                     <StepPlaces
                                         part="disciplines"
@@ -289,7 +289,7 @@ function ProfileForm({
                                 </AreaSection>
                                 <AreaSection
                                     title="Dove alleni"
-                                    note="Tocca i posti dove fai lezione, poi la città."
+                                    note="Scegli dove fai le sedute, poi la città."
                                 >
                                     <StepPlaces
                                         part="places"

@@ -1,23 +1,24 @@
-import { Link } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 import { Search } from 'lucide-react';
-import { Fragment } from 'react';
+import type { ComponentProps } from 'react';
+import { HeroSearchBar } from '@/components/search/trainer-search-bar';
+import type { SearchDraft } from '@/components/search/trainer-search-bar';
 import { hoverPrefetch } from '@/lib/prefetch';
 import { searchUrl } from '@/lib/search';
 
-/** The parts of the desktop search bar: each one opens the search. */
-const searchParts = [
-    { label: 'COSA', hint: 'Disciplina o obiettivo' },
-    { label: 'DOVE', hint: 'Città, zona' },
-    { label: 'MODALITÀ', hint: 'Palestra, online, domicilio' },
-];
+/** What the bar offers: disciplines, goals, capitals and areas (HomeController). */
+export type HeroSearchOptions = Omit<
+    ComponentProps<typeof HeroSearchBar>,
+    'onSearch'
+>;
 
 /**
  * The first screen of the home (design "Home F"): the big photo and the
- * headline; on phones one button, "Cerca un trainer", on desktop the bar
- * "Cosa · Dove · Modalità · Cerca" (design "Home · desktop"). Both open the
- * search.
+ * headline; on phones one button, "Cerca un trainer", which opens the
+ * search; on desktop the bar "Cosa · Dove · Modalità · Cerca" (design "Home ·
+ * desktop"): each part opens its panel, "Cerca" the search with the choices.
  */
-export default function HomeHero() {
+export default function HomeHero({ search }: { search: HeroSearchOptions }) {
     return (
         <section
             aria-labelledby="hero-title"
@@ -61,45 +62,22 @@ export default function HomeHero() {
                             giusto, <b className="font-bold">vicino a te.</b>
                         </span>
                     </h1>
-                    <div
-                        role="search"
-                        className="hidden items-center rounded-full bg-[rgba(18,19,21,0.86)] p-1.5 shadow-[0_20px_60px_rgba(0,0,0,0.5)] backdrop-blur-xl md:flex"
-                    >
-                        {searchParts.map((part, index) => (
-                            <Fragment key={part.label}>
-                                {index > 0 && (
-                                    <span
-                                        aria-hidden="true"
-                                        className="h-8 w-px shrink-0 bg-foreground/12"
-                                    />
-                                )}
-                                <Link
-                                    prefetch={hoverPrefetch}
-                                    href={searchUrl()}
-                                    className="flex min-w-0 flex-1 flex-col gap-0.75 rounded-full px-6 py-3 text-foreground outline-none hover:bg-foreground/6 focus-visible:ring-2 focus-visible:ring-ring"
-                                >
-                                    <span className="text-xs font-bold tracking-[0.08em]">
-                                        {part.label}
-                                    </span>
-                                    <span className="truncate text-base text-muted-foreground">
-                                        {part.hint}
-                                    </span>
-                                </Link>
-                            </Fragment>
-                        ))}
-                        <Link
-                            prefetch={hoverPrefetch}
-                            href={searchUrl()}
-                            className="flex h-15 shrink-0 items-center gap-2.5 rounded-full bg-brand px-7 text-[17px] font-bold text-black shadow-[0_8px_24px_rgba(66,215,217,0.28)] outline-none hover:brightness-105 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-                        >
-                            <Search
-                                aria-hidden="true"
-                                className="size-5"
-                                strokeWidth={2.4}
-                            />
-                            Cerca
-                        </Link>
-                    </div>
+                    <HeroSearchBar
+                        {...search}
+                        onSearch={(draft: SearchDraft) =>
+                            router.visit(
+                                searchUrl(
+                                    {
+                                        disciplina: draft.disciplina,
+                                        obiettivo: draft.obiettivo,
+                                        nome: draft.nome,
+                                        modalita: draft.modalita,
+                                    },
+                                    draft.city?.slug ?? null,
+                                ),
+                            )
+                        }
+                    />
                     <Link
                         prefetch={hoverPrefetch}
                         href={searchUrl()}

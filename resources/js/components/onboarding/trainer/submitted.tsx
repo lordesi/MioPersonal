@@ -12,8 +12,8 @@ import { send } from '@/routes/verification';
 /** What happens after sending: the first step is already done. */
 const nextSteps = [
     { title: 'Profilo inviato', note: 'Fatto' },
-    { title: 'Il team lo controlla', note: 'Di solito entro 48 ore' },
-    { title: 'Vai online', note: 'Ti avvisiamo con una notifica' },
+    { title: 'Il nostro team lo controlla', note: 'Di solito entro 48 ore' },
+    { title: 'Sei online', note: 'Ti avvisiamo con una notifica' },
 ];
 
 type SubmittedProps = {
@@ -25,7 +25,7 @@ type SubmittedProps = {
 export function submittedIntro(name: string | undefined): string {
     const firstName = name?.split(' ')[0] ?? '';
 
-    return `Grazie${firstName && ` ${firstName}`}. Il nostro team lo controlla e ti scrive appena è pubblicato.`;
+    return `Grazie${firstName && `, ${firstName}`}. Ti avvisiamo appena il profilo è online.`;
 }
 
 /**

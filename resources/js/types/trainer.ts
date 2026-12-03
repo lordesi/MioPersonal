@@ -134,6 +134,11 @@ export type TrainerProfile = {
     ratingDistribution: { stars: number; count: number }[];
     reviews: TrainerReview[];
     availability: AvailabilityDay[];
+    /**
+     * "Chi può prenotarti" of the trainer: null = this viewer can book;
+     * 'all' = nobody can online; 'new' = only the trainer's own clients.
+     */
+    bookingClosed: 'all' | 'new' | null;
     /** Full days the viewer waits for ("Avvisami se si libera"), Y-m-d. */
     waitlistDays: string[];
     /** In the format of the search cards. */

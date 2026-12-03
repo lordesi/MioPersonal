@@ -4,7 +4,7 @@ import * as React from "react"
 import { cn } from "@/lib/utils"
 
 /**
- * The one switch of the site ("Resta collegato" on the login, ".sw-b" of the
+ * The one switch of the site ("Ricordami" on the login, ".sw-b" of the
  * design): 48 × 28, outlines only, grey and off on the left, turquoise and on
  * on the right.
  */

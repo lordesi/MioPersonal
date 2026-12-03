@@ -57,7 +57,7 @@ export default function PastSessions({
                             Nessuna seduta passata
                         </span>
                         <span className="text-[15px] text-muted-foreground">
-                            Qui trovi le sedute confermate, una volta finite.
+                            Qui trovi le sedute concluse.
                         </span>
                     </div>
                 ) : (

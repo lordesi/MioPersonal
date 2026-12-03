@@ -123,7 +123,7 @@ export default function ClientsView({
                                 placement: 'below',
                             })
                         }
-                        aria-label="Aggiungi un cliente"
+                        aria-label="Aggiungi cliente"
                         title="Aggiungi cliente"
                         className="flex size-11 items-center justify-center rounded-full bg-brand text-black outline-none hover:bg-brand-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                     >
@@ -182,7 +182,7 @@ export default function ClientsView({
                 {visible.length === 0 ? (
                     <p className="text-[15px] leading-5 text-muted-foreground">
                         {clients.length === 0
-                            ? 'Ancora nessun cliente: quando qualcuno ti prenota, o aggiungi una seduta con il +, lo trovi qui.'
+                            ? 'Ancora nessun cliente. Compaiono qui quando ti prenotano o quando li aggiungi con +.'
                             : 'Nessun cliente trovato.'}
                     </p>
                 ) : (
@@ -217,7 +217,7 @@ function ClientTile({
     let note: string | null = null;
 
     if (group === 'inactive' && client.lastSession) {
-        note = `Ultima a ${formatMonthYear(client.lastSession).split(' ')[0]}`;
+        note = `Ultima seduta: ${formatMonthYear(client.lastSession).split(' ')[0]}`;
     } else if (!pack && client.nextSession) {
         note = `${formatDayShort(client.nextSession)} · ${formatTime(client.nextSession)}`;
     }

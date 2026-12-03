@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { municipalities } from '@/routes/api';
+import { municipalities, nearestMunicipality } from '@/routes/api';
 
 /**
  * A municipality of /api/municipalities (App\Support\MunicipalitySearch).
@@ -63,6 +63,39 @@ async function ask(
     rememberCities(choices);
 
     return choices;
+}
+
+/**
+ * The municipality closest to the point (/api/municipalities/nearest), or
+ * null (at sea, abroad). The position goes rounded to about 1 km: enough to
+ * find the municipality, and the server doesn't keep it.
+ */
+export async function nearestCity(point: {
+    lat: number;
+    lng: number;
+}): Promise<CityChoice | null> {
+    const round = (degrees: number) => Math.round(degrees * 100) / 100;
+    const response = await fetch(
+        nearestMunicipality.url({
+            query: { lat: round(point.lat), lng: round(point.lng) },
+        }),
+        { headers: { Accept: 'application/json' } },
+    );
+
+    if (!response.ok) {
+        throw new Error(`nearest municipality ${response.status}`);
+    }
+
+    const body = (await response.json()) as { data: ApiMunicipality | null };
+
+    if (body.data === null) {
+        return null;
+    }
+
+    const choice = toChoice(body.data);
+    rememberCities([choice]);
+
+    return choice;
 }
 
 /**

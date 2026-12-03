@@ -210,10 +210,13 @@ final class TrainerSlots
         return null;
     }
 
-    /** Saves the first free start time, read by the search and its filters. */
+    /**
+     * Saves the first free start time, read by the search and its filters;
+     * none while "Chi può prenotarti" is "Nessuno".
+     */
     public static function refresh(TrainerProfile $profile, ?CarbonImmutable $now = null): void
     {
-        $profile->forceFill(['next_free_slot_at' => self::next($profile, $now)])->save();
+        $profile->forceFill(['next_free_slot_at' => $profile->acceptsBookings() ? self::next($profile, $now) : null])->save();
     }
 
     /**

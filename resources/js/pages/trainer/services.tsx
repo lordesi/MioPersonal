@@ -24,7 +24,7 @@ export default function Services({ pricing }: ServicesProps) {
 
             <ProfilePage
                 title="Servizi e prezzi"
-                intro="Le sedute che offri e i loro prezzi: i clienti li vedono nel tuo profilo."
+                intro="I servizi che offri e i prezzi, visibili sul tuo profilo."
                 className="lg:max-w-none"
             >
                 {pricing === null ? (

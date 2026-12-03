@@ -87,14 +87,14 @@ class TrainerGoogleCalendarController extends Controller
         $scopes = (array) ($account->approvedScopes ?: []);
 
         if ($scopes !== [] && ! in_array(GoogleCalendarProvider::SCOPE, $scopes, true)) {
-            return $this->done('error', 'Per collegare il calendario devi consentire a MioPersonal di gestire il suo calendario.');
+            return $this->done('error', 'Per collegare il calendario devi dare a MioPersonal il permesso di gestire i calendari.');
         }
 
         $existing = $profile->calendarConnection;
         $refresh = $account->refreshToken ?: $existing?->refresh_token;
 
         if ($refresh === null) {
-            return $this->done('error', 'Google non ci ha dato il permesso di restare collegati. Riprova e consenti tutto.');
+            return $this->done('error', 'Google non ha concesso tutti i permessi. Riprova e spunta tutte le autorizzazioni.');
         }
 
         // Another Google account than before: the calendar of the old one is not ours any more.
@@ -126,7 +126,7 @@ class TrainerGoogleCalendarController extends Controller
                 $connection->busyTimes()->delete();
                 $connection->forceFill(['reads_busy_at' => null, 'busy_synced_at' => null])->save();
 
-                return $this->done('error', 'Calendario collegato, ma per bloccare gli orari occupati devi consentire a MioPersonal di vedere quando sei impegnato.');
+                return $this->done('error', 'Calendario collegato. Per bloccare gli orari occupati, consenti a MioPersonal di vedere i tuoi impegni.');
             }
 
             $connection->forceFill(['reads_busy_at' => now()])->save();
@@ -135,7 +135,7 @@ class TrainerGoogleCalendarController extends Controller
             return $this->done('success', 'Fatto: gli orari in cui sei occupato su Google non si possono più prenotare.');
         }
 
-        return $this->done('success', "Google Calendar collegato: {$connection->google_email}. Le tue sedute compaiono nel calendario \"".TrainerCalendarConnection::CALENDAR_NAME.'".');
+        return $this->done('success', 'Google Calendar collegato: le sedute compaiono nel calendario «'.TrainerCalendarConnection::CALENDAR_NAME.'».');
     }
 
     /** "Blocca gli orari occupati" off: the times go and are no longer read. */

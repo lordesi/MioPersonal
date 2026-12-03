@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\GroupSession;
 use App\Models\GymProfile;
 use App\Models\TrainerProfile;
+use App\Support\CatalogOptions;
 use App\Support\Features;
 use App\Support\GroupSessionCard;
 use App\Support\GymCard;
@@ -48,6 +49,13 @@ class HomeController extends Controller
             'events' => Features::events()
                 ? GroupSessionCard::many(GroupSessionCard::load(GroupSession::query()->listed()->upcoming())->orderBy('starts_at')->limit(self::EVENTS)->get())
                 : [],
+            // The desktop bar "Cosa · Dove · Modalità" on the photo: the same choices as the search.
+            'search' => [
+                'disciplines' => CatalogOptions::disciplines(),
+                'goals' => CatalogOptions::goals(),
+                'cities' => CatalogOptions::citiesWithCoordinates(),
+                'areas' => TrainerSearchController::areaOptions(),
+            ],
             'seo' => $this->seo(),
         ]);
     }

@@ -137,7 +137,7 @@ export default function ReschedulePanel({
             <div className="flex gap-2">
                 <div className="flex flex-1 flex-col gap-0.5 rounded-[18px] bg-[#0B0C0D] px-3.5 py-3">
                     <span className="text-[13px] font-semibold text-muted-foreground">
-                        ADESSO
+                        ATTUALE
                     </span>
                     <b className="text-base font-semibold text-muted-foreground line-through">
                         {shortDay(item.date)}, {hourLabel(item.from)}
@@ -145,7 +145,7 @@ export default function ReschedulePanel({
                 </div>
                 <div className="flex flex-1 flex-col gap-0.5 rounded-[18px] bg-[rgba(66,215,217,0.10)] px-3.5 py-3 shadow-[inset_0_0_0_1.5px_#42D7D9]">
                     <span className="text-[13px] font-semibold text-[#42D7D9]">
-                        PROPOSTA
+                        NUOVO ORARIO
                     </span>
                     <b className="text-base font-semibold tabular-nums">
                         {proposal
@@ -161,8 +161,8 @@ export default function ReschedulePanel({
                 </span>
             ) : days.length === 0 ? (
                 <p className="m-0 text-sm text-muted-foreground">
-                    Non hai orari liberi nei prossimi giorni: cambia le tue
-                    disponibilità, oppure annulla la seduta.
+                    Nessun orario libero nei prossimi giorni. Modifica la
+                    disponibilità o annulla la seduta.
                 </p>
             ) : (
                 <>

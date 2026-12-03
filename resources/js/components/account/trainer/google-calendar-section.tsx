@@ -51,7 +51,7 @@ export default function GoogleCalendarSection({
     };
 
     const busyDescription = !readsBusy
-        ? 'Vediamo solo quando sei impegnato, mai cosa fai'
+        ? 'Vediamo solo gli orari occupati, mai i dettagli'
         : busySyncedAt
           ? `Aggiornato ${formatDayShort(busySyncedAt)} alle ${formatTime(busySyncedAt)}`
           : 'Stiamo leggendo i tuoi impegni…';

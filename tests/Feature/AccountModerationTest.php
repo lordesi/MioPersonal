@@ -13,7 +13,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 /**
- * "Sospendi" and "Cancella dati" of Admin · Utenti, and "Elimina account" of
+ * "Sospendi" and "Elimina account" of Admin · Utenti, and "Elimina account" of
  * the settings: blocked right away, deleted 30 days later (users:purge-deleted).
  */
 class AccountModerationTest extends TestCase

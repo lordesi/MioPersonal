@@ -41,7 +41,7 @@ class EmailChangeRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'email.not_in' => 'È già la tua email.',
+            'email.not_in' => 'Questa è già la tua email.',
             'email.unique' => 'Questa email è già usata da un altro account.',
         ];
     }

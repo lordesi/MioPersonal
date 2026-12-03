@@ -33,8 +33,8 @@ export function useRequestAnswer(only: string[]) {
 
                 toast.success(
                     value === 'confirmed'
-                        ? `Confermata: ${request.clientName} riceve i tuoi contatti.`
-                        : 'Rifiutata: lo slot è di nuovo libero.',
+                        ? `Seduta confermata. Abbiamo avvisato ${request.clientName}.`
+                        : 'Richiesta rifiutata. L’orario è di nuovo libero.',
                 );
             },
             // Expired or cancelled meanwhile: say it and show the real list.

@@ -125,7 +125,7 @@ function EmailRows({
                     icon={MailQuestion}
                     label="In attesa di conferma"
                     value={pendingEmail}
-                    note="Apri il link che ti abbiamo mandato. Fino ad allora resta quella attuale."
+                    note="Apri il link che ti abbiamo mandato per confermarla."
                     action={
                         <button
                             type="button"
@@ -185,8 +185,8 @@ function EmailRows({
                                 </FormField>
                             )}
                             <p className="text-[15px] leading-5 text-muted-foreground">
-                                Ti mandiamo un link alla nuova email: cambia
-                                quando lo apri.
+                                L’email cambia quando apri il link che ti
+                                mandiamo.
                             </p>
                             <div className="flex justify-end gap-2">
                                 <button

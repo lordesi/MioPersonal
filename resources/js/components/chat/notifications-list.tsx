@@ -142,7 +142,7 @@ export default function NotificationsList() {
     if (failed && items === null) {
         return (
             <p role="status" className={messageClassName}>
-                Non riesco a caricarle: riprova tra poco.
+                Non siamo riusciti a caricarle: riprova tra poco.
             </p>
         );
     }
@@ -150,7 +150,7 @@ export default function NotificationsList() {
     if (items === null) {
         return (
             <p role="status" className={messageClassName}>
-                Carico…
+                Caricamento…
             </p>
         );
     }

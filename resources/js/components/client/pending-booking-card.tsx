@@ -51,9 +51,8 @@ export default function PendingBookingCard({
             {booking.status === 'cancelled' && (
                 <>
                     <span className="text-sm text-muted-foreground">
-                        {booking.trainerFirstName} ha annullato la seduta.
-                        Abbiamo liberato lo slot e, se era in un pacchetto, la
-                        seduta è di nuovo disponibile.
+                        {booking.trainerFirstName} ha annullato la seduta. Se
+                        era in un pacchetto, ti è stata restituita.
                     </span>
                     {booking.cancelNote && (
                         <blockquote className="rounded-lg bg-muted px-3 py-2.5 text-[13px] leading-4.5">
@@ -74,7 +73,7 @@ export default function PendingBookingCard({
                 <>
                     <span className="text-sm text-muted-foreground">
                         {status === 'expired'
-                            ? `${booking.trainerFirstName} non ha risposto in tempo, quindi lo slot è stato liberato.`
+                            ? `${booking.trainerFirstName} non ha risposto in tempo: la richiesta è scaduta.`
                             : `${booking.trainerFirstName} non può in questo orario.`}
                     </span>
                     <div className="flex flex-wrap gap-2">
@@ -98,14 +97,13 @@ export default function PendingBookingCard({
                 <>
                     <p className="rounded-lg bg-muted px-3 py-2.5 text-[13px] leading-4.5">
                         {isGuest
-                            ? 'Lo slot è riservato.'
-                            : 'Lo slot è riservato per te.'}{' '}
+                            ? 'Orario riservato.'
+                            : 'Orario riservato per te.'}{' '}
                         {booking.trainerFirstName} ha ancora{' '}
                         <strong className="tabular-nums">
                             {formatHoursLeft(hoursUntil(booking.expiresAt))}
                         </strong>{' '}
-                        per confermare: se non risponde, lo liberiamo e ti
-                        avvisiamo.
+                        per confermare, poi ti avvisiamo.
                     </p>
                     {booking.group && (
                         <BookingGroup
@@ -143,7 +141,7 @@ export default function PendingBookingCard({
                     >
                         {/* The design says "Giulia è stata avvisata": rephrased
                             so it works for every trainer, whatever the gender. */}
-                        Prenotazione annullata, senza costi. Abbiamo avvisato{' '}
+                        Richiesta annullata, senza costi. Abbiamo avvisato{' '}
                         {booking.trainerFirstName}.
                     </span>
                     <Button asChild variant="outline" className="h-10 px-3.5">

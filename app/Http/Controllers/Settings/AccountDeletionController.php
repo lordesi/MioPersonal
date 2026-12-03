@@ -38,7 +38,7 @@ class AccountDeletionController extends Controller
 
         if ($user->hasPendingSelfDeletion()) {
             $user->forceFill(['deletion_scheduled_at' => null, 'deletion_requested_by' => null])->save();
-            Inertia::flash('toast', ['type' => 'success', 'message' => 'Bentornato! Il tuo account non verrà eliminato.']);
+            Inertia::flash('toast', ['type' => 'success', 'message' => 'Eliminazione annullata: il tuo account resta attivo.']);
         }
 
         return redirect('/');

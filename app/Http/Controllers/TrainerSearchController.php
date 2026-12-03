@@ -281,7 +281,7 @@ class TrainerSearchController extends Controller
      *
      * @return list<array{value: string, label: string}>
      */
-    private static function areaOptions(): array
+    public static function areaOptions(): array
     {
         $options = [];
 

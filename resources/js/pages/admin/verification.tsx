@@ -74,9 +74,9 @@ export default function Verification({ trainers }: VerificationProps) {
             decision,
             payload,
             {
-                approved: `Profilo di ${trainer.name} approvato e pubblicato. Email inviata.`,
+                approved: `Profilo di ${trainer.name} approvato e pubblicato. Notifica inviata.`,
                 changes: `Richiesta di modifiche inviata a ${trainer.name}.`,
-                rejected: `Profilo di ${trainer.name} rifiutato. Email inviata.`,
+                rejected: `Profilo di ${trainer.name} rifiutato. Notifica inviata.`,
             }[decision],
         );
 

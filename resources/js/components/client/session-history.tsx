@@ -1,21 +1,30 @@
 import { Link, router } from '@inertiajs/react';
-import { ChevronDown, ChevronUp, History, RotateCcw, Star } from 'lucide-react';
+import { History, RotateCcw, Star } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import ReviewForm from '@/components/client/review-form';
-import { Button } from '@/components/ui/button';
+import {
+    brandFilledButtonClassName,
+    linkButtonClassName,
+} from '@/components/trainer/ui/styles';
 import { dateBlockParts, formatDayShort, formatTimeSpan } from '@/lib/format';
+import { cn } from '@/lib/utils';
 import { review as reviewRoute } from '@/routes/client/bookings';
 import type { ClientPastSession } from '@/types';
 
 /** Sessions shown before "Vedi tutte". */
 const VISIBLE = 3;
 
+/** "Lascia una recensione": the small pill, darker than the grey row. */
+const smallPillClassName =
+    'inline-flex h-9.5 items-center justify-center gap-1.5 rounded-full bg-card px-3.5 text-[13px] font-semibold text-foreground outline-none hover:bg-[#191a1d] focus-visible:ring-2 focus-visible:ring-ring';
+
 /**
- * "Sedute svolte": the last sessions done, each with "Lascia una
- * recensione" (or the review already left) and "Prenota di nuovo". Only the
- * last three at first: "Vedi tutte" opens the others. Empty, it says the
- * history starts here.
+ * "Sedute svolte" in the window "Sedute passate", drawn like the lists of the
+ * trainer ("Svolte" in the card of a client): grey rows with some space
+ * between them, no lines. Each with "Lascia una recensione" (or the review
+ * already left) and "Prenota di nuovo". Only the last three at first: "Vedi
+ * tutte" opens the others. Empty, it says the history starts here.
  */
 export default function SessionHistory({
     sessions,
@@ -28,18 +37,17 @@ export default function SessionHistory({
         return (
             <section
                 aria-labelledby="storico-vuoto"
-                className="flex flex-wrap items-center gap-4"
+                className="flex flex-wrap items-center gap-4 rounded-2xl bg-secondary p-4"
             >
-                <span className="flex size-12 flex-none items-center justify-center rounded-[14px] bg-secondary">
+                <span className="flex size-12 flex-none items-center justify-center rounded-full bg-brand/12 text-brand">
                     <History aria-hidden="true" className="size-5.5" />
                 </span>
                 <span className="flex min-w-55 flex-1 flex-col gap-0.5">
                     <h2 id="storico-vuoto" className="text-base font-semibold">
-                        Nessuna seduta svolta, per ora
+                        Nessuna seduta svolta
                     </h2>
                     <span className="text-sm text-muted-foreground">
-                        Dopo il primo allenamento la trovi qui e puoi lasciare
-                        una recensione al trainer.
+                        Dopo la prima seduta potrai recensire il trainer.
                     </span>
                 </span>
             </section>
@@ -51,36 +59,30 @@ export default function SessionHistory({
     return (
         <section
             aria-labelledby="sedute-svolte"
-            className="flex flex-col gap-2.5"
+            className="flex flex-col gap-3"
         >
-            {/* The dialog "Sedute passate" shows the title. */}
+            {/* The window "Sedute passate" shows the title. */}
             <h2 id="sedute-svolte" className="sr-only">
                 Sedute svolte
             </h2>
 
-            <ul className="flex flex-col">
+            <ul className="flex flex-col gap-2">
                 {shown.map((session) => (
                     <PastSessionItem key={session.id} session={session} />
                 ))}
             </ul>
 
             {sessions.length > VISIBLE && (
-                <Button
+                <button
                     type="button"
-                    variant="ghost"
-                    className="h-11 rounded-full text-sm font-semibold"
+                    className={linkButtonClassName}
                     aria-expanded={showAll}
                     onClick={() => setShowAll(!showAll)}
                 >
                     {showAll
                         ? 'Mostra meno'
-                        : `Vedi tutte (${sessions.length})`}
-                    {showAll ? (
-                        <ChevronUp aria-hidden="true" />
-                    ) : (
-                        <ChevronDown aria-hidden="true" />
-                    )}
-                </Button>
+                        : `Mostra tutte (${sessions.length})`}
+                </button>
             )}
         </section>
     );
@@ -112,9 +114,9 @@ function PastSessionItem({ session }: { session: ClientPastSession }) {
         });
 
     return (
-        <li className="flex flex-col gap-3 border-b border-separator py-4 last:border-b-0">
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-3.5">
-                <span className="flex h-14 w-13 flex-none flex-col items-center justify-center rounded-[14px] bg-secondary text-foreground tabular-nums">
+        <li className="flex flex-col gap-3 rounded-2xl bg-secondary p-3.5 md:p-4">
+            <div className="flex flex-wrap items-center gap-x-3.5 gap-y-3">
+                <span className="flex h-13 w-12 flex-none flex-col items-center justify-center rounded-[14px] bg-card text-foreground tabular-nums">
                     <span className="text-[10px] leading-3 font-bold tracking-[0.08em] text-muted-foreground uppercase">
                         {date.weekday}
                     </span>
@@ -138,45 +140,45 @@ function PastSessionItem({ session }: { session: ClientPastSession }) {
                         {session.serviceName}
                     </span>
                 </span>
-                <span className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
+                <span className="flex w-full flex-wrap items-center gap-2 md:ml-auto md:w-auto md:justify-end">
                     {session.canReview && !writing && (
-                        <Button
+                        <button
                             type="button"
-                            variant="outline"
-                            className="h-9.5 rounded-full px-3.5 text-[13px] font-semibold"
+                            className={smallPillClassName}
                             onClick={() => setWriting(true)}
                         >
                             <Star aria-hidden="true" className="size-3.5" />
                             Lascia una recensione
-                        </Button>
+                        </button>
                     )}
                     {session.review && (
-                        <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-secondary px-3 text-xs font-semibold tabular-nums">
+                        <span className="inline-flex h-9.5 items-center gap-1.5 rounded-full bg-card px-3.5 text-[13px] font-semibold text-muted-foreground tabular-nums">
                             <Star
                                 aria-hidden="true"
-                                className="size-3 fill-current"
+                                className="size-3 fill-current text-brand"
                             />
                             Recensione lasciata · {session.review.rating}★
                         </span>
                     )}
-                    <Button
-                        asChild
-                        className="h-9.5 rounded-full px-3.5 text-[13px] font-semibold text-black"
+                    <Link
+                        href={session.trainerHref}
+                        className={cn(
+                            brandFilledButtonClassName,
+                            'h-9.5 px-3.5 text-[13px] shadow-none',
+                        )}
                     >
-                        <Link href={session.trainerHref}>
-                            <RotateCcw
-                                aria-hidden="true"
-                                className="size-3.5"
-                                strokeWidth={2.2}
-                            />
-                            Prenota di nuovo
-                        </Link>
-                    </Button>
+                        <RotateCcw
+                            aria-hidden="true"
+                            className="size-3.5"
+                            strokeWidth={2.2}
+                        />
+                        Prenota di nuovo
+                    </Link>
                 </span>
             </div>
 
             {writing && (
-                <div className="md:ml-16.5">
+                <div className="md:ml-15.5">
                     <ReviewForm
                         processing={processing}
                         error={error}

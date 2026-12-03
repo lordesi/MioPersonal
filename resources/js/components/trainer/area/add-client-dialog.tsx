@@ -69,7 +69,7 @@ function ClientForm({
                 subtitle={
                     isMobile
                         ? undefined
-                        : 'Il nome basta: i contatti servono per invitarlo'
+                        : 'Basta il nome. I contatti servono per l’invito.'
                 }
             />
             <div className="flex flex-col gap-2.5">

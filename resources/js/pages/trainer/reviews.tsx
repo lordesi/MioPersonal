@@ -34,7 +34,7 @@ export default function Reviews({ summary, reviews }: ReviewsProps) {
 
             <ProfilePage
                 title="Recensioni"
-                intro="Le risposte le leggono tutti."
+                intro="Le tue risposte sono pubbliche."
             >
                 {reviews.length === 0 ? (
                     <div className="flex flex-col items-center gap-3 rounded-[24px] bg-card px-6 py-10 text-center">
@@ -45,8 +45,7 @@ export default function Reviews({ summary, reviews }: ReviewsProps) {
                             Ancora nessuna recensione
                         </span>
                         <span className="max-w-100 text-[15px] text-muted-foreground">
-                            I clienti possono lasciare una recensione solo dopo
-                            aver svolto una seduta con te.
+                            I clienti possono recensirti dopo una seduta con te.
                         </span>
                     </div>
                 ) : (

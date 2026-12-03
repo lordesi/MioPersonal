@@ -115,7 +115,7 @@ export default function ClientNotes({ client }: { client: TrainerClient }) {
                         onClick={() => setAdding(true)}
                         className={cn(linkButtonClassName, 'shrink-0')}
                     >
-                        + Aggiungi
+                        + Aggiungi nota
                     </button>
                 )}
             </div>
@@ -131,10 +131,7 @@ export default function ClientNotes({ client }: { client: TrainerClient }) {
 
             {empty && !adding && (
                 <>
-                    <p className={noteClassName}>
-                        Ancora nessuna nota. Scrivi cosa avete fatto,
-                        preferenze, cosa ricordare la prossima volta.
-                    </p>
+                    <p className={noteClassName}>Ancora nessuna nota.</p>
                     <button
                         type="button"
                         onClick={() => setAdding(true)}
@@ -313,7 +310,7 @@ function NoteEditor({
                 maxLength={NOTE_MAX}
                 rows={3}
                 autoFocus
-                placeholder="Cosa avete fatto, preferenze, cosa ricordare."
+                placeholder="Es. Preferisce allenarsi la mattina."
                 onChange={(event) => setValue(event.target.value)}
                 className={cn(
                     textFieldClassName,

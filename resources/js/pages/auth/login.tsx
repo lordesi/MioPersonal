@@ -40,8 +40,8 @@ export default function Login({
 
             <AuthPhotoShell
                 titleId="login-title"
-                title="Accedi e inizia qui il tuo allenamento."
-                desktopTitle="Bentornato. Il tuo allenamento ti aspetta."
+                title="Accedi e riprendi ad allenarti."
+                desktopTitle="Ciao di nuovo. Il tuo allenamento ti aspetta."
                 aside={
                     <>
                         Non hai un account?
@@ -110,7 +110,7 @@ export default function Login({
                             <div className="-my-1 flex flex-wrap items-center justify-between gap-x-2">
                                 <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px]">
                                     <Switch name="remember" defaultChecked />
-                                    Resta collegato
+                                    Ricordami
                                 </label>
                                 {canResetPassword && (
                                     <Link
@@ -150,7 +150,7 @@ export default function Login({
                                 >
                                     Termini
                                 </a>{' '}
-                                e l'
+                                e l’
                                 <a
                                     href={PRIVACY_HREF}
                                     className="text-foreground underline"

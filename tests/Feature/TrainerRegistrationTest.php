@@ -725,7 +725,7 @@ class TrainerRegistrationTest extends TestCase
                 'experience' => '5to10',
                 'photo' => UploadedFile::fake()->image('piccola.jpg', 200, 200),
             ])
-            ->assertSessionHasErrors(['photo' => 'La foto deve essere almeno 400 × 400 px.'])
+            ->assertSessionHasErrors(['photo' => 'La foto deve misurare almeno 400 × 400 px.'])
             // The next steps are not filled in yet: no errors about them.
             ->assertSessionDoesntHaveErrors(['disciplines', 'city', 'sessions', 'hours']);
 

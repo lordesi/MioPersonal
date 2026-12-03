@@ -55,7 +55,7 @@ class BookingChanged extends Notification implements ShouldQueue
     {
         $booking = $this->booking;
         $trainer = $booking->trainerProfile->user->name;
-        $client = $booking->client->name ?? 'Il cliente';
+        $client = $booking->client?->publicName() ?? 'Il cliente';
         $when = BookingMailData::day($booking).' alle '.BookingMailData::hour($booking);
         $profile = route('trainers.show', $booking->trainerProfile->slug);
         $calendar = route('trainer.calendar');
@@ -64,15 +64,16 @@ class BookingChanged extends Notification implements ShouldQueue
             || ($this->kind === 'guest-cancelled' && $booking->cancelled_by === BookingActor::Trainer);
 
         [$title, $body, $url] = match (true) {
-            $byTrainer => ["{$trainer} ha annullato la seduta", "{$when}. Puoi prenotare un altro orario dall’app.", $profile],
+            $byTrainer => ["{$trainer} ha annullato la seduta", "{$when}. Prenota un altro orario.", $profile],
             // The booker called it off: the friends who had joined.
             $this->kind === 'guest-cancelled' => [($booking->client->first_name ?? 'Il tuo amico').' ha annullato la seduta', "{$when} con {$trainer}", $profile],
-            $this->kind === 'cancelled-by-client' => ["{$client} ha annullato la seduta", "{$when}. Lo slot torna disponibile.", $calendar],
-            $this->kind === 'proposed' => ["{$trainer} ti propone un nuovo orario", $this->proposedWhen().'Accetta o rifiuta dall’app.', $bookings],
-            $this->kind === 'trainer-proposed' => ["{$trainer} ti propone una seduta", "{$when}. Accetta o rifiuta dall’app.", $bookings],
-            $this->kind === 'accepted', $this->kind === 'proposal-accepted' => ["{$client} ha accettato", $when, $calendar],
-            $this->kind === 'proposal-declined' => ["{$client} ha rifiutato", $when, $calendar],
-            default => ["{$client} resta all’orario originale", $when, $calendar],
+            $this->kind === 'cancelled-by-client' => ["{$client} ha annullato la seduta", "{$when}. L’orario torna libero.", $calendar],
+            $this->kind === 'proposed' => ["{$trainer} ti propone un nuovo orario", $this->proposedWhen().'Accetta o rifiuta.', $bookings],
+            $this->kind === 'trainer-proposed' => ["{$trainer} ti propone una seduta", "{$when}. Accetta o rifiuta.", $bookings],
+            $this->kind === 'accepted' => ["{$client} ha accettato il nuovo orario", $when, $calendar],
+            $this->kind === 'proposal-accepted' => ["{$client} ha accettato la seduta", $when, $calendar],
+            $this->kind === 'proposal-declined' => ["{$client} ha rifiutato la seduta", $when, $calendar],
+            default => ["{$client} ha rifiutato il nuovo orario", $when, $calendar],
         };
 
         return $this->pushMessage($title, $body, $url, "booking-{$booking->id}");

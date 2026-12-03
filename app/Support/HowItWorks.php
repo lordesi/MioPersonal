@@ -42,7 +42,7 @@ final class HowItWorks
             ],
             [
                 'question' => 'Come si prenota una seduta?',
-                'answer' => 'Sul profilo del trainer scegli il servizio e un orario libero e invia la richiesta. Lo slot resta riservato per te finché il trainer conferma, al massimo 24 ore; alcuni trainer confermano subito («Conferma immediata»). Ti scriviamo via email quando la seduta è confermata e la ritrovi nella tua area cliente.',
+                'answer' => 'Sul profilo del trainer scegli il servizio e un orario libero e invia la richiesta. L’orario resta riservato per te finché il trainer conferma, al massimo 24 ore; alcuni trainer confermano subito («Conferma immediata»). Ti avvisiamo con una notifica quando la seduta è confermata e la ritrovi nella tua area cliente.',
             ],
             [
                 'question' => 'Quanto costa usare MioPersonal?',

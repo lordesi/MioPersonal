@@ -154,7 +154,7 @@ class SessionRemindersTest extends TestCase
             $push = $summary->toWebPush($profile->user)->toArray();
 
             return $push['title'] === 'Domani hai 2 sedute'
-                && $push['body'] === "Prima alle 09:00 con {$first->client?->publicName()}. Ultima alle 18:30.";
+                && $push['body'] === "Prima alle 09:00 con {$first->client?->publicName()} · ultima alle 18:30";
         });
     }
 

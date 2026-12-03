@@ -42,6 +42,8 @@ export type TrainerContacts = {
 /** "Visibilità del profilo" of the trainer settings. */
 export type TrainerVisibility = {
     visibleInSearch: boolean;
+    /** "Chi può prenotarti › Nessuno" when false (lib/bookable-by.ts). */
+    acceptsBookings: boolean;
     acceptsNewClients: boolean;
     /** First day bookable again ("YYYY-MM-DD", Rome); null when not paused. */
     pausedUntil: string | null;

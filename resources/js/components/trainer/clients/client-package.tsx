@@ -52,9 +52,8 @@ export default function ClientPackage({ pack }: ClientPackageProps) {
                     className="flex flex-col gap-3 pt-1"
                 >
                     <span className="text-[15px] font-semibold">
-                        Eliminare il pacchetto? Le sedute già prenotate con
-                        questo pacchetto vengono annullate e il cliente viene
-                        avvisato. Quelle svolte restano nello storico.
+                        Eliminare il pacchetto? Le sedute future vengono
+                        annullate e avvisiamo il cliente.
                     </span>
                     <span className="flex flex-wrap gap-2">
                         <button
@@ -63,7 +62,7 @@ export default function ClientPackage({ pack }: ClientPackageProps) {
                             disabled={deleting}
                             className={cn(smallButtonClassName, 'bg-[#1c1e21]')}
                         >
-                            Indietro
+                            Annulla
                         </button>
                         <button
                             type="button"

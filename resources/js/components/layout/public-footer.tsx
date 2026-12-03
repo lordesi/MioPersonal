@@ -62,7 +62,7 @@ function proLinks(role?: string): FooterLink[] {
 
 const legalLinks = [
     { title: 'Contatti', href: contactPage.url() },
-    { title: 'Privacy policy', href: privacy.url() },
+    { title: 'Informativa privacy', href: privacy.url() },
     { title: 'Cookie policy', href: cookies.url() },
     { title: 'Termini e condizioni', href: terms.url() },
 ];

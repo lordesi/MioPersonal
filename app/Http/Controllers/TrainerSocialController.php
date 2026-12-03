@@ -126,7 +126,7 @@ class TrainerSocialController extends Controller
     {
         return match ($provider) {
             SocialProvider::YouTube => 'Questo account Google non ha un canale YouTube con un nome (@…).',
-            SocialProvider::Facebook => 'Facebook non ci ha dato il link del tuo profilo: riprova e consenti l’accesso al link.',
+            SocialProvider::Facebook => 'Facebook non ci ha dato il link al tuo profilo: riprova e consenti l’accesso.',
             default => "{$provider->label()} non ci ha dato il nome del tuo profilo. Riprova.",
         };
     }

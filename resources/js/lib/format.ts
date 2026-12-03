@@ -198,13 +198,13 @@ export function hoursUntil(iso: string, now = new Date()): number {
 
 /** 23 → "23 ore", 1 → "1 ora", 0 → "meno di un'ora" */
 export function formatHoursLeft(hours: number): string {
-    return hours < 1 ? "meno di un'ora" : formatHours(hours);
+    return hours < 1 ? 'meno di un’ora' : formatHours(hours);
 }
 
 /** 5 → "5 h", 26 → "1 giorno", 50 → "2 giorni", for "Scade tra …" */
 export function formatHoursShort(hours: number): string {
     if (hours < 1) {
-        return "meno di un'ora";
+        return 'meno di un’ora';
     }
 
     if (hours < 24) {
@@ -325,7 +325,7 @@ export function formatAgo(iso: string, now = new Date()): string {
     }
 
     if (hours < 24) {
-        return hours === 1 ? "un'ora fa" : `${hours} ore fa`;
+        return hours === 1 ? 'un’ora fa' : `${hours} ore fa`;
     }
 
     const days = Math.floor(hours / 24);

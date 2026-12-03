@@ -52,7 +52,7 @@ class TrainerDailySummary extends Notification implements ShouldQueue
 
         [$title, $body] = $count === 1
             ? ['Domani hai una seduta', BookingMailData::hour($first).' con '.self::client($first).' · '.$first->service_name]
-            : ["Domani hai {$count} sedute", 'Prima alle '.BookingMailData::hour($first).' con '.self::client($first).'. Ultima alle '.BookingMailData::hour($last).'.'];
+            : ["Domani hai {$count} sedute", 'Prima alle '.BookingMailData::hour($first).' con '.self::client($first).' · ultima alle '.BookingMailData::hour($last)];
 
         return $this->pushMessage($title, $body, route('trainer.calendar'), 'trainer-summary-'.$first->starts_at->timezone('Europe/Rome')->toDateString());
     }

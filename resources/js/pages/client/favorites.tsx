@@ -122,8 +122,7 @@ export default function Favorites({
                                 ))}
                             </div>
                             <p className="text-[13px] leading-4.5 text-muted-foreground">
-                                Tocca il cuore su un profilo o nei risultati
-                                della ricerca per salvarlo qui.
+                                Tocca il cuore su un profilo per salvarlo qui.
                             </p>
                         </div>
                     )
@@ -201,8 +200,7 @@ function EmptyState({ title, href, action }: EmptyStateProps) {
             </span>
             <strong className="text-[17px] font-semibold">{title}</strong>
             <span className="max-w-90 text-[15px] leading-5 text-muted-foreground">
-                Tocca il cuore su un profilo o nei risultati della ricerca per
-                ritrovarlo qui.
+                Tocca il cuore su un profilo per salvarlo qui.
             </span>
             <Link
                 href={href}

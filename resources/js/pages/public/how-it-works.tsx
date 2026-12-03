@@ -35,7 +35,7 @@ type HowItWorksProps = {
 /** What each of the four searches is for. */
 const kindHints: Record<SearchKind, string> = {
     trainer:
-        'Personal trainer certificati: orari liberi, prezzi e recensioni, prenoti la seduta.',
+        'Personal trainer certificati: vedi orari, prezzi e recensioni e prenoti.',
     gym: 'Palestre con servizi, abbonamenti, promozioni e i trainer che ci lavorano.',
     course: 'I corsi della settimana delle palestre: giorno, orario, livello e posti. Per partecipare chiedi alla palestra.',
     event: 'Open day, workshop e allenamenti di gruppo: prenoti il posto in pochi secondi.',
@@ -50,7 +50,7 @@ const pros: {
 }[] = [
     {
         title: 'Sei un personal trainer?',
-        text: 'Profilo, agenda, richieste e clienti in un posto solo.',
+        text: 'Profilo, agenda, richieste e clienti in un unico posto. Gratis.',
         href: trainerRegister.url(),
         icon: Dumbbell,
     },
@@ -97,7 +97,7 @@ export default function HowItWorks({ summary, faq }: HowItWorksProps) {
                         href={trainerRegister()}
                         className={cn(brandOutlineClassName, 'max-md:h-11')}
                     >
-                        Sei un trainer?
+                        Sei un personal trainer?
                     </Link>
                 </div>
             </header>

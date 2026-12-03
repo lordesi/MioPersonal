@@ -32,7 +32,7 @@ class Welcome extends Notification implements ShouldQueue
     {
         [$intro, $button, $url] = match ($notifiable->role) {
             UserRole::Trainer => [
-                'Il tuo account è attivo. Appena il nostro team approva il tuo profilo compari nella ricerca di MioPersonal e i clienti possono prenotarti: ti avvisiamo con una notifica.',
+                'Il tuo account è attivo. Quando il nostro team approva il tuo profilo, compari nella ricerca e i clienti possono prenotarti: ti avvisiamo con una notifica.',
                 'Vai alla tua area',
                 route('trainer.today'),
             ],
@@ -49,7 +49,7 @@ class Welcome extends Notification implements ShouldQueue
         };
 
         return (new MailMessage)
-            ->subject('Benvenuto su MioPersonal')
+            ->subject('Ti diamo il benvenuto su MioPersonal')
             ->view(['mail.auth.welcome', 'mail.auth.welcome-text'], [
                 'name' => $notifiable->first_name,
                 'intro' => $intro,

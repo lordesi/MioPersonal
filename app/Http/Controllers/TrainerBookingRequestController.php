@@ -48,7 +48,7 @@ class TrainerBookingRequestController extends Controller
             $result = $series->fromRequest($booking);
         } catch (ValidationException $exception) {
             // The session stays confirmed: only the repetition is not set.
-            Inertia::flash('toast', ['type' => 'error', 'message' => 'Seduta confermata, ma le sedute fisse non sono partite: '.lcfirst(collect($exception->errors())->flatten()->first() ?? 'riprova dalla scheda del cliente.')]);
+            Inertia::flash('toast', ['type' => 'error', 'message' => 'Seduta confermata, ma non è stato possibile creare le sedute fisse. '.(collect($exception->errors())->flatten()->first() ?? 'Riprova dalla scheda del cliente.')]);
 
             return back();
         }
@@ -86,7 +86,7 @@ class TrainerBookingRequestController extends Controller
 
         throw ValidationException::withMessages([
             'booking' => $booking->isExpired()
-                ? 'La richiesta è scaduta: lo slot è tornato libero.'
+                ? 'La richiesta è scaduta: l’orario è tornato libero.'
                 : 'Hai già risposto a questa richiesta, o il cliente l’ha annullata.',
         ]);
     }

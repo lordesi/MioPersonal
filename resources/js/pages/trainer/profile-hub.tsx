@@ -19,16 +19,23 @@ import { useId, useState } from 'react';
 import { toast } from 'sonner';
 import {
     AreaRow,
-    AreaSwitch,
     AreaRowGroup,
     areaButtonClassName,
     areaTitleClassName,
     carbCardClassName,
 } from '@/components/mp/area-bits';
 import DarkDialog from '@/components/mp/dark-dialog';
+import SegmentedControl from '@/components/mp/segmented-control';
 import { Initials } from '@/components/trainer/ui/bits';
 import { useMobileNavigation } from '@/hooks/use-mobile-navigation';
 import { useShare } from '@/hooks/use-share';
+import {
+    bookableBy,
+    bookableByNotes,
+    bookableByOptions,
+    bookableBySwitches,
+} from '@/lib/bookable-by';
+import type { BookableBy } from '@/lib/bookable-by';
 import { useFeatures } from '@/lib/features';
 import { formatUntilDay } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -51,6 +58,7 @@ import type { TrainerAreaData } from '@/types';
 
 type Visibility = {
     visibleInSearch: boolean;
+    acceptsBookings: boolean;
     acceptsNewClients: boolean;
     pausedUntil: string | null;
     paused: boolean;
@@ -130,7 +138,7 @@ export default function ProfileHub({
                         </div>
                     </div>
 
-                    {visibility && <NewClientsSwitch visibility={visibility} />}
+                    {visibility && <BookableByChoice visibility={visibility} />}
                 </div>
 
                 <div className="flex min-w-0 flex-col gap-8">
@@ -251,7 +259,7 @@ export default function ProfileHub({
                 open={askLogout}
                 onOpenChange={setAskLogout}
                 title="Vuoi uscire?"
-                description="Potrai rientrare quando vuoi con la tua email."
+                description="Potrai rientrare quando vuoi."
             >
                 <div className="flex flex-col gap-2.5 md:flex-row-reverse md:justify-start">
                     <Link
@@ -285,26 +293,29 @@ export default function ProfileHub({
 }
 
 /**
- * "Accetto nuove prenotazioni": the switch of Impostazioni › Visibilità,
- * saved at once. The clients already followed can always book.
+ * "Chi può prenotarti online": the same choice as Impostazioni › Visibilità
+ * (everyone, only my clients, nobody), saved at once.
  */
-function NewClientsSwitch({ visibility }: { visibility: Visibility }) {
+function BookableByChoice({ visibility }: { visibility: Visibility }) {
     const labelId = useId();
-    const noteId = useId();
     const [saving, setSaving] = useState(false);
-    const on = visibility.acceptsNewClients;
+    const who = bookableBy(visibility);
     const note = visibility.pausedUntil
         ? `In pausa fino ${formatUntilDay(visibility.pausedUntil)}`
-        : on
-          ? 'I nuovi clienti possono prenotarti'
-          : 'Prenotano solo i clienti che hai già';
+        : bookableByNotes[who];
 
-    const toggle = () => {
+    const choose = (choice: BookableBy) => {
+        if (saving || choice === who) {
+            return;
+        }
+
+        const next = bookableBySwitches(choice, visibility);
         router.patch(
             updateVisibility.url(),
             {
                 visible_in_search: visibility.visibleInSearch,
-                accepts_new_clients: !on,
+                accepts_bookings: next.acceptsBookings,
+                accepts_new_clients: next.acceptsNewClients,
             },
             {
                 preserveScroll: true,
@@ -319,31 +330,27 @@ function NewClientsSwitch({ visibility }: { visibility: Visibility }) {
 
     return (
         <div
-            className={cn(
-                carbCardClassName,
-                'flex min-h-16 items-center gap-3.5 px-4 py-3',
-            )}
+            role="group"
+            aria-labelledby={labelId}
+            className={cn(carbCardClassName, 'flex flex-col gap-3 px-4 py-3.5')}
         >
-            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="flex flex-col gap-0.5">
                 <b
                     id={labelId}
                     className="text-[17px] leading-5.5 font-semibold"
                 >
-                    Accetto nuove prenotazioni
+                    Chi può prenotarti online
                 </b>
-                <span
-                    id={noteId}
-                    className="text-[15px] leading-5 text-muted-foreground"
-                >
+                <span className="text-[15px] leading-5 text-muted-foreground">
                     {note}
                 </span>
             </span>
-            <AreaSwitch
-                checked={on}
-                onToggle={toggle}
-                disabled={saving}
-                labelledBy={labelId}
-                describedBy={noteId}
+            <SegmentedControl<BookableBy>
+                label="Chi può prenotarti online"
+                tone="fill"
+                options={bookableByOptions}
+                value={who}
+                onValueChange={choose}
             />
         </div>
     );

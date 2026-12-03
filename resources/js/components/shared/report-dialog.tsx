@@ -109,7 +109,7 @@ export default function ReportDialog({
                     <DialogDescription>
                         {type === 'review'
                             ? 'Il nostro team la controlla e, se non rispetta le regole, la toglie dal profilo.'
-                            : 'Il nostro team la controlla: chi hai segnalato non saprà che sei stato tu.'}
+                            : 'Il nostro team la controlla. La segnalazione è anonima.'}
                     </DialogDescription>
                 </DialogHeader>
 

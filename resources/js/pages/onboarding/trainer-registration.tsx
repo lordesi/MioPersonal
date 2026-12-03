@@ -507,7 +507,7 @@ export default function TrainerRegistration({
                     intro={
                         step === 1
                             ? account
-                                ? 'Il tuo account resta lo stesso: accetta i termini per i trainer.'
+                                ? 'Usi lo stesso account: ti basta accettare i Termini per i trainer.'
                                 : 'Bastano due minuti. Poi ti chiediamo come lavori.'
                             : titles[step].intro
                     }
@@ -566,10 +566,10 @@ export default function TrainerRegistration({
                                     className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-[20px] bg-card px-4 py-3 text-[15px]"
                                 >
                                     <span>
-                                        Abbiamo ripreso la bozza salvata.{' '}
+                                        Abbiamo ripreso la tua bozza.{' '}
                                         {editing || account
                                             ? 'Foto e attestati vanno ricaricati.'
-                                            : 'Ricompila l’account; foto e attestati vanno ricaricati.'}
+                                            : 'Inserisci di nuovo i dati dell’account e ricarica foto e attestati.'}
                                     </span>
                                     <button
                                         type="button"

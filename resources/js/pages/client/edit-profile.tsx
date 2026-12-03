@@ -1,5 +1,6 @@
 import { Head, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
+import FormSection from '@/components/client/form-section';
 import PreferencesFields, {
     PhotoUpload,
     preferencesFormData,
@@ -8,12 +9,9 @@ import type {
     BirthYears,
     SavedPreferences,
 } from '@/components/client/preferences-fields';
-import {
-    areaButtonClassName,
-    areaTitleClassName,
-} from '@/components/mp/area-bits';
+import { AreaLook } from '@/components/onboarding/dark-fields';
+import { SaveBar } from '@/components/trainer/profile-pages/profile-page';
 import { rememberCities } from '@/lib/municipalities';
-import { cn } from '@/lib/utils';
 import { update } from '@/routes/client/profile';
 import type { CatalogOption, CityWithCoordinates } from '@/types';
 
@@ -31,10 +29,11 @@ type EditProfileProps = {
 };
 
 /**
- * "Modifica profilo" (design "Modifica profilo cliente · V1"): the photo
- * with the pencil, then the answers of "Completa il tuo profilo" in sections
- * that open one at a time, and "Salva modifiche". The photo is saved as soon
- * as it is chosen; after saving, the page stays open with the toast.
+ * "Modifica profilo" of the client, drawn like the trainer's one: the big
+ * title with a grey line, then the photo and the answers of "Completa il tuo
+ * profilo" in sections always open (two columns on wide screens), with grey
+ * fields and chips, and "Salva modifiche". The photo is saved as soon as it
+ * is chosen; after saving, the page stays open with the toast.
  */
 export default function EditProfile({
     disciplines,
@@ -60,49 +59,59 @@ export default function EditProfile({
     // Only possible if someone changes the page by hand: one line is enough.
     const firstError = Object.values(form.errors)[0];
 
+    let status: string | undefined;
+
+    if (firstError) {
+        status = firstError;
+    } else if (form.isDirty) {
+        status = 'Modifiche non salvate';
+    }
+
     return (
         <>
             <Head title="Modifica profilo" />
 
-            <h1 className={areaTitleClassName}>Modifica profilo</h1>
-
-            <form
-                onSubmit={save}
-                className="flex w-full max-w-170 flex-col gap-6"
-            >
-                <PhotoUpload
-                    name={auth?.user?.name ?? ''}
-                    src={auth?.user?.avatar}
-                />
-
-                <div className="flex flex-col">
-                    <PreferencesFields
-                        data={form.data}
-                        setData={form.setData}
-                        disciplines={disciplines}
-                        goals={goals}
-                        cities={cities}
-                        birthYears={birthYears}
-                    />
+            <div className="flex w-full max-w-280 flex-col gap-8 md:pb-8">
+                <div className="flex flex-col gap-1.5">
+                    <h1 className="text-[34px] leading-[1.08] font-bold tracking-[-0.03em] text-balance md:text-[40px]">
+                        Modifica profilo
+                    </h1>
+                    <p className="text-[15px] leading-5 text-muted-foreground md:text-[17px] md:leading-6">
+                        Le tue risposte aiutano a trovarti i trainer giusti.
+                    </p>
                 </div>
 
-                {firstError && (
-                    <p role="alert" className="text-sm text-destructive">
-                        {firstError}
-                    </p>
-                )}
+                <form onSubmit={save} className="flex flex-col gap-10">
+                    <AreaLook>
+                        <PreferencesFields
+                            data={form.data}
+                            setData={form.setData}
+                            disciplines={disciplines}
+                            goals={goals}
+                            cities={cities}
+                            birthYears={birthYears}
+                            photo={
+                                <FormSection
+                                    title="Foto profilo"
+                                    note="La vedono i trainer a cui chiedi una seduta."
+                                >
+                                    <PhotoUpload
+                                        name={auth?.user?.name ?? ''}
+                                        src={auth?.user?.avatar}
+                                    />
+                                </FormSection>
+                            }
+                        />
+                    </AreaLook>
 
-                <button
-                    type="submit"
-                    disabled={!form.isDirty || form.processing}
-                    className={cn(
-                        areaButtonClassName('primary', 'lg'),
-                        'w-full md:w-auto md:self-start',
-                    )}
-                >
-                    {form.processing ? 'Salvo…' : 'Salva modifiche'}
-                </button>
-            </form>
+                    <SaveBar
+                        start
+                        status={status}
+                        disabled={!form.isDirty}
+                        saving={form.processing}
+                    />
+                </form>
+            </div>
         </>
     );
 }

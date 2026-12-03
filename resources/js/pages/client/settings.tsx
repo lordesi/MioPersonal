@@ -18,6 +18,7 @@ import {
     useSettingsView,
 } from '@/components/account/settings-views';
 import { AreaRow, AreaRowGroup } from '@/components/mp/area-bits';
+import { AreaLook } from '@/components/onboarding/dark-fields';
 import { profile } from '@/routes/client';
 import type { AccountSettings } from '@/types';
 
@@ -124,48 +125,51 @@ export default function Settings({
                         : `${VIEWS[view]} · Impostazioni`
                 }
             />
-            <SettingsShell
-                wide={wide}
-                backHref={profile()}
-                list={list}
-                title={view === null ? null : VIEWS[view]}
-                onBack={() => open(null)}
-            >
-                <BareSettingsSection.Provider value>
-                    {view === 'dati' && (
-                        <PersonalDataSection
-                            firstName={account.firstName}
-                            lastName={account.lastName}
-                            phone={account.phone}
-                        />
-                    )}
-                    {(view === 'email' || view === 'password') && (
-                        <AccessSection
-                            part={view}
-                            email={account.email}
-                            pendingEmail={account.pendingEmail}
-                            hasPassword={account.hasPassword}
-                            passwordChangedAt={account.passwordChangedAt}
-                            providers={account.providers}
-                        />
-                    )}
-                    {view === 'notifiche' && (
-                        <NotificationsSection
-                            role="client"
-                            reminders={account.notifications.reminders}
-                            push={account.notifications.push}
-                        />
-                    )}
-                    {view === 'privacy' && <PrivacyPage />}
-                    {view === 'elimina' && (
-                        <DeleteAccountSection
-                            description="Eliminando il profilo, accetti di perdere tutti i tuoi dati. Hai 30 giorni per ripensarci, poi sarà impossibile recuperarlo."
-                            hasPassword={account.hasPassword}
-                            pendingBookingTrainers={pendingBookingTrainers}
-                        />
-                    )}
-                </BareSettingsSection.Provider>
-            </SettingsShell>
+            {/* Drawn like the settings of the trainer. */}
+            <AreaLook>
+                <SettingsShell
+                    wide={wide}
+                    backHref={profile()}
+                    list={list}
+                    title={view === null ? null : VIEWS[view]}
+                    onBack={() => open(null)}
+                >
+                    <BareSettingsSection.Provider value>
+                        {view === 'dati' && (
+                            <PersonalDataSection
+                                firstName={account.firstName}
+                                lastName={account.lastName}
+                                phone={account.phone}
+                            />
+                        )}
+                        {(view === 'email' || view === 'password') && (
+                            <AccessSection
+                                part={view}
+                                email={account.email}
+                                pendingEmail={account.pendingEmail}
+                                hasPassword={account.hasPassword}
+                                passwordChangedAt={account.passwordChangedAt}
+                                providers={account.providers}
+                            />
+                        )}
+                        {view === 'notifiche' && (
+                            <NotificationsSection
+                                role="client"
+                                reminders={account.notifications.reminders}
+                                push={account.notifications.push}
+                            />
+                        )}
+                        {view === 'privacy' && <PrivacyPage />}
+                        {view === 'elimina' && (
+                            <DeleteAccountSection
+                                description="Perderai tutti i tuoi dati. Hai 30 giorni per ripensarci."
+                                hasPassword={account.hasPassword}
+                                pendingBookingTrainers={pendingBookingTrainers}
+                            />
+                        )}
+                    </BareSettingsSection.Provider>
+                </SettingsShell>
+            </AreaLook>
         </>
     );
 }

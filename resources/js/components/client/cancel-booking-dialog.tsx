@@ -35,9 +35,8 @@ export default function CancelBookingDialog({
                 <DialogHeader>
                     <DialogTitle>Annullare la prenotazione?</DialogTitle>
                     <DialogDescription>
-                        La prenotazione con {trainerFirstName} viene annullata e
-                        lo slot torna libero. Non si può ripristinare: per un
-                        altro orario fai una nuova prenotazione.
+                        Avvisiamo {trainerFirstName}. Non potrai ripristinarla:
+                        per un altro orario, prenota di nuovo.
                     </DialogDescription>
                 </DialogHeader>
                 <DialogFooter className="gap-2">

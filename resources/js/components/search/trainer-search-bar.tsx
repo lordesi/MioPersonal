@@ -14,7 +14,7 @@ import {
     X,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import CategoryNav from '@/components/mp/category-nav';
 import {
@@ -23,6 +23,7 @@ import {
 } from '@/components/mp/filter-chips';
 import { Spinner } from '@/components/ui/spinner';
 import { useLocateCity } from '@/hooks/use-locate-city';
+import { groupByCategory } from '@/lib/catalog';
 import { useMunicipalitySearch } from '@/lib/municipalities';
 import { modesLabel, searchModes } from '@/lib/search';
 import type { SearchMode, SearchOption } from '@/lib/search';
@@ -315,7 +316,7 @@ function MobilePanel({
             ) : (
                 <SectionRow
                     label="Dove"
-                    value={draft.city?.name ?? 'Aggiungi zona'}
+                    value={draft.city?.name ?? 'Città o zona'}
                     onClick={() => setSection('dove')}
                 />
             )}
@@ -515,6 +516,7 @@ function MobileWhat({
     const rows = [
         ...matches.disciplines.map((option) => ({
             key: `d:${option.value}`,
+            group: option.category ?? 'Altro',
             title: option.label,
             subtitle: 'Disciplina',
             icon: <Dumbbell aria-hidden="true" className="size-6" />,
@@ -524,6 +526,7 @@ function MobileWhat({
         })),
         ...matches.goals.map((option) => ({
             key: `g:${option.value}`,
+            group: 'Obiettivi',
             title: option.label,
             subtitle: 'Obiettivo',
             icon: <Target aria-hidden="true" className="size-6" />,
@@ -532,18 +535,15 @@ function MobileWhat({
                 pick({ obiettivo: toggle(draft.obiettivo, option.value) }),
         })),
     ];
-    // At first a few: the chosen ones, then the others.
-    const sorted = [...rows].sort(
-        (a, b) => Number(b.selected) - Number(a.selected),
-    );
     const chosen = rows.filter((row) => row.selected);
     // Closed: the chosen ones, or a discipline and a goal to start from.
     const firstOfEach = [
         rows.find((row) => row.key.startsWith('d:')),
         rows.find((row) => row.key.startsWith('g:')),
     ].filter((row) => row !== undefined);
-    const shown =
-        typing || more ? sorted : chosen.length > 0 ? chosen : firstOfEach;
+    // Open (or while typing): all of them, discipline group by group, then the goals.
+    const all = typing || more;
+    const shown = all ? rows : chosen.length > 0 ? chosen : firstOfEach;
 
     return (
         <>
@@ -565,7 +565,7 @@ function MobileWhat({
                     subtitle={
                         draft.city
                             ? `Vicino a ${draft.city.name}`
-                            : 'Scopri chi si allena intorno a te'
+                            : 'Usa la tua posizione'
                     }
                     onClick={located.locate}
                     trailing={null}
@@ -576,15 +576,21 @@ function MobileWhat({
                     {located.error}
                 </p>
             )}
-            {shown.map((row) => (
-                <SuggestionRow
-                    key={row.key}
-                    icon={row.icon}
-                    title={row.title}
-                    subtitle={row.subtitle}
-                    selected={row.selected}
-                    onClick={row.pick}
-                />
+            {shown.map((row, index) => (
+                <Fragment key={row.key}>
+                    {all && row.group !== shown[index - 1]?.group && (
+                        <p className="mt-4 mb-1 text-[13px] leading-4.5 font-semibold tracking-[0.04em] text-muted-foreground uppercase">
+                            {row.group}
+                        </p>
+                    )}
+                    <SuggestionRow
+                        icon={row.icon}
+                        title={row.title}
+                        subtitle={row.subtitle}
+                        selected={row.selected}
+                        onClick={row.pick}
+                    />
+                </Fragment>
             ))}
             {typing && rows.length === 0 && (
                 <p className="py-2 text-[15px] text-muted-foreground">
@@ -795,6 +801,17 @@ function ModeContent({ state }: { state: Draft }) {
 /* Desktop                                                             */
 /* ------------------------------------------------------------------ */
 
+/**
+ * The bar of the home's photo (design "Home · desktop"): the same as the
+ * search's, in glass, starting empty. "Cerca" opens the search with what was
+ * chosen.
+ */
+export function HeroSearchBar(
+    props: Omit<TrainerSearchBarProps, 'value' | 'filters'>,
+) {
+    return <DesktopSearch {...props} value={emptyDraft} hero />;
+}
+
 function DesktopSearch({
     value,
     disciplines,
@@ -802,7 +819,8 @@ function DesktopSearch({
     cities,
     areas,
     onSearch,
-}: TrainerSearchBarProps) {
+    hero = false,
+}: Omit<TrainerSearchBarProps, 'filters'> & { hero?: boolean }) {
     const state = useDraft(value, disciplines, cities, goals, areas);
     const { draft } = state;
     const [open, setOpen] = useState<Section | null>(null);
@@ -833,6 +851,11 @@ function DesktopSearch({
         };
     }, [open]);
 
+    // On the home the bar sits at the bottom of the photo: the panels open above it.
+    // Short enough to stay under the header, scrolling inside.
+    const upward =
+        'top-auto bottom-[calc(100%+12px)] max-h-[min(28rem,calc(100dvh-20rem))] overflow-y-auto overscroll-contain';
+
     const segments: {
         id: Section;
         label: string;
@@ -849,7 +872,7 @@ function DesktopSearch({
         {
             id: 'dove',
             label: 'Dove',
-            value: draft.city?.name ?? 'Città, regione',
+            value: draft.city?.name ?? 'Città o zona',
             empty: draft.city === null,
         },
         {
@@ -861,13 +884,24 @@ function DesktopSearch({
     ];
 
     return (
-        <div className="hidden pt-22 md:block">
+        <div className={cn('hidden md:block', !hero && 'pt-22')}>
             <div
                 ref={ref}
                 role="search"
-                className="relative z-10 mx-auto mt-5 mb-5.5 max-w-225 px-8"
+                className={cn(
+                    'relative',
+                    // On the home's photo the panels go over the header (z-20).
+                    hero ? 'z-30' : 'z-10 mx-auto mt-5 mb-5.5 max-w-225 px-8',
+                )}
             >
-                <div className="flex items-center rounded-full border border-border bg-card p-1.5 shadow-[inset_0_1px_0_0_rgba(237,238,240,0.06),0_16px_40px_rgba(0,0,0,0.5)]">
+                <div
+                    className={cn(
+                        'flex items-center rounded-full p-1.5',
+                        hero
+                            ? 'bg-[rgba(18,19,21,0.86)] shadow-[0_20px_60px_rgba(0,0,0,0.5)] backdrop-blur-xl'
+                            : 'border border-border bg-card shadow-[inset_0_1px_0_0_rgba(237,238,240,0.06),0_16px_40px_rgba(0,0,0,0.5)]',
+                    )}
+                >
                     {segments.map((segment) => (
                         <div
                             key={segment.id}
@@ -905,7 +939,12 @@ function DesktopSearch({
                             {/* "Dove" opens right under its own part of the bar. */}
                             {segment.id === 'dove' && open === 'dove' && (
                                 // The bar's padding: 6px below the segment.
-                                <DesktopPanel className="top-[calc(100%+18px)] left-0 w-110 p-6">
+                                <DesktopPanel
+                                    className={cn(
+                                        'left-0 w-110 p-6',
+                                        hero ? upward : 'top-[calc(100%+18px)]',
+                                    )}
+                                >
                                     <WhereContent state={state} />
                                 </DesktopPanel>
                             )}
@@ -920,12 +959,22 @@ function DesktopSearch({
                 </div>
 
                 {open === 'cosa' && (
-                    <DesktopPanel className="inset-x-8 p-7">
+                    <DesktopPanel
+                        className={cn(
+                            'max-h-[calc(100dvh-12rem)] overflow-y-auto overscroll-contain p-7',
+                            hero ? `inset-x-0 ${upward}` : 'inset-x-8',
+                        )}
+                    >
                         <DesktopWhat state={state} disciplines={disciplines} />
                     </DesktopPanel>
                 )}
                 {open === 'modalita' && (
-                    <DesktopPanel className="right-8 w-110 p-6">
+                    <DesktopPanel
+                        className={cn(
+                            'w-110 p-6',
+                            hero ? `right-0 ${upward}` : 'right-8',
+                        )}
+                    >
                         <p className={filterTitleClassName}>
                             Come vuoi allenarti
                         </p>
@@ -999,27 +1048,40 @@ function DesktopWhat({
                 </p>
             ) : (
                 <div className="mt-6 grid grid-cols-2 gap-7">
-                    <div>
-                        <p className={filterTitleClassName}>Discipline</p>
-                        <div className="flex flex-wrap gap-2">
-                            {matches.disciplines.map((option) => (
-                                <Chip
-                                    key={option.value}
-                                    label={option.label}
-                                    pressed={draft.disciplina.includes(
-                                        option.value,
-                                    )}
-                                    onClick={() =>
-                                        pick({
-                                            disciplina: toggle(
-                                                draft.disciplina,
+                    <div className="flex flex-col gap-5">
+                        <p className={cn(filterTitleClassName, '-mb-2')}>
+                            Discipline
+                        </p>
+                        {groupByCategory(matches.disciplines).map((group) => (
+                            <div
+                                key={group.category}
+                                role="group"
+                                aria-label={`Discipline: ${group.category}`}
+                            >
+                                <p className="mb-2 text-[13px] leading-4.5 font-semibold text-muted-foreground">
+                                    {group.category}
+                                </p>
+                                <div className="flex flex-wrap gap-2">
+                                    {group.options.map((option) => (
+                                        <Chip
+                                            key={option.value}
+                                            label={option.label}
+                                            pressed={draft.disciplina.includes(
                                                 option.value,
-                                            ),
-                                        })
-                                    }
-                                />
-                            ))}
-                        </div>
+                                            )}
+                                            onClick={() =>
+                                                pick({
+                                                    disciplina: toggle(
+                                                        draft.disciplina,
+                                                        option.value,
+                                                    ),
+                                                })
+                                            }
+                                        />
+                                    ))}
+                                </div>
+                            </div>
+                        ))}
                     </div>
                     <div>
                         <p className={filterTitleClassName}>Obiettivi</p>

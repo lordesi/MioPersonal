@@ -43,7 +43,7 @@ export default function ReviewForm({
         <div className="flex flex-col gap-3 rounded-2xl border bg-muted/60 p-4">
             <div className="flex flex-wrap items-center gap-3">
                 <span id={starsId} className="text-sm font-semibold">
-                    Com'è andata?
+                    Com’è andata?
                 </span>
                 <span
                     role="radiogroup"
@@ -89,7 +89,7 @@ export default function ReviewForm({
                 rows={2}
                 maxLength={1000}
                 value={text}
-                placeholder="Racconta in breve la tua esperienza"
+                placeholder="Es. puntuale, attento alla tecnica…"
                 aria-invalid={error ? true : undefined}
                 aria-describedby={error ? errorId : undefined}
                 onChange={(event) => setText(event.target.value)}
