@@ -17,7 +17,8 @@
         <p>{{ $message }}</p>
         <p><a href="{{ route('trainer.register') }}" id="back">Torna a MioPersonal</a></p>
     </main>
-    <script>
+    {{-- The nonce of the Content-Security-Policy (SecurityHeaders): without it the browser blocks this script. --}}
+    <script nonce="{{ Vite::cspNonce() }}">
         (function () {
             var payload = {{ Illuminate\Support\Js::from($payload) }};
             if (window.opener && !window.opener.closed) {

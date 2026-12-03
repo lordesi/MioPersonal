@@ -4,9 +4,10 @@ namespace App\Support;
 
 /**
  * The Content-Security-Policy of the pages: where scripts, styles, images and
- * connections may come from. Today only reported (Content-Security-Policy-Report-Only,
- * see SecurityHeaders): the browser blocks nothing and sends each violation to
- * /csp-report (CspReportController → storage/logs/csp.log).
+ * connections may come from. Enforced (Content-Security-Policy, see SecurityHeaders):
+ * the browser blocks the rest and sends each violation to /csp-report
+ * (CspReportController → storage/logs/csp.log). CSP_REPORT_ONLY=true in the .env
+ * only reports it again, without blocking.
  *
  * What is allowed, and why:
  * - scripts: our build, the inline ones with the nonce of the request (Vite in local),
