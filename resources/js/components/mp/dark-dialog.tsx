@@ -100,7 +100,7 @@ export default function DarkDialog({
                 <DialogPrimitive.Content
                     {...(description ? {} : { 'aria-describedby': undefined })}
                     className={cn(
-                        'theme-dark fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] flex-col gap-6 rounded-t-[38px] border border-b-0 border-border bg-background pt-2 text-foreground shadow-[0_16px_48px_-8px_rgba(0,0,0,0.75)] outline-none data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom',
+                        'theme-dark fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] flex-col gap-6 rounded-t-[38px] border border-b-0 border-border bg-background pt-2 text-foreground shadow-[0_16px_48px_-8px_rgba(0,0,0,0.75)] outline-none data-[state=closed]:animate-out data-[state=closed]:duration-250 data-[state=closed]:slide-out-to-bottom data-[state=open]:animate-in data-[state=open]:duration-420 data-[state=open]:ease-ios data-[state=open]:slide-in-from-bottom md:data-[state=closed]:duration-150 md:data-[state=open]:duration-220',
                         'md:top-1/2 md:bottom-auto md:left-1/2 md:max-h-[calc(100dvh-3rem)] md:w-[calc(100%-4rem)] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-[38px] md:border-b md:border-white/10 md:pt-7 md:data-[state=closed]:slide-out-to-bottom-0 md:data-[state=closed]:zoom-out-95 md:data-[state=open]:slide-in-from-bottom-0 md:data-[state=open]:zoom-in-95',
                         !scrolling &&
                             'overflow-y-auto px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] md:px-10 md:pb-8',

@@ -731,7 +731,8 @@ function BookButton({
             disabled={booking.booking}
             onClick={booking.bookSlot}
             className={cn(
-                'flex shrink-0 items-center gap-3 rounded-full bg-[linear-gradient(180deg,#6fe4e6_0%,#42d7d9_52%,#2fc4c6_100%)] pr-1.5 text-[17px] font-semibold text-black shadow-[inset_0_1px_0_0_rgba(237,238,240,0.4),0_8px_24px_0_rgba(66,215,217,0.28)] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-70',
+                // It comes in when the time is chosen, in place of "Scegli un orario".
+                'group/book flex shrink-0 press animate-[mp-swap-in_360ms_var(--ease-ios)] items-center gap-3 rounded-full bg-[linear-gradient(180deg,#6fe4e6_0%,#42d7d9_52%,#2fc4c6_100%)] pr-1.5 text-[17px] font-semibold text-black shadow-[inset_0_1px_0_0_rgba(237,238,240,0.4),0_8px_24px_0_rgba(66,215,217,0.28)] outline-none hover:shadow-[inset_0_1px_0_0_rgba(237,238,240,0.4),0_10px_30px_0_rgba(66,215,217,0.4)] hover:brightness-105 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-70',
                 large ? 'h-13 justify-between pl-6' : 'h-11 pl-5',
             )}
         >
@@ -747,7 +748,7 @@ function BookButton({
                 ) : (
                     <ArrowUpRight
                         aria-hidden="true"
-                        className="size-4.5"
+                        className="size-4.5 animate-[mp-arrow-in_420ms_var(--ease-ios)_120ms_both] transition-[translate] duration-200 group-hover/book:translate-x-0.5 group-hover/book:-translate-y-0.5"
                         strokeWidth={2.4}
                     />
                 )}
@@ -785,8 +786,10 @@ export function BookingBar({ booking }: { booking: TrainerBooking }) {
                     </span>
                 )}
                 <span
+                    // A new time: the line comes in again.
+                    key={whenLabel(booking)}
                     className={cn(
-                        'truncate text-[13px] leading-4.5',
+                        'animate-[mp-swap-in_280ms_var(--ease-out-soft)] truncate text-[13px] leading-4.5',
                         booking.start
                             ? 'text-foreground'
                             : 'text-muted-foreground',
@@ -800,7 +803,7 @@ export function BookingBar({ booking }: { booking: TrainerBooking }) {
             ) : (
                 <a
                     href="#giorno"
-                    className="flex h-11 shrink-0 items-center rounded-full bg-brand px-5 text-[17px] font-semibold whitespace-nowrap text-black outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="flex h-11 shrink-0 press items-center rounded-full bg-brand px-5 text-[17px] font-semibold whitespace-nowrap text-black outline-none hover:brightness-105 focus-visible:ring-2 focus-visible:ring-ring"
                 >
                     Scegli un orario
                 </a>
@@ -826,13 +829,20 @@ function Step({
             <span
                 aria-hidden="true"
                 className={cn(
-                    'mt-2 flex size-6 shrink-0 items-center justify-center rounded-full',
+                    'mt-2 flex size-6 shrink-0 items-center justify-center rounded-full transition-[background-color,border-color,color] duration-300',
                     done
                         ? 'bg-brand text-black'
                         : 'border-[1.5px] border-field text-transparent',
                 )}
             >
-                <Check className="size-3.25" strokeWidth={3} />
+                {/* The check grows in when the step is done. */}
+                <Check
+                    className={cn(
+                        'size-3.25 transition-[scale,opacity] duration-300 ease-ios',
+                        !done && 'scale-50 opacity-0',
+                    )}
+                    strokeWidth={3}
+                />
             </span>
             <a
                 href={href}
@@ -841,7 +851,10 @@ function Step({
                 <span className="text-[13px] text-muted-foreground">
                     {label}
                 </span>
-                <span className="truncate text-base font-semibold">
+                <span
+                    key={value}
+                    className="animate-[mp-swap-in_280ms_var(--ease-out-soft)] truncate text-base font-semibold"
+                >
                     {value}
                 </span>
             </a>
@@ -930,7 +943,7 @@ export function BookingAside({
             ) : (
                 <a
                     href="#giorno"
-                    className="flex h-13 items-center justify-center rounded-full text-[17px] font-semibold text-foreground shadow-[inset_0_0_0_1px_var(--field)] outline-none hover:bg-foreground/6 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                    className="flex h-13 press items-center justify-center rounded-full text-[17px] font-semibold text-foreground shadow-[inset_0_0_0_1px_var(--field)] outline-none hover:bg-foreground/6 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                 >
                     Scegli un orario
                 </a>

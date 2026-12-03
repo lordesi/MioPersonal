@@ -105,15 +105,20 @@ class StatsTest extends TestCase
     {
         $profile = TrainerProfile::query()->published()->firstOrFail();
 
-        $token = $this->withHeaders(['Purpose' => 'prefetch'])
-            ->get(route('trainers.show', $profile->slug))
-            ->viewData('page')['props']['pendingVisit'];
+        $prefetch = $this->withHeaders(['Purpose' => 'prefetch'])->get(route('trainers.show', $profile->slug));
+        $token = $prefetch->viewData('page')['props']['pendingVisit'];
+        // The prefetch already gives the browser its cookie…
+        $cookie = $prefetch->getCookie(Stats::VISITOR_COOKIE)?->getValue();
+        $this->assertIsString($cookie);
 
-        $this->assertSame(0, DB::table('trainer_profile_views')->count());
+        $this->assertSame(0, DB::table('trainer_profile_visitors')->count());
 
         $this->withHeaders(['Purpose' => ''])->post(route('stats.pending-visit'), ['token' => $token]);
+        $this->assertSame(1, DB::table('trainer_profile_visitors')->where('trainer_profile_id', $profile->id)->count());
 
-        $this->assertSame(1, (int) DB::table('trainer_profile_views')->where('trainer_profile_id', $profile->id)->value('views'));
+        // …so opening the profile again later is the same person.
+        $this->withCookie(Stats::VISITOR_COOKIE, $cookie)->get(route('trainers.show', $profile->slug));
+        $this->assertSame(1, DB::table('trainer_profile_visitors')->where('trainer_profile_id', $profile->id)->count());
     }
 
     public function test_pages_opened_normally_carry_no_token()
@@ -229,16 +234,65 @@ class StatsTest extends TestCase
         $this->assertSame('lancio', $user->acquisition['campaign'] ?? null);
     }
 
-    public function test_profile_views_are_counted_per_day()
+    public function test_a_guest_opening_a_profile_again_counts_once_a_day()
     {
         $profile = TrainerProfile::where('slug', 'marco-bianchi')->firstOrFail();
 
+        $first = $this->get(route('trainers.show', 'marco-bianchi'));
+        $cookie = $first->getCookie(Stats::VISITOR_COOKIE)?->getValue();
+        $this->assertIsString($cookie);
+
+        // The same browser again: the same person, no new row.
+        $this->withCookie(Stats::VISITOR_COOKIE, $cookie)->get(route('trainers.show', 'marco-bianchi'));
+        $this->assertSame(1, DB::table('trainer_profile_visitors')->where('trainer_profile_id', $profile->id)->count());
+
+        // Another browser (no cookie yet) is another person.
+        $this->defaultCookies = [];
         $this->get(route('trainers.show', 'marco-bianchi'));
-        $this->get(route('trainers.show', 'marco-bianchi'));
-        // Not the trainer, nor the team.
+        $this->assertSame(2, DB::table('trainer_profile_visitors')->where('trainer_profile_id', $profile->id)->count());
+
+        // The next day, the first browser again: a row for the day, still one person in the period.
+        $this->travel(1)->days();
+        $this->withCookie(Stats::VISITOR_COOKIE, $cookie)->get(route('trainers.show', 'marco-bianchi'));
+        $this->assertSame(3, DB::table('trainer_profile_visitors')->where('trainer_profile_id', $profile->id)->count());
+        $this->assertSame(2, Stats::uniqueVisitors('trainer_profile_visitors', $profile->id, now()->subDays(7)->toDateString(), now()->toDateString()));
+    }
+
+    public function test_a_signed_in_user_is_the_same_person_on_any_device()
+    {
+        $profile = TrainerProfile::where('slug', 'marco-bianchi')->firstOrFail();
+        $client = User::factory()->create();
+
+        $this->actingAs($client)->withCookie(Stats::VISITOR_COOKIE, str_repeat('a', 32))->get(route('trainers.show', 'marco-bianchi'));
+        $this->actingAs($client)->withCookie(Stats::VISITOR_COOKIE, str_repeat('b', 32))->get(route('trainers.show', 'marco-bianchi'));
+
+        $row = DB::table('trainer_profile_visitors')->where('trainer_profile_id', $profile->id)->sole();
+        // A hash: neither the user id nor the cookie are saved.
+        $this->assertMatchesRegularExpression('/^[0-9a-f]{32}$/', $row->visitor);
+    }
+
+    public function test_the_trainer_and_the_team_are_not_visitors()
+    {
+        $profile = TrainerProfile::where('slug', 'marco-bianchi')->firstOrFail();
+
         $this->actingAs($profile->user)->get(route('trainers.show', 'marco-bianchi'));
         $this->actingAs(User::factory()->create(['role' => UserRole::Admin]))->get(route('trainers.show', 'marco-bianchi'));
+        $this->withHeader('User-Agent', 'Mozilla/5.0 (compatible; Googlebot/2.1)')->get(route('trainers.show', 'marco-bianchi'));
 
-        $this->assertSame(2, (int) DB::table('trainer_profile_views')->where('trainer_profile_id', $profile->id)->value('views'));
+        $this->assertSame(0, DB::table('trainer_profile_visitors')->count());
+    }
+
+    public function test_old_profile_visitors_are_pruned()
+    {
+        $profile = TrainerProfile::where('slug', 'marco-bianchi')->firstOrFail();
+        $row = fn (string $day, string $visitor) => ['trainer_profile_id' => $profile->id, 'day' => $day, 'visitor' => str_repeat($visitor, 32)];
+        DB::table('trainer_profile_visitors')->insert([
+            $row(now()->subMonths(Stats::VISITORS_RETENTION_MONTHS)->subDay()->toDateString(), 'a'),
+            $row(now()->subMonths(Stats::VISITORS_RETENTION_MONTHS - 1)->toDateString(), 'b'),
+        ]);
+
+        $this->artisan('stats:prune-visitors')->assertSuccessful();
+
+        $this->assertSame([str_repeat('b', 32)], DB::table('trainer_profile_visitors')->pluck('visitor')->all());
     }
 }

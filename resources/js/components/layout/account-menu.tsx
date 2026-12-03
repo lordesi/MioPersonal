@@ -6,7 +6,6 @@ import {
     Bell,
     CircleHelp,
     Compass,
-    Download,
     Dumbbell,
     LayoutDashboard,
     LogOut,
@@ -34,7 +33,6 @@ import {
 } from '@/components/ui/sheet';
 import { useMobileNavigation } from '@/hooks/use-mobile-navigation';
 import { openProblemReport } from '@/lib/problem-report';
-import { openAppPrompt, useInstallMethod } from '@/lib/pwa';
 import { cn } from '@/lib/utils';
 import { home, logout } from '@/routes';
 import { settings } from '@/routes/account';
@@ -60,7 +58,7 @@ export type AccountMenuVariant = 'client' | 'trainer' | 'gym';
 
 type MenuItem = {
     title: string;
-    /** A page; without it, `action` runs (e.g. "Installa l'app"). */
+    /** A page; without it, `action` runs (e.g. "Segnala un problema"). */
     href?: string;
     action?: () => void;
     icon: ComponentType<{ className?: string }>;
@@ -85,11 +83,8 @@ type AccountMenuProps = {
  * Only the account, the same everywhere: the pages of each area are in its
  * side menu and tabs (components/layout/area-nav.tsx).
  */
-function menuGroups(
-    variant: AccountMenuVariant,
-    canInstall: boolean,
-): MenuItem[][] {
-    // "Notifiche" and "Installa l'app": the same for every role.
+function menuGroups(variant: AccountMenuVariant): MenuItem[][] {
+    // "Notifiche": the same for every role.
     const settingsUrl = {
         client: settings.url(),
         trainer: trainerSettings.url(),
@@ -98,15 +93,6 @@ function menuGroups(
     const app: MenuItem[] = [
         { title: 'Notifiche', href: `${settingsUrl}#notifiche`, icon: Bell },
     ];
-
-    if (canInstall) {
-        app.push({
-            title: 'Installa l’app',
-            action: openAppPrompt,
-            icon: Download,
-            hint: 'Sul telefono o sul computer',
-        });
-    }
 
     const help: MenuItem = {
         title: 'Centro assistenza',
@@ -241,7 +227,7 @@ export default function AccountMenu(props: AccountMenuProps) {
     const email = auth?.user?.email ?? '';
     // The photo of "Completa il tuo profilo"; without it, the initials.
     const avatar = auth?.user?.avatar;
-    const groups = menuGroups(variant, useInstallMethod() !== null);
+    const groups = menuGroups(variant);
     const roleLabel = {
         trainer: 'Trainer',
         gym: 'Palestra',

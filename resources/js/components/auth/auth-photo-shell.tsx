@@ -127,7 +127,7 @@ export default function AuthPhotoShell({
             <header className="md:absolute md:inset-x-0 md:top-0 md:z-10">
                 <nav
                     aria-label="Principale"
-                    className="mx-auto mt-2 flex h-13 max-w-300 items-center justify-between gap-6 pr-2 pl-4 md:mt-0 md:h-auto md:px-8 md:pt-6"
+                    className="mx-auto flex h-16 max-w-300 items-center justify-between gap-6 pt-2.5 pr-2 pl-4 md:h-auto md:px-8 md:pt-5.5"
                 >
                     {logoLinksHome ? (
                         <DarkLogo />

@@ -295,6 +295,20 @@ Artisan::command('cookie-consents:prune', function () {
 
 Schedule::command('cookie-consents:prune')->dailyAt('05:05');
 
+// Who opened the profiles (App\Support\Stats): only as long as the statistics can show it.
+Artisan::command('stats:prune-visitors', function () {
+    $before = now(TrainerSlots::TIMEZONE)->subMonths(Stats::VISITORS_RETENTION_MONTHS)->toDateString();
+    $count = 0;
+
+    foreach (['trainer_profile_visitors', 'gym_profile_visitors'] as $table) {
+        $count += DB::table($table)->where('day', '<', $before)->delete();
+    }
+
+    $this->info("{$count} old profile visitors deleted.");
+})->purpose('Delete the profile visitors older than '.Stats::VISITORS_RETENTION_MONTHS.' months');
+
+Schedule::command('stats:prune-visitors')->dailyAt('05:25');
+
 // The nightly backup (scripts/backup.sh): database, photos and certificates, encrypted, to
 // Backblaze B2. Only on the server; it does nothing until rclone is set up (docs/deploy.md).
 // 02:30 UTC: before the automatic reboot of the security updates (03:15) and the

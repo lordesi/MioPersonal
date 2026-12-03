@@ -6,6 +6,7 @@ import TrainerHeaderActions from '@/components/trainer/area/trainer-header-actio
 import { Initials } from '@/components/trainer/ui/bits';
 import ChoiceSelect from '@/components/mp/choice-select';
 import { formatDayShort, formatMonthYear, formatTime } from '@/lib/format';
+import { useInView } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import type { TrainerClient } from '@/types';
 import type { PopoverAnchor } from '@/components/trainer/session/panel-shell';
@@ -213,6 +214,8 @@ function ClientTile({
     const group = groupOf(client);
     const pack = client.package;
     const left = pack ? pack.total - pack.done : 0;
+    // The package's bar fills when the tile comes on screen.
+    const [barRef, barShown] = useInView<HTMLSpanElement>();
 
     let note: string | null = null;
 
@@ -245,12 +248,14 @@ function ClientTile({
             {pack && group === 'active' && (
                 <span className="flex flex-col gap-1.5">
                     <span
+                        ref={barRef}
+                        data-shown={barShown || undefined}
                         aria-hidden="true"
-                        className="block h-1.25 overflow-hidden rounded-full bg-[#26282c]"
+                        className="mp-bars block h-1.25 overflow-hidden rounded-full bg-[#26282c]"
                     >
                         <span
                             className={cn(
-                                'block h-full rounded-full',
+                                'mp-bar block h-full rounded-full',
                                 left === 0 ? 'bg-[#b9a6ff]' : 'bg-brand',
                             )}
                             style={{

@@ -251,7 +251,7 @@ final class AdminStats
 
         return [
             ['label' => 'Visite al sito', 'count' => $this->traffic['current']['visits'] ?? 0],
-            ['label' => 'Visite a profili trainer', 'count' => (int) $this->dayTable('trainer_profile_views', $this->from, $to)->sum('views')],
+            ['label' => 'Visitatori dei profili trainer', 'count' => $this->trainerVisitors()],
             ['label' => 'Nuovi clienti', 'count' => $this->newUsers(UserRole::Client, $this->from, $to)],
             ['label' => 'Clienti con una richiesta', 'count' => Booking::query()->whereBetween('created_at', $between)->distinct()->count('client_id')],
             ['label' => 'Clienti con una seduta confermata', 'count' => Booking::query()->whereBetween('confirmed_at', $between)->distinct()->count('client_id')],
@@ -288,7 +288,7 @@ final class AdminStats
             'cities' => $cities,
             'steps' => [
                 ['label' => 'Ricerche di trainer', 'count' => DB::table('search_logs')->where('kind', 'trainer')->where('created_at', '>=', $this->from->utc())->count()],
-                ['label' => 'Visite a profili trainer', 'count' => (int) $this->dayTable('trainer_profile_views', $this->from, $this->now->endOfDay())->sum('views')],
+                ['label' => 'Visitatori dei profili trainer', 'count' => $this->trainerVisitors()],
                 ['label' => 'Richieste di prenotazione', 'count' => (clone $requested)->count()],
                 ['label' => 'Confermate', 'count' => (clone $confirmed)->count()],
                 ['label' => 'Sedute svolte', 'count' => (clone $done)->count()],
@@ -529,7 +529,7 @@ final class AdminStats
     private function marketplace(): array
     {
         $between = [$this->from->utc(), $this->now->endOfDay()->utc()];
-        $views = (int) $this->dayTable('trainer_profile_views', $this->from, $this->now->endOfDay())->sum('views');
+        $views = $this->trainerVisitors();
         $requests = Booking::query()->whereBetween('created_at', $between)->count();
 
         // Hours from the request to the trainer's answer, last 30 days.
@@ -645,11 +645,8 @@ final class AdminStats
         $place = fn (object $search) => is_numeric($search->city_id ?? null) ? ($cities[(int) $search->city_id] ?? '—') : 'Tutta Italia';
         $empty = $searches->filter(fn (object $search) => (int) ($search->results ?? 0) === 0);
 
-        $views = $this->dayTable('gym_profile_views', $this->from, $to)
-            ->selectRaw('gym_profile_id, sum(views) as total')
-            ->groupBy('gym_profile_id')
-            ->pluck('total', 'gym_profile_id')
-            ->map(fn ($total) => (int) $total);
+        // Different people per gym, and on all the gyms (who opens two counts once).
+        $views = Stats::uniqueVisitorsByProfile('gym_profile_visitors', $this->from->toDateString(), $to->toDateString());
         $names = GymProfile::query()->whereIn('id', $views->keys())->pluck('name', 'id');
 
         $links = DB::table('gym_trainer')
@@ -667,7 +664,7 @@ final class AdminStats
                 ['label' => 'Approvate', 'count' => GymProfile::query()->where('status', TrainerProfileStatus::Approved)->count()],
                 ['label' => 'Visibili nella ricerca', 'count' => $published->count()],
             ],
-            'views' => (int) $views->sum(),
+            'views' => Stats::uniqueVisitors('gym_profile_visitors', null, $this->from->toDateString(), $to->toDateString()),
             'searches' => $searches->count(),
             'emptyRate' => $searches->isEmpty() ? null : round($empty->count() / $searches->count(), 3),
             'searchCities' => $this->top($searches->countBy($place)),
@@ -715,6 +712,15 @@ final class AdminStats
         }
 
         return $rows;
+    }
+
+    /**
+     * Different people who opened at least one trainer profile in the last
+     * 30 days: each once, however many profiles and times.
+     */
+    private function trainerVisitors(): int
+    {
+        return Stats::uniqueVisitors('trainer_profile_visitors', null, $this->from->toDateString(), $this->now->toDateString());
     }
 
     private function newUsers(UserRole $role, CarbonImmutable $from, CarbonImmutable $to): int

@@ -7,7 +7,6 @@ import { useFeatures, withFeatures } from '@/lib/features';
 import type { FeatureName } from '@/lib/features';
 import { gymSearchUrl } from '@/lib/gym';
 import { openProblemReport } from '@/lib/problem-report';
-import { openAppPrompt, useInstallMethod } from '@/lib/pwa';
 import { searchUrl } from '@/lib/search';
 import { cn } from '@/lib/utils';
 import { show as contactPage } from '@/routes/contact';
@@ -160,7 +159,6 @@ export default function PublicFooter({
     const page = usePage();
     const currentPath = page.url.split(/[?#]/)[0];
     const role = page.props.auth?.user?.role;
-    const canInstall = useInstallMethod() !== null;
     const features = useFeatures();
 
     if (variant === 'dark') {
@@ -168,7 +166,6 @@ export default function PublicFooter({
             <DarkFooter
                 currentPath={currentPath}
                 role={role}
-                canInstall={canInstall}
                 className={className}
             />
         );
@@ -223,15 +220,6 @@ export default function PublicFooter({
                                     Segnala un problema
                                 </button>
                             )}
-                            {canInstall && (
-                                <button
-                                    type="button"
-                                    onClick={openAppPrompt}
-                                    className={linkClassName(variant)}
-                                >
-                                    Installa l’app
-                                </button>
-                            )}
                         </LinkList>
                     </div>
                 </div>
@@ -256,12 +244,10 @@ export default function PublicFooter({
 function DarkFooter({
     currentPath,
     role,
-    canInstall,
     className,
 }: {
     currentPath: string;
     role?: string;
-    canInstall: boolean;
     className?: string;
 }) {
     const features = useFeatures();
@@ -354,15 +340,6 @@ function DarkFooter({
                                     className={link}
                                 >
                                     Segnala un problema
-                                </button>
-                            )}
-                            {canInstall && (
-                                <button
-                                    type="button"
-                                    onClick={openAppPrompt}
-                                    className={link}
-                                >
-                                    Installa l’app
                                 </button>
                             )}
                         </div>

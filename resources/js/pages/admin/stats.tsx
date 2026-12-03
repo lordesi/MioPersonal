@@ -501,11 +501,11 @@ export default function AdminStats({ stats }: { stats: Stats }) {
                     }
                 />
                 <KpiTile
-                    label="Da visita al profilo a richiesta"
+                    label="Da visitatore del profilo a richiesta"
                     value={formatPercent(stats.marketplace.viewToRequestRate)}
                     detail={
                         <span className="text-xs text-muted-foreground">
-                            Richieste ogni visita, 30 giorni
+                            Richieste per visitatore, 30 giorni
                         </span>
                     }
                 />
@@ -577,7 +577,7 @@ function GymStats({ gyms }: { gyms: Stats['gyms'] }) {
                 className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
             >
                 <KpiTile
-                    label="Visite ai profili delle palestre"
+                    label="Visitatori dei profili delle palestre"
                     value={formatNumber(stats.gyms.views)}
                     detail={
                         <span className="text-xs text-muted-foreground">

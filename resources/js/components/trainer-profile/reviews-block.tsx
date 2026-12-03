@@ -1,10 +1,12 @@
 import { router } from '@inertiajs/react';
 import { Star } from 'lucide-react';
 import { useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 import ReportDialog from '@/components/shared/report-dialog';
 import { Spinner } from '@/components/ui/spinner';
 import { useInitials } from '@/hooks/use-initials';
 import { formatPastDate, formatRating } from '@/lib/format';
+import { useInView } from '@/lib/motion';
 import { profileTitle } from '@/components/trainer-profile/profile-sections';
 import { cn } from '@/lib/utils';
 import type { TrainerProfile, TrainerReview } from '@/types';
@@ -38,6 +40,8 @@ export default function ReviewsBlock({
     const [expanded, setExpanded] = useState(false);
     const [shown, setShown] = useState(PAGE_SIZE);
     const [loading, setLoading] = useState(false);
+    // The bars of the stars fill when they come on screen.
+    const [barsRef, barsShown] = useInView<HTMLUListElement>();
 
     if (trainer.rating === null) {
         return null;
@@ -89,8 +93,12 @@ export default function ReviewsBlock({
                         {trainer.reviewCount} {reviews}
                     </span>
                 </div>
-                <ul className="flex flex-1 flex-col gap-1.5 text-xs text-muted-foreground tabular-nums md:gap-2 md:text-[13px]">
-                    {trainer.ratingDistribution.map((row) => (
+                <ul
+                    ref={barsRef}
+                    data-shown={barsShown || undefined}
+                    className="mp-bars flex flex-1 flex-col gap-1.5 text-xs text-muted-foreground tabular-nums md:gap-2 md:text-[13px]"
+                >
+                    {trainer.ratingDistribution.map((row, index) => (
                         <li
                             key={row.stars}
                             className="flex items-center gap-2 md:gap-2.5"
@@ -101,10 +109,13 @@ export default function ReviewsBlock({
                                 className="h-1.5 flex-1 overflow-hidden rounded-full bg-secondary"
                             >
                                 <span
-                                    className="block h-full bg-brand"
-                                    style={{
-                                        width: `${trainer.reviewCount > 0 ? (row.count / trainer.reviewCount) * 100 : 0}%`,
-                                    }}
+                                    className="mp-bar block h-full bg-brand"
+                                    style={
+                                        {
+                                            width: `${trainer.reviewCount > 0 ? (row.count / trainer.reviewCount) * 100 : 0}%`,
+                                            '--i': index,
+                                        } as CSSProperties
+                                    }
                                 />
                             </span>
                             <span className="w-3 text-right">{row.count}</span>

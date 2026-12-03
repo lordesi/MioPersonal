@@ -97,121 +97,130 @@ export default function CalendarMobile(props: CalendarViewProps) {
                 />
 
                 {/* A swipe left or right: the next or the previous period. */}
-                <div
-                    key={`${view}-${period.title}`}
-                    {...swipe.area}
-                    className={cn('flex flex-col', swipe.className)}
-                >
+                <div {...swipe.area} className="flex flex-col gap-5">
+                    {/* The days stay put: only the turquoise box moves. */}
                     {view === 'day' && (
-                        <div className="flex flex-col gap-5">
-                            <DayStrip
-                                week={week}
-                                items={items}
-                                selectedDay={selectedDay}
-                                today={today}
-                                onPick={(date) => show('day', date)}
-                            />
-                            <span className="text-[15px] leading-5 text-muted-foreground">
-                                {sessionsLabel(dayItems.length)}
-                            </span>
-                            <HourRows
-                                date={selectedDay}
-                                today={today}
-                                items={dayItems}
-                                selectedId={selectedId}
-                                onToggle={toggle}
-                                onAddAt={canAdd ? onPickSlot : null}
-                                context={context}
-                            />
-                        </div>
+                        <DayStrip
+                            week={week}
+                            items={items}
+                            selectedDay={selectedDay}
+                            today={today}
+                            onPick={(date) => show('day', date)}
+                        />
                     )}
 
-                    {view === 'week' && (
-                        <div className="flex flex-col gap-4">
-                            <span className="text-[15px] leading-5 text-muted-foreground">
-                                {sessionsLabel(weekCount)}
-                            </span>
-                            <div className="flex flex-col gap-5.5">
-                                {week.map((date) => {
-                                    const list = items
-                                        .filter((item) => item.date === date)
-                                        .sort((a, b) => a.from - b.from);
-
-                                    return (
-                                        <section
-                                            key={date}
-                                            aria-label={formatDayLong(date)}
-                                            className="flex flex-col gap-2"
-                                        >
-                                            <b className="text-base font-bold">
-                                                {formatDayLong(date)}
-                                            </b>
-                                            {list.length > 0 ? (
-                                                <SessionList
-                                                    items={list}
-                                                    selectedId={selectedId}
-                                                    onToggle={toggle}
-                                                    context={context}
-                                                />
-                                            ) : (
-                                                canAdd && (
-                                                    <button
-                                                        type="button"
-                                                        aria-label={`Aggiungi una seduta ${formatDayLong(date).toLowerCase()}`}
-                                                        disabled={date < today}
-                                                        onClick={(event) =>
-                                                            onAddOnDay(
-                                                                date,
-                                                                event.currentTarget,
-                                                            )
-                                                        }
-                                                        className="h-11 cursor-pointer rounded-[14px] border-0 bg-transparent text-[22px] font-medium text-muted-foreground shadow-[inset_0_0_0_1px_#1C1E21] outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#42D7D9] disabled:cursor-default disabled:opacity-40"
-                                                    >
-                                                        +
-                                                    </button>
-                                                )
-                                            )}
-                                        </section>
-                                    );
-                                })}
+                    <div
+                        key={`${view}-${period.title}`}
+                        className={cn('flex flex-col', swipe.className)}
+                    >
+                        {view === 'day' && (
+                            <div className="flex flex-col gap-5">
+                                <span className="text-[15px] leading-5 text-muted-foreground">
+                                    {sessionsLabel(dayItems.length)}
+                                </span>
+                                <HourRows
+                                    date={selectedDay}
+                                    today={today}
+                                    items={dayItems}
+                                    selectedId={selectedId}
+                                    onToggle={toggle}
+                                    onAddAt={canAdd ? onPickSlot : null}
+                                    context={context}
+                                />
                             </div>
-                        </div>
-                    )}
+                        )}
 
-                    {view === 'month' && (
-                        <div className="flex flex-col gap-6">
-                            <SmallMonth
-                                month={focus.slice(0, 7)}
-                                counts={monthCounts}
-                                selectedDay={selectedDay}
-                                today={today}
-                                minDate={minDate}
-                                maxDate={maxDate}
-                                onPick={(date) => show('month', date)}
-                            />
-                            <section
-                                aria-label={formatDayLong(selectedDay)}
-                                className="flex flex-col gap-2.5"
-                            >
-                                <div className="flex items-baseline justify-between">
-                                    <h3 className="m-0 text-lg font-bold">
-                                        {formatDayLong(selectedDay)}
-                                    </h3>
-                                    <span className="text-[13px] leading-4.5 text-muted-foreground">
-                                        {sessionsLabel(dayItems.length)}
-                                    </span>
+                        {view === 'week' && (
+                            <div className="flex flex-col gap-4">
+                                <span className="text-[15px] leading-5 text-muted-foreground">
+                                    {sessionsLabel(weekCount)}
+                                </span>
+                                <div className="flex flex-col gap-5.5">
+                                    {week.map((date) => {
+                                        const list = items
+                                            .filter(
+                                                (item) => item.date === date,
+                                            )
+                                            .sort((a, b) => a.from - b.from);
+
+                                        return (
+                                            <section
+                                                key={date}
+                                                aria-label={formatDayLong(date)}
+                                                className="flex flex-col gap-2"
+                                            >
+                                                <b className="text-base font-bold">
+                                                    {formatDayLong(date)}
+                                                </b>
+                                                {list.length > 0 ? (
+                                                    <SessionList
+                                                        items={list}
+                                                        selectedId={selectedId}
+                                                        onToggle={toggle}
+                                                        context={context}
+                                                    />
+                                                ) : (
+                                                    canAdd && (
+                                                        <button
+                                                            type="button"
+                                                            aria-label={`Aggiungi una seduta ${formatDayLong(date).toLowerCase()}`}
+                                                            disabled={
+                                                                date < today
+                                                            }
+                                                            onClick={(event) =>
+                                                                onAddOnDay(
+                                                                    date,
+                                                                    event.currentTarget,
+                                                                )
+                                                            }
+                                                            className="h-11 cursor-pointer rounded-[14px] border-0 bg-transparent text-[22px] font-medium text-muted-foreground shadow-[inset_0_0_0_1px_#1C1E21] outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#42D7D9] disabled:cursor-default disabled:opacity-40"
+                                                        >
+                                                            +
+                                                        </button>
+                                                    )
+                                                )}
+                                            </section>
+                                        );
+                                    })}
                                 </div>
-                                {dayItems.length > 0 && (
-                                    <SessionList
-                                        items={dayItems}
-                                        selectedId={selectedId}
-                                        onToggle={toggle}
-                                        context={context}
-                                    />
-                                )}
-                            </section>
-                        </div>
-                    )}
+                            </div>
+                        )}
+
+                        {view === 'month' && (
+                            <div className="flex flex-col gap-6">
+                                <SmallMonth
+                                    month={focus.slice(0, 7)}
+                                    counts={monthCounts}
+                                    selectedDay={selectedDay}
+                                    today={today}
+                                    minDate={minDate}
+                                    maxDate={maxDate}
+                                    onPick={(date) => show('month', date)}
+                                />
+                                <section
+                                    aria-label={formatDayLong(selectedDay)}
+                                    className="flex flex-col gap-2.5"
+                                >
+                                    <div className="flex items-baseline justify-between">
+                                        <h3 className="m-0 text-lg font-bold">
+                                            {formatDayLong(selectedDay)}
+                                        </h3>
+                                        <span className="text-[13px] leading-4.5 text-muted-foreground">
+                                            {sessionsLabel(dayItems.length)}
+                                        </span>
+                                    </div>
+                                    {dayItems.length > 0 && (
+                                        <SessionList
+                                            items={dayItems}
+                                            selectedId={selectedId}
+                                            onToggle={toggle}
+                                            context={context}
+                                        />
+                                    )}
+                                </section>
+                            </div>
+                        )}
+                    </div>
                 </div>
             </div>
         </div>

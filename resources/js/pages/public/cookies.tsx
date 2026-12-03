@@ -10,7 +10,8 @@ import { cn } from '@/lib/utils';
 /**
  * Every cookie and browser storage of the site: names and durations come from
  * config/session.php, Laravel's remember-me cookie, sidebar.tsx,
- * CookieConsent and saved-draft.ts. Update the table when one changes.
+ * CookieConsent, Stats::VISITOR_COOKIE and saved-draft.ts. Update the table
+ * when one changes.
  * Cloudflare Web Analytics (app.blade.php) sets no cookies.
  */
 const cookies = [
@@ -44,6 +45,13 @@ const cookies = [
         purpose: 'Ricorda le tue scelte sui cookie',
         duration: '6 mesi',
         type: 'Tecnico',
+    },
+    {
+        name: 'mp_visitor',
+        purpose:
+            'Conta una sola volta chi apre il profilo di un trainer, anche se lo riapre. Serve solo per le statistiche, che vediamo in forma aggregata: non ti profila e non lo condividiamo con nessuno',
+        duration: '1 anno',
+        type: 'Statistico di prima parte',
     },
     {
         name: 'miopersonal:trainer-draft:…',
@@ -178,13 +186,17 @@ const sections: LegalSection[] = [
             <>
                 <LegalParagraph>
                     I cookie tecnici non richiedono consenso. Per contare le
-                    visite usiamo Cloudflare Web Analytics, che non usa cookie
-                    né salva nulla nel tuo browser e non ti riconosce da una
-                    visita all’altra. Oggi non usiamo nessun cookie facoltativo,
-                    di profilazione o di marketing. Alla prima visita il banner
-                    ti informa e ti permette di consultare le preferenze: oggi
-                    esistono solo i cookie necessari, che non si possono
-                    disattivare.
+                    visite al sito usiamo Cloudflare Web Analytics, che non usa
+                    cookie né salva nulla nel tuo browser e non ti riconosce da
+                    una visita all’altra. Per contare quante persone diverse
+                    aprono il profilo di un trainer usiamo il nostro cookie
+                    mp_visitor: è di prima parte, serve solo per statistiche
+                    aggregate e, come prevedono le linee guida del Garante, non
+                    richiede consenso. Oggi non usiamo nessun cookie
+                    facoltativo, di profilazione o di marketing. Alla prima
+                    visita il banner ti informa e ti permette di consultare le
+                    preferenze: oggi esistono solo i cookie necessari, che non
+                    si possono disattivare.
                 </LegalParagraph>
                 <LegalParagraph>
                     Se aggiungeremo cookie facoltativi, in questa pagina
@@ -236,7 +248,7 @@ export default function Cookies() {
             pageName="Cookie policy"
             title="Cookie policy"
             intro="Quali cookie usa MioPersonal e come puoi gestirli."
-            updatedOn="18 novembre 2026"
+            updatedOn="3 dicembre 2026"
             sections={sections}
         />
     );

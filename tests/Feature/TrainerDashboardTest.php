@@ -162,18 +162,21 @@ class TrainerDashboardTest extends TestCase
             );
     }
 
-    /** "Statistiche": the visits and the sessions of the period, with the period before. */
+    /** "Statistiche": the visitors and the sessions of the period, with the period before. */
     public function test_the_numbers_of_a_period_and_of_the_one_before()
     {
         $now = CarbonImmutable::parse('2026-10-15 09:00', 'Europe/Rome');
         $this->travelTo($now);
         $trainer = TrainerProfile::factory()->approved()->create();
-        DB::table('trainer_profile_views')->insert([
-            ['trainer_profile_id' => $trainer->id, 'day' => '2026-10-15', 'views' => 5],
-            ['trainer_profile_id' => $trainer->id, 'day' => '2026-10-10', 'views' => 7],
-            // The 7 days before: 2026-10-02 to 2026-10-08.
-            ['trainer_profile_id' => $trainer->id, 'day' => '2026-10-05', 'views' => 4],
-        ]);
+        $visitors = fn (string $day, array $who) => DB::table('trainer_profile_visitors')->insert(array_map(
+            fn (string $visitor) => ['trainer_profile_id' => $trainer->id, 'day' => $day, 'visitor' => str_pad($visitor, 32, '0')],
+            $who,
+        ));
+        // Today 5 people; on the 10th 7, 3 of whom came back today: 9 different people in the 7 days.
+        $visitors('2026-10-15', ['a', 'b', 'c', 'd', 'e']);
+        $visitors('2026-10-10', ['a', 'b', 'c', 'f', 'g', 'h', 'i']);
+        // The 7 days before: 2026-10-02 to 2026-10-08. Two of them came back later.
+        $visitors('2026-10-05', ['a', 'f', 'j', 'k']);
         Booking::factory()->for($trainer)->confirmed()->at($now->subDays(2)->setTime(10, 0))->create();
         Booking::factory()->for($trainer)->confirmed()->at($now->setTime(18, 0), 90)->create();
         Booking::factory()->for($trainer)->confirmed()->at($now->subDays(10)->setTime(10, 0))->create();
@@ -186,7 +189,7 @@ class TrainerDashboardTest extends TestCase
                 ->where('stats.period', '7')
                 ->where('stats.from', '2026-10-09')
                 ->where('stats.to', '2026-10-15')
-                ->where('stats.views', 12)
+                ->where('stats.views', 9)
                 ->where('stats.viewsBefore', 4)
                 ->where('stats.sessions', 2)
                 ->where('stats.sessionsBefore', 1)
@@ -208,7 +211,7 @@ class TrainerDashboardTest extends TestCase
                 ->where('stats.period', 'intervallo')
                 ->where('stats.from', '2026-10-01')
                 ->where('stats.to', '2026-10-15')
-                ->where('stats.views', 16)
+                ->where('stats.views', 11)
                 ->where('stats.sessions', 3)
             );
     }

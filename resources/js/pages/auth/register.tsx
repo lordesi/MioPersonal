@@ -87,7 +87,7 @@ function Header({ className }: { className?: string }) {
         <header className={className}>
             <nav
                 aria-label="Principale"
-                className="mx-auto mt-2 flex h-13 max-w-300 items-center justify-between gap-6 px-4 md:mt-0 md:h-auto md:px-8 md:pt-6"
+                className="mx-auto flex h-16 max-w-300 items-center justify-between gap-6 px-4 pt-2.5 md:h-auto md:px-8 md:pt-5.5"
             >
                 <DarkLogo />
                 <p className="flex items-center gap-1.5 text-[15px] text-muted-foreground">

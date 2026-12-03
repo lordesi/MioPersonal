@@ -57,7 +57,7 @@ const sections: LegalSection[] = [
                         'Messaggi che ci invii dalla pagina Contatti.',
                         'Quello che ci invii con «Segnala un problema»: il testo, lo screenshot se lo alleghi, la pagina in cui eri (senza i dettagli dell’indirizzo, come filtri o codici), il tipo di dispositivo e di browser, la dimensione dello schermo e se usavi l’app installata. Non registriamo il contenuto della pagina.',
                         'Dati tecnici: indirizzo IP, tipo di browser, registri di accesso, data dell’ultima attività e giorni in cui hai usato il sito, cookie tecnici.',
-                        'Statistiche anonime, non collegate a te: le ricerche fatte (città, discipline, filtri usati e numero di risultati) e quante volte ogni giorno viene aperto il profilo di un trainer. Le visite al sito e le pagine viste le conta Cloudflare Web Analytics, senza cookie e senza riconoscerti da una visita all’altra: a noi arrivano solo i totali (per esempio quante visite in un giorno e da quale sito sono arrivate).',
+                        'Statistiche anonime, non collegate a te: le ricerche fatte (città, discipline, filtri usati e numero di risultati) e quante persone diverse aprono il profilo di un trainer. Per contarle una volta sola salviamo, per ogni giorno, un codice cifrato da cui non si risale a te: lo ricaviamo dal tuo account o, se non hai fatto l’accesso, dal cookie mp_visitor (vedi la cookie policy). Le visite al sito e le pagine viste le conta Cloudflare Web Analytics, senza cookie e senza riconoscerti da una visita all’altra: a noi arrivano solo i totali (per esempio quante visite in un giorno e da quale sito sono arrivate).',
                         'Da dove sei arrivato quando ti sei iscritto: il canale (per esempio Google, Instagram o il nome di una campagna) e la prima pagina vista.',
                         'Le tue scelte sui cookie, con data e versione della cookie policy, per poter dimostrare il consenso.',
                         'Solo nel tuo browser, mai sui nostri server: la bozza della registrazione trainer, finché la invii o ricominci.',
@@ -92,7 +92,7 @@ const sections: LegalSection[] = [
                     'Oggi non inviamo newsletter né novità promozionali. Se lo faremo, sarà solo con il tuo consenso, revocabile in ogni momento (art. 6.1.a).',
                     'Leggere e risolvere i problemi che ci segnali con «Segnala un problema», e risponderti per email: legittimo interesse a far funzionare bene il servizio (art. 6.1.f).',
                     'Proteggere la piattaforma da abusi e accessi non autorizzati: legittimo interesse (art. 6.1.f).',
-                    'Statistiche interne per migliorare il servizio (quanti utenti sono attivi, cosa si cerca e non si trova): legittimo interesse (art. 6.1.f). Le ricerche e le visite ai profili sono anonime; i giorni di attività si cancellano con l’account.',
+                    'Statistiche interne per migliorare il servizio (quanti utenti sono attivi, cosa si cerca e non si trova): legittimo interesse (art. 6.1.f). Le ricerche sono anonime e le visite ai profili le salviamo solo come codice cifrato; i giorni di attività si cancellano con l’account.',
                     'Rispettare obblighi di legge (art. 6.1.c).',
                 ]}
             />
@@ -201,6 +201,7 @@ const sections: LegalSection[] = [
                     'Messaggi dalla pagina Contatti: li salviamo sul sito, perché il team li legga, e li cancelliamo 12 mesi dopo l’invio. Arrivano anche nella casella email del team, dove li teniamo 12 mesi dalla risposta.',
                     '«Segnala un problema», con lo screenshot: 90 giorni dall’invio, poi li cancelliamo; prima, se elimini l’account. Se ti rispondiamo per email, la conversazione resta nella casella del team come i messaggi dalla pagina Contatti.',
                     'Scelte sui cookie: 12 mesi dalla scelta, per poter dimostrare il consenso.',
+                    'Visite ai profili (il codice cifrato di chi li ha aperti, per giorno): 25 mesi, per confrontare un anno con quello prima.',
                 ]}
             />
         ),
@@ -261,7 +262,7 @@ export default function Privacy() {
             pageName="Privacy policy"
             title="Informativa sulla privacy"
             intro="Come MioPersonal raccoglie e usa i tuoi dati quando cerchi un trainer, prenoti una seduta o ti iscrivi come personal trainer."
-            updatedOn="23 novembre 2026"
+            updatedOn="3 dicembre 2026"
             sections={sections}
         />
     );

@@ -1,23 +1,18 @@
 import type { Page, SharedPageProps } from '@inertiajs/core';
 import { router } from '@inertiajs/react';
-import { Bell, Download } from 'lucide-react';
+import { Bell } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import DarkDialog from '@/components/mp/dark-dialog';
-import {
-    brandFilledClassName,
-    brandOutlineClassName,
-} from '@/components/mp/page-bits';
-import InstallSteps from '@/components/pwa/install-steps';
+import { brandFilledClassName } from '@/components/mp/page-bits';
 import { enablePush, pushState } from '@/lib/push';
 import type { PushState } from '@/lib/push';
-import { installApp, onOpenAppPrompt, useInstallMethod } from '@/lib/pwa';
 import { cn } from '@/lib/utils';
 
 /**
- * "Installa l'app" (and, logged in, "Attiva le notifiche") as a popup, for
- * guests and every role but the admins. It opens by itself a few seconds
- * after a page, at most once every DISMISS_DAYS on this browser; the menu and
- * the settings open it any time (openAppPrompt in lib/pwa.ts).
+ * "Attiva le notifiche" as a popup, for clients and trainers whose device
+ * can receive them and hasn't yet. It opens by itself a few seconds after a
+ * page, at most once every DISMISS_DAYS on this browser. The site never
+ * offers to install the app.
  *
  * It sits next to the app like the cookie banner (lib/inertia-config.tsx), so
  * usePage() isn't available: the page comes from each navigation.
@@ -26,7 +21,7 @@ import { cn } from '@/lib/utils';
 const STORAGE_KEY = 'pwa-prompt:until';
 const DAY = 24 * 60 * 60 * 1000;
 const DISMISS_DAYS = 3;
-/** "L'ho già aggiunta" on Safari: the browser can't tell, we trust the user. */
+/** Turned on: if they are turned off again later, ask again much later. */
 const DONE_DAYS = 90;
 const OPEN_DELAY_MS = 4000;
 
@@ -70,7 +65,6 @@ export default function AppPrompt({
     const [push, setPush] = useState<PushState | null>(null);
     const [processing, setProcessing] = useState(false);
     const [failed, setFailed] = useState(false);
-    const method = useInstallMethod();
 
     useEffect(
         () => router.on('navigate', (event) => setPage(event.detail.page)),
@@ -101,14 +95,12 @@ export default function AppPrompt({
     }, [loggedIn, publicKey]);
 
     const offerPush = loggedIn && push === 'off';
-    const hasSomething = method !== null || offerPush;
 
     // By itself: after the cookie banner, on a quiet page, not snoozed.
     useEffect(() => {
         if (
             open ||
-            !hasSomething ||
-            role === 'admin' ||
+            !offerPush ||
             page.props.cookieConsent === null ||
             quietPage(page.component) ||
             snoozedUntil() > Date.now()
@@ -119,20 +111,11 @@ export default function AppPrompt({
         const timer = window.setTimeout(() => setOpen(true), OPEN_DELAY_MS);
 
         return () => window.clearTimeout(timer);
-    }, [open, hasSomething, role, page]);
-
-    useEffect(() => onOpenAppPrompt(() => setOpen(true)), []);
+    }, [open, offerPush, page]);
 
     const close = (days = DISMISS_DAYS) => {
         snooze(days);
         setOpen(false);
-    };
-
-    const install = async () => {
-        if (await installApp()) {
-            // Installed: the notifications are offered by the app itself.
-            close(DONE_DAYS);
-        }
     };
 
     const turnOnPush = async () => {
@@ -157,44 +140,22 @@ export default function AppPrompt({
         }
     };
 
-    // Opened from the menu with nothing left to do (e.g. installed meanwhile).
-    if (!hasSomething) {
+    if (!offerPush) {
         return null;
     }
-
-    const installing = method !== null;
-    const title = installing ? 'Installa l’app' : 'Attiva le notifiche';
-    const description = installing
-        ? undefined
-        : role === 'client'
-          ? 'Conferme, cambi di orario e promemoria appena succedono.'
-          : 'Nuove richieste e messaggi importanti appena arrivano.';
-
-    const primaryClassName = cn(brandFilledClassName, 'w-full gap-2');
 
     return (
         <DarkDialog
             open={open}
             onOpenChange={(next) => (next ? setOpen(true) : close())}
-            title={title}
-            description={description}
-            hero={installing ? <AppIcon /> : <BellIcon />}
+            title="Attiva le notifiche"
+            description={
+                role === 'client'
+                    ? 'Conferme, cambi di orario e promemoria appena succedono.'
+                    : 'Nuove richieste e messaggi importanti appena arrivano.'
+            }
+            hero={<BellIcon />}
         >
-            {(method === 'ios' || method === 'mac-safari') && (
-                <section className="flex flex-col gap-2">
-                    <h3 className="text-[15px] leading-5 font-semibold tracking-[-0.23px]">
-                        Ci vogliono 10 secondi
-                    </h3>
-                    <div className="text-[15px] leading-5 tracking-[-0.23px] text-muted-foreground [&_strong]:text-foreground">
-                        <InstallSteps
-                            method={method}
-                            withNotifications={loggedIn && method === 'ios'}
-                            numbered
-                        />
-                    </div>
-                </section>
-            )}
-
             {failed && (
                 <p role="alert" className="text-[15px] text-destructive">
                     Non siamo riusciti ad attivarle. Riprova tra poco.
@@ -202,42 +163,15 @@ export default function AppPrompt({
             )}
 
             <div className="flex flex-col gap-3 md:gap-2.5">
-                {method === 'prompt' && (
-                    <button
-                        type="button"
-                        onClick={() => void install()}
-                        className={primaryClassName}
-                    >
-                        <Download aria-hidden="true" className="size-5" />
-                        Installa l’app
-                    </button>
-                )}
-                {(method === 'ios' || method === 'mac-safari') && (
-                    <button
-                        type="button"
-                        onClick={() => close(DONE_DAYS)}
-                        className={primaryClassName}
-                    >
-                        L’ho aggiunta
-                    </button>
-                )}
-                {offerPush && (
-                    <button
-                        type="button"
-                        disabled={processing}
-                        onClick={() => void turnOnPush()}
-                        className={
-                            installing
-                                ? cn(brandOutlineClassName, 'h-14 w-full gap-2')
-                                : primaryClassName
-                        }
-                    >
-                        <Bell aria-hidden="true" className="size-5" />
-                        {installing
-                            ? 'Attiva solo le notifiche'
-                            : 'Attiva le notifiche'}
-                    </button>
-                )}
+                <button
+                    type="button"
+                    disabled={processing}
+                    onClick={() => void turnOnPush()}
+                    className={cn(brandFilledClassName, 'w-full gap-2')}
+                >
+                    <Bell aria-hidden="true" className="size-5" />
+                    Attiva le notifiche
+                </button>
                 <button
                     type="button"
                     onClick={() => close()}
@@ -250,20 +184,7 @@ export default function AppPrompt({
     );
 }
 
-/** The icon of the app, big, over the title (as on the home screen). */
-function AppIcon() {
-    return (
-        <img
-            src="/icons/icon-192.png"
-            alt=""
-            width={96}
-            height={96}
-            className="size-22 rounded-[24px] shadow-[0_0_0_1px_rgba(255,255,255,0.08),0_12px_40px_-8px_color-mix(in_oklab,var(--brand)_45%,transparent)]"
-        />
-    );
-}
-
-/** Only "Attiva le notifiche": a turquoise bell in place of the app icon. */
+/** A turquoise bell over the title. */
 function BellIcon() {
     return (
         <span

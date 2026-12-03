@@ -101,12 +101,14 @@ class DemoFeaturesSeeder extends Seeder
             }
 
             foreach (range(0, 13) as $daysAgo) {
-                // More visits recently, never zero. A day that already has a count is left alone.
-                DB::table('trainer_profile_views')->insertOrIgnore([
+                // More visitors recently, never zero; a few come back on more days. Seeding again adds nothing.
+                $visitors = max(1, (int) round($total / 14 * (1.6 - $daysAgo / 14 * 1.2)));
+
+                DB::table('trainer_profile_visitors')->insertOrIgnore(array_map(fn (int $visitor) => [
                     'trainer_profile_id' => $profile->id,
                     'day' => CarbonImmutable::now(self::TZ)->subDays($daysAgo)->toDateString(),
-                    'views' => max(1, (int) round($total / 14 * (1.6 - $daysAgo / 14 * 1.2))),
-                ]);
+                    'visitor' => substr(md5("demo-{$slug}-".($visitor + $daysAgo * 3)), 0, 32),
+                ], range(1, $visitors)));
             }
         }
 

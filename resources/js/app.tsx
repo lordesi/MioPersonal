@@ -26,7 +26,6 @@ void createInertiaApp({
         // The links with `prefetch` (lib/prefetch.ts): kept 10 s fresh, 5 minutes in all.
         prefetch: { cacheFor: prefetchCacheFor, hoverDelay: 75 },
     },
-    progress: {
-        color: '#4B5563',
-    },
+    // No loading bar between pages: it should feel like an app.
+    progress: false,
 });

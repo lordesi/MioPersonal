@@ -1,131 +1,178 @@
-import { Link, usePage } from '@inertiajs/react';
-import { BrandMark } from '@/components/layout/brand-logo';
+import { usePage } from '@inertiajs/react';
+import {
+    Building2,
+    CalendarCheck,
+    Clock,
+    History,
+    LifeBuoy,
+    Settings,
+    Star,
+    Tag,
+    Ticket,
+} from 'lucide-react';
+import AreaSidebar from '@/components/layout/area-sidebar';
+import type { SidebarGroup } from '@/components/layout/area-sidebar';
 import { inboxLabel } from '@/components/layout/client-nav';
-import type { TrainerNavSection } from '@/components/layout/trainer-nav';
+import type {
+    TrainerNavSection,
+    TrainerSection,
+} from '@/components/layout/trainer-nav';
 import {
     profileNavItem,
     trainerNavItems,
 } from '@/components/layout/trainer-nav';
-import { Initials } from '@/components/trainer/ui/bits';
-import { hoverPrefetch } from '@/lib/prefetch';
-import { cn } from '@/lib/utils';
-import { today } from '@/routes/trainer';
+import { useFeatures } from '@/lib/features';
+import { show as contactPage } from '@/routes/contact';
+import {
+    availability,
+    events,
+    gyms,
+    pastSessions,
+    requests,
+    reviews,
+    services,
+    settings,
+    today,
+} from '@/routes/trainer';
 
 type TrainerSidebarProps = {
-    current: TrainerNavSection | null;
-    /** Requests waiting: a dot on "Oggi". */
+    /** The page open now (`Page.layout = { section }`). */
+    section?: TrainerSection;
+    /** Requests waiting: the number on "Richieste". */
     pendingCount: number;
-    /** Conversations not read: a dot on "Inbox". */
+    /** Conversations not read: the number on "Inbox". */
     unreadChats: number;
     userName: string;
     avatar?: string | null;
 };
 
+/** Which place of the menu a page lights up ("today" → Oggi…). */
+const mainOf: Partial<Record<TrainerSection, TrainerNavSection>> = {
+    today: 'home',
+    calendar: 'calendar',
+    clients: 'clients',
+    messages: 'inbox',
+};
+
 /**
- * The side menu of the trainer area on desktop (design "Trainer · nuovo"):
- * the dark pill with Oggi, Calendario, Clienti and Inbox, and at the bottom
- * the trainer's photo (or initials), which opens "Profilo".
+ * The side menu of the trainer area on tablets and desktop: Oggi,
+ * Calendario, Clienti and Inbox; then the pages of the work (Richieste,
+ * Disponibilità, Servizi…); then Impostazioni and help; at the bottom the
+ * trainer, which opens "Profilo".
  */
 export default function TrainerSidebar({
-    current,
+    section,
     pendingCount,
     unreadChats,
     userName,
     avatar,
 }: TrainerSidebarProps) {
-    const profile = profileNavItem();
     const unreadNotifications = usePage().props.auth?.unreadNotifications ?? 0;
-    const onProfile = current === 'profile';
+    const features = useFeatures();
+    const inbox = unreadChats + unreadNotifications;
 
-    const labelOf = (section: TrainerNavSection, title: string) => {
-        if (section === 'home' && pendingCount > 0) {
-            return `${title}, ${dotLabel('home', pendingCount)}`;
-        }
-
-        if (section === 'inbox') {
-            return inboxLabel(unreadChats, unreadNotifications);
-        }
-
-        return title;
-    };
-    const hasDot = (section: TrainerNavSection) =>
-        (section === 'home' && pendingCount > 0) ||
-        (section === 'inbox' && unreadChats + unreadNotifications > 0);
+    const groups: SidebarGroup[] = [
+        trainerNavItems().map((item) => ({
+            key: item.section,
+            title: item.title,
+            icon: item.icon,
+            href: item.href,
+            active: section !== undefined && mainOf[section] === item.section,
+            count: item.section === 'inbox' ? inbox : undefined,
+            ariaLabel:
+                item.section === 'inbox'
+                    ? inboxLabel(unreadChats, unreadNotifications)
+                    : undefined,
+        })),
+        [
+            {
+                key: 'requests',
+                title: 'Richieste',
+                icon: CalendarCheck,
+                href: requests.url(),
+                active: section === 'requests',
+                count: pendingCount,
+                ariaLabel:
+                    pendingCount > 0
+                        ? `Richieste, ${dotLabel('home', pendingCount)}`
+                        : undefined,
+            },
+            {
+                key: 'availability',
+                title: 'Disponibilità',
+                icon: Clock,
+                href: availability.url(),
+                active: section === 'availability',
+            },
+            {
+                key: 'services',
+                title: 'Servizi e prezzi',
+                icon: Tag,
+                href: services.url(),
+                active: section === 'services',
+            },
+            {
+                key: 'reviews',
+                title: 'Recensioni',
+                icon: Star,
+                href: reviews.url(),
+                active: section === 'reviews',
+            },
+            {
+                key: 'past-sessions',
+                title: 'Sedute passate',
+                icon: History,
+                href: pastSessions.url(),
+                active: section === 'past-sessions',
+            },
+            ...(features.events
+                ? [
+                      {
+                          key: 'events',
+                          title: 'Eventi',
+                          icon: Ticket,
+                          href: events.url(),
+                          active: section === 'events',
+                      },
+                  ]
+                : []),
+            ...(features.gyms
+                ? [
+                      {
+                          key: 'gyms',
+                          title: 'Palestre',
+                          icon: Building2,
+                          href: gyms.url(),
+                          active: section === 'gyms',
+                      },
+                  ]
+                : []),
+        ],
+        [
+            {
+                key: 'settings',
+                title: 'Impostazioni',
+                icon: Settings,
+                href: settings.url(),
+                active: section === 'settings',
+            },
+            {
+                key: 'help',
+                title: 'Centro assistenza',
+                icon: LifeBuoy,
+                href: contactPage.url(),
+            },
+        ],
+    ];
 
     return (
-        <aside className="fixed top-4 bottom-4 left-4 z-30 flex w-21 transform-gpu flex-col items-center gap-8 rounded-full border border-separator bg-[rgba(18,19,21,0.72)] pt-6 pb-3.5 backdrop-blur-[24px]">
-            <Link
-                prefetch={hoverPrefetch}
-                href={today()}
-                aria-label="MioPersonal, Oggi"
-                className="flex rounded-full text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-                <BrandMark className="h-5.5 w-9" />
-            </Link>
-
-            <nav
-                aria-label="Navigazione principale"
-                className="flex flex-col items-center gap-3"
-            >
-                {trainerNavItems().map((item) => {
-                    const active = item.section === current;
-
-                    return (
-                        <Link
-                            prefetch={hoverPrefetch}
-                            key={item.section}
-                            href={item.href}
-                            aria-label={labelOf(item.section, item.title)}
-                            title={item.title}
-                            aria-current={active ? 'page' : undefined}
-                            className={cn(
-                                'relative flex size-13 items-center justify-center rounded-full transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                                active
-                                    ? 'bg-brand text-black shadow-[0_8px_24px_rgba(66,215,217,0.28)]'
-                                    : 'text-muted-foreground hover:bg-white/5 hover:text-foreground',
-                            )}
-                        >
-                            <item.icon aria-hidden="true" className="size-6" />
-                            {hasDot(item.section) && (
-                                <span
-                                    aria-hidden="true"
-                                    className={cn(
-                                        'absolute top-2.5 right-2.5 size-2.25 rounded-full shadow-[0_0_0_2px_#121315]',
-                                        active ? 'bg-black' : 'bg-brand',
-                                    )}
-                                />
-                            )}
-                        </Link>
-                    );
-                })}
-            </nav>
-
-            <Link
-                prefetch={hoverPrefetch}
-                href={profile.href}
-                aria-label={profile.title}
-                title={profile.title}
-                aria-current={onProfile ? 'page' : undefined}
-                className={cn(
-                    'mt-auto flex size-13 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                    onProfile &&
-                        avatar &&
-                        'shadow-[0_0_0_2px_#121315,0_0_0_4px_var(--brand)]',
-                )}
-            >
-                <Initials
-                    name={userName}
-                    src={avatar}
-                    size={52}
-                    className={cn(
-                        'text-[15px] font-bold',
-                        onProfile
-                            ? 'bg-brand text-black'
-                            : 'bg-secondary text-foreground',
-                    )}
-                />
-            </Link>
-        </aside>
+        <AreaSidebar
+            groups={groups}
+            homeHref={today.url()}
+            user={{ name: userName, avatar, role: 'Trainer' }}
+            profileHref={profileNavItem().href}
+            profileActive={section === 'profile-hub' || section === 'profile'}
+        />
     );
 }
 

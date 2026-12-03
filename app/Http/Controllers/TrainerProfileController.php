@@ -60,7 +60,7 @@ class TrainerProfileController extends Controller
 
         $this->rememberPersonalLink($request, $profile);
 
-        // "Visite al profilo", for the team and later for the trainer.
+        // "Visitatori del profilo", for the team and the trainer.
         Stats::recordProfileView($request, $profile);
 
         return Inertia::render('public/profile', [
