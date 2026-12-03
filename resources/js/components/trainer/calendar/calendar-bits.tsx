@@ -23,6 +23,7 @@ import {
     formatDayRange,
     formatWeekdayShort,
 } from '@/lib/format';
+import { useSlidingFill } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 
 const focusRing =
@@ -197,8 +198,18 @@ export function DayStrip({
     today: string;
     onPick: (date: string) => void;
 }) {
+    // The turquoise box slides to the day chosen; the strip stays put while
+    // the day below slides in. Drawn again (back from another view), it
+    // starts from the day it was on.
+    const slider = useSlidingFill(week.indexOf(selectedDay), 'calendar-day');
+
     return (
-        <div className="grid grid-cols-7 gap-1">
+        <div ref={slider.container} className="relative grid grid-cols-7 gap-1">
+            <span
+                ref={slider.fill}
+                aria-hidden="true"
+                className="mp-slide-fill rounded-xl bg-[#42D7D9]"
+            />
             {week.map((date) => {
                 const on = date === selectedDay;
                 const count = items.filter((item) => item.date === date).length;
@@ -226,10 +237,11 @@ export function DayStrip({
                             {formatWeekdayShort(date)}
                         </span>
                         <span
+                            data-slide-item
                             className={cn(
-                                'flex h-12 w-11 items-center justify-center rounded-xl text-xl font-semibold tabular-nums',
+                                'relative flex h-12 w-11 items-center justify-center rounded-xl text-xl font-semibold tabular-nums transition-colors',
                                 on
-                                    ? 'bg-[#42D7D9] text-black'
+                                    ? 'text-black'
                                     : date === today
                                       ? 'text-[#42D7D9]'
                                       : date < today

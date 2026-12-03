@@ -3,7 +3,6 @@ import { Link, router, usePage } from '@inertiajs/react';
 import {
     Bell,
     CircleHelp,
-    Download,
     ExternalLink,
     LayoutDashboard,
     LogOut,
@@ -16,7 +15,6 @@ import { Fragment } from 'react';
 import { Initials } from '@/components/trainer/ui/bits';
 import { useMobileNavigation } from '@/hooks/use-mobile-navigation';
 import { openProblemReport } from '@/lib/problem-report';
-import { openAppPrompt, useInstallMethod } from '@/lib/pwa';
 import { cn } from '@/lib/utils';
 import { logout } from '@/routes';
 import { settings } from '@/routes/account';
@@ -39,7 +37,7 @@ export type AccountCapsuleVariant = 'client' | 'trainer' | 'gym';
 type MenuItem = {
     title: string;
     icon: LucideIcon;
-    /** A page; without it, `action` runs ("Installa l'app"). */
+    /** A page; without it, `action` runs ("Segnala un problema"). */
     href?: string;
     action?: () => void;
     /** Opens a page outside the site's areas: a plain link. */
@@ -55,11 +53,10 @@ type AccountCapsuleMenuProps = {
 /**
  * Groups of links split by separators; "Esci" comes after the last one.
  * The same for each role: the area, the profile (and the public page of a
- * trainer or a gym), then the notifications, the app and the help.
+ * trainer or a gym), then the notifications and the help.
  */
 function menuGroups(
     variant: AccountCapsuleVariant,
-    canInstall: boolean,
     publicProfileHref: string | null,
 ): MenuItem[][] {
     const area = {
@@ -104,14 +101,6 @@ function menuGroups(
         { title: 'Notifiche', icon: Bell, href: `${settingsUrl}#notifiche` },
     ];
 
-    if (canInstall) {
-        app.push({
-            title: 'Installa l’app',
-            icon: Download,
-            action: openAppPrompt,
-        });
-    }
-
     return [
         mine,
         app,
@@ -150,11 +139,7 @@ export default function AccountCapsuleMenu({
     const { auth } = page.props;
     const name = auth?.user?.name ?? '';
     const avatar = auth?.user?.avatar;
-    const groups = menuGroups(
-        variant,
-        useInstallMethod() !== null,
-        auth?.publicProfileHref ?? null,
-    );
+    const groups = menuGroups(variant, auth?.publicProfileHref ?? null);
     const currentPath = page.url.split(/[?#]/)[0];
     const cleanup = useMobileNavigation();
 

@@ -120,7 +120,7 @@ export default function GymDashboard({
             <PageHeading title={name} eyebrow="Area palestra" />
 
             <div className="grid gap-4 md:grid-cols-3">
-                <Panel title="Visite al profilo">
+                <Panel title="Visitatori del profilo">
                     <span className="flex items-center gap-2 text-[32px] leading-10 font-bold tabular-nums">
                         <Eye aria-hidden="true" className="size-6" />
                         {views}

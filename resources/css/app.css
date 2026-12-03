@@ -82,6 +82,39 @@
     --color-chip-media: var(--chip-media);
     --color-glass-media: var(--glass-media);
     --color-glass: var(--glass);
+
+    /*
+     * Motion (resources/js/lib/motion.ts has the same values for the
+     * scripts). `ease-ios`: the curve of the iOS sheets and tabs, a quick
+     * start and a long, soft landing. `ease-out-soft`: things that appear.
+     * `ease-in-soft`: things that leave, quickly.
+     */
+    --ease-ios: cubic-bezier(0.32, 0.72, 0, 1);
+    --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-in-soft: cubic-bezier(0.4, 0, 1, 1);
+
+    /* Every `transition-*` without its own duration: a soft hover, not a jump. */
+    --default-transition-duration: 200ms;
+    --default-transition-timing-function: var(--ease-out-soft);
+
+    /* The enter/exit of tw-animate-css (dialogs, menus, sheets, tooltips) with those curves. */
+    --animate-in: enter var(--tw-animation-duration, var(--tw-duration, 200ms))
+        var(--tw-ease, var(--ease-out-soft)) var(--tw-animation-delay, 0s)
+        var(--tw-animation-iteration-count, 1)
+        var(--tw-animation-direction, normal)
+        var(--tw-animation-fill-mode, none);
+    --animate-out: exit var(--tw-animation-duration, var(--tw-duration, 150ms))
+        var(--tw-ease, var(--ease-in-soft)) var(--tw-animation-delay, 0s)
+        var(--tw-animation-iteration-count, 1)
+        var(--tw-animation-direction, normal)
+        var(--tw-animation-fill-mode, none);
+}
+
+/* The durations: quick feedback, things that appear, the bigger movements. */
+:root {
+    --motion-fast: 150ms;
+    --motion-base: 220ms;
+    --motion-slow: 340ms;
 }
 
 /* Colors of the original design (tokens.css, commit 0895b19). Values not in the design
@@ -192,11 +225,18 @@
     font-weight: 600;
     box-shadow: inset 0 0 0 1.5px var(--brand);
     outline: none;
-    transition: background-color 150ms;
+    transition-property: background-color, box-shadow, scale;
+    transition-duration: var(--motion-fast);
+    transition-timing-function: var(--ease-out-soft);
 
     &:hover,
     &:active {
         background-color: color-mix(in srgb, var(--brand) 12%, transparent);
+    }
+
+    &:active {
+        scale: 0.97;
+        transition-duration: 80ms;
     }
 
     &:focus-visible {
@@ -218,6 +258,7 @@
     gap: 0.625rem;
     border-radius: 9999px;
     box-shadow: inset 0 0 0 1px var(--field);
+    transition: box-shadow var(--motion-fast) var(--ease-out-soft);
 
     &:focus-within {
         box-shadow: inset 0 0 0 1.5px var(--brand);
@@ -239,6 +280,14 @@
     color: var(--foreground);
     box-shadow: inset 0 0 0 1px var(--field);
     outline: none;
+    transition-property: color, background-color, box-shadow, scale;
+    transition-duration: var(--motion-fast);
+    transition-timing-function: var(--ease-out-soft);
+
+    &:active {
+        scale: 0.97;
+        transition-duration: 80ms;
+    }
 
     &:focus-visible {
         box-shadow:
@@ -251,6 +300,25 @@
     &[data-state='on'] {
         color: var(--brand);
         box-shadow: inset 0 0 0 1.5px var(--brand);
+    }
+}
+
+/*
+ * Press feedback, as on iOS: a slight shrink while the finger is down,
+ * back with a soft release. On buttons and chips only, not on the rows.
+ * It brings its own transition (colors, shadow and scale): don't add
+ * `transition-*` next to it.
+ */
+@utility press {
+    transition-property:
+        color, background-color, border-color, box-shadow, opacity, filter,
+        scale;
+    transition-duration: var(--motion-fast);
+    transition-timing-function: var(--ease-out-soft);
+
+    &:active:not(:disabled, [aria-disabled='true']) {
+        scale: 0.97;
+        transition-duration: 80ms;
     }
 }
 
@@ -309,6 +377,29 @@
     .zoom-locked,
     .zoom-locked * {
         touch-action: pan-x pan-y;
+    }
+
+    /*
+     * Hover and focus that fade instead of jumping: links, buttons and
+     * fields change colour, outline and shadow softly. A `transition-*`
+     * class on the element wins. Not the rows of menus and lists, which
+     * follow the arrows of the keyboard and must answer at once.
+     */
+    a,
+    button,
+    summary,
+    input,
+    textarea,
+    select,
+    [role='button'],
+    [role='tab'],
+    [role='radio'],
+    [role='switch'] {
+        transition-property:
+            color, background-color, border-color, outline-color,
+            text-decoration-color, fill, stroke, box-shadow, opacity, filter;
+        transition-duration: var(--default-transition-duration);
+        transition-timing-function: var(--default-transition-timing-function);
     }
 }
 
@@ -455,5 +546,322 @@
     /* No lines between the rows: only spacing, as in "Disponibilità". */
     :is(.trainer-area, .theme-dark) .area-look .border-b.border-separator {
         border-bottom-color: transparent;
+    }
+}
+
+/*
+ * Motion: what moves, and how (the tokens are in @theme above). Opacity and
+ * transform only, so nothing is laid out again while it moves.
+ */
+
+/* The search on phones (components/search/trainer-search-bar.tsx): the pill
+   grows into the whole screen. `--mp-search-from` is the pill's place,
+   measured on the tap; the colour goes from the pill's grey to the page's. */
+.mp-search-panel[data-state='open'] {
+    animation: mp-search-expand 380ms var(--ease-ios) both;
+}
+
+.mp-search-panel[data-state='closed'] {
+    animation: mp-search-collapse 280ms var(--ease-ios) both;
+}
+
+/* What is inside arrives just after the shape, one block after the other. */
+.mp-search-panel[data-state='open'] > * {
+    animation: mp-rise 300ms var(--ease-out-soft) both;
+    animation-delay: 90ms;
+}
+
+.mp-search-panel[data-state='open'] > :nth-child(3) {
+    animation-delay: 120ms;
+}
+
+.mp-search-panel[data-state='open'] > :nth-child(4) {
+    animation-delay: 150ms;
+}
+
+.mp-search-panel[data-state='open'] > :nth-child(n + 5) {
+    animation-delay: 180ms;
+}
+
+.mp-search-panel[data-state='closed'] > * {
+    animation: mp-fade-out 120ms var(--ease-in-soft) both;
+}
+
+@keyframes mp-search-expand {
+    from {
+        clip-path: var(--mp-search-from, inset(0px 0px 0px 0px round 0px));
+        background-color: var(--card);
+    }
+
+    to {
+        clip-path: inset(0px 0px 0px 0px round 0px);
+    }
+}
+
+@keyframes mp-search-collapse {
+    from {
+        clip-path: inset(0px 0px 0px 0px round 0px);
+    }
+
+    to {
+        clip-path: var(--mp-search-from, inset(0px 0px 0px 0px round 0px));
+        background-color: var(--card);
+    }
+}
+
+@keyframes mp-rise {
+    from {
+        opacity: 0;
+        translate: 0 10px;
+    }
+}
+
+/* Panels and menus that open in place (the desktop search): from just above
+   (or below, `[--mp-pop-y:6px]`), slightly smaller. */
+.mp-pop[data-state='open'] {
+    animation: mp-pop-in var(--motion-base) var(--ease-out-soft) both;
+}
+
+.mp-pop[data-state='closed'] {
+    pointer-events: none;
+    animation: mp-pop-out 140ms var(--ease-in-soft) both;
+}
+
+@keyframes mp-pop-in {
+    from {
+        opacity: 0;
+        translate: 0 var(--mp-pop-y, -6px);
+        scale: 0.98;
+    }
+}
+
+@keyframes mp-pop-out {
+    to {
+        opacity: 0;
+        translate: 0 var(--mp-pop-y, -6px);
+        scale: 0.98;
+    }
+}
+
+/* Dimmed backgrounds. */
+.mp-fade[data-state='open'] {
+    animation: mp-fade-in var(--motion-base) var(--ease-out-soft) both;
+}
+
+.mp-fade[data-state='closed'] {
+    pointer-events: none;
+    animation: mp-fade-out var(--motion-fast) var(--ease-in-soft) both;
+}
+
+@keyframes mp-fade-in {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes mp-fade-out {
+    to {
+        opacity: 0;
+    }
+}
+
+/* The tab bar (components/mp/area-tab-bar.tsx): the icon of the tab just
+   chosen grows back from slightly smaller. */
+@keyframes mp-tab-pop {
+    from {
+        scale: 0.84;
+    }
+}
+
+/* An error under a field: it comes in, it doesn't just appear. */
+@keyframes mp-error-in {
+    from {
+        opacity: 0;
+        translate: 0 -4px;
+    }
+}
+
+/*
+ * From a tab to another (the tab links use Inertia's `viewTransition`): the
+ * page slides a little towards the tab chosen, the tab bar stays still.
+ * `--mp-nav-dir` (1 or -1, on <html>) is set on the tap.
+ */
+::view-transition-group(mp-tab-bar),
+::view-transition-new(mp-tab-bar) {
+    animation: none;
+}
+
+::view-transition-old(mp-tab-bar) {
+    display: none;
+}
+
+::view-transition-old(root) {
+    animation: mp-page-out 160ms var(--ease-in-soft) both;
+}
+
+::view-transition-new(root) {
+    animation: mp-page-in 300ms var(--ease-out-soft) both;
+}
+
+@keyframes mp-page-out {
+    to {
+        opacity: 0;
+        translate: calc(var(--mp-nav-dir, 1) * -12px) 0;
+    }
+}
+
+@keyframes mp-page-in {
+    from {
+        opacity: 0;
+        translate: calc(var(--mp-nav-dir, 1) * 20px) 0;
+    }
+}
+
+/*
+ * The bars (the stars of "Recensioni", the sessions of a package, the
+ * stats): they fill from the left the first time they are seen
+ * (useInView in lib/motion.ts sets `data-shown`), one after the other
+ * with `--i`; later changes of width slide.
+ */
+.mp-bar {
+    transition: width 500ms var(--ease-ios);
+}
+
+.mp-bars:not([data-shown]) .mp-bar {
+    clip-path: inset(0 100% 0 0);
+}
+
+.mp-bars[data-shown] .mp-bar {
+    animation: mp-bar-grow 800ms var(--ease-ios) both;
+    animation-delay: calc(var(--i, 0) * 60ms);
+}
+
+@keyframes mp-bar-grow {
+    from {
+        clip-path: inset(0 100% 0 0);
+    }
+
+    to {
+        clip-path: inset(0 0 0 0);
+    }
+}
+
+/*
+ * The fill behind the chosen option of a segmented control ("Giorno ·
+ * Settimana · Mese"…): placed by useSlidingFill (lib/motion.ts), it slides
+ * from an option to the other.
+ */
+.mp-slide-fill {
+    position: absolute;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+    transition-property: translate, width, height, opacity;
+    transition-duration: var(--motion-slow);
+    transition-timing-function: var(--ease-ios);
+}
+
+/* Something that takes the place of another ("Scegli un orario" → "Prenota"). */
+@keyframes mp-swap-in {
+    from {
+        opacity: 0;
+        translate: 0 6px;
+        scale: 0.94;
+    }
+}
+
+/* The arrow of "Prenota": it comes in from its corner. */
+@keyframes mp-arrow-in {
+    from {
+        opacity: 0;
+        translate: -6px 6px;
+    }
+}
+
+/*
+ * "Reduce motion" on the device: only fades, no movement. The same names
+ * again: the last @keyframes wins, so every animation above (and the
+ * enter/exit of tw-animate-css) keeps its timing without moving.
+ */
+@media (prefers-reduced-motion: reduce) {
+    @keyframes enter {
+        from {
+            opacity: var(--tw-enter-opacity, 1);
+        }
+    }
+
+    @keyframes exit {
+        to {
+            opacity: var(--tw-exit-opacity, 1);
+        }
+    }
+
+    @keyframes mp-search-expand {
+        from {
+            opacity: 0;
+        }
+    }
+
+    @keyframes mp-search-collapse {
+        to {
+            opacity: 0;
+        }
+    }
+
+    @keyframes mp-rise {
+        from {
+            opacity: 0;
+        }
+    }
+
+    @keyframes mp-pop-in {
+        from {
+            opacity: 0;
+        }
+    }
+
+    @keyframes mp-pop-out {
+        to {
+            opacity: 0;
+        }
+    }
+
+    @keyframes mp-tab-pop {
+        from {
+            scale: 1;
+        }
+    }
+
+    @keyframes mp-error-in {
+        from {
+            opacity: 0;
+        }
+    }
+
+    @keyframes mp-bar-grow {
+        from {
+            opacity: 0;
+        }
+    }
+
+    @keyframes mp-swap-in {
+        from {
+            opacity: 0;
+        }
+    }
+
+    @keyframes mp-arrow-in {
+        from {
+            opacity: 0;
+        }
+    }
+
+    .mp-slide-fill {
+        transition-property: opacity;
+    }
+
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+        animation: none;
     }
 }

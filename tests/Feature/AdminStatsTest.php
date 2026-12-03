@@ -57,11 +57,16 @@ class AdminStatsTest extends TestCase
     public function test_the_gyms_have_their_own_section_and_searches()
     {
         $gym = GymProfile::factory()->approved()->create(['name' => 'FitLab']);
-        GymProfile::factory()->create(['created_at' => now()->subDays(2)]);
-        DB::table('gym_profile_views')->insert([
-            ['gym_profile_id' => $gym->id, 'day' => '2026-11-19', 'views' => 4],
-            ['gym_profile_id' => $gym->id, 'day' => '2026-09-01', 'views' => 10],
-        ]);
+        $draft = GymProfile::factory()->create(['name' => 'Box', 'created_at' => now()->subDays(2)]);
+        $visitors = fn (GymProfile $profile, string $day, array $who) => DB::table('gym_profile_visitors')->insert(array_map(
+            fn (string $visitor) => ['gym_profile_id' => $profile->id, 'day' => $day, 'visitor' => str_pad($visitor, 32, '0')],
+            $who,
+        ));
+        // 4 people on FitLab (one twice), 2 of them on Box too; the older ones are out of the 30 days.
+        $visitors($gym, '2026-11-19', ['a', 'b', 'c']);
+        $visitors($gym, '2026-11-18', ['a', 'd']);
+        $visitors($draft, '2026-11-19', ['a', 'b']);
+        $visitors($gym, '2026-09-01', ['e', 'f', 'g']);
         DB::table('search_logs')->insert([
             ['city_id' => $gym->city_id, 'disciplines' => '[]', 'goals' => '[]', 'filters' => '[]', 'results' => 0, 'role' => 'guest', 'kind' => 'gym', 'created_at' => now()->subDay()],
             ['city_id' => $gym->city_id, 'disciplines' => '[]', 'goals' => '[]', 'filters' => '[]', 'results' => 1, 'role' => 'guest', 'kind' => 'gym', 'created_at' => now()->subDay()],
@@ -77,13 +82,35 @@ class AdminStatsTest extends TestCase
         $this->assertSame(0.5, $stats['gyms']['emptyRate']);
         $this->assertSame([['source' => $city, 'count' => 2]], $stats['gyms']['searchCities']);
         $this->assertSame(4, $stats['gyms']['views']);
-        $this->assertSame([['source' => 'FitLab', 'count' => 4]], $stats['gyms']['topViewed']);
+        $this->assertSame([['source' => 'FitLab', 'count' => 4], ['source' => 'Box', 'count' => 2]], $stats['gyms']['topViewed']);
         $this->assertSame([['source' => $city, 'count' => 1]], $stats['gyms']['cities']);
         $this->assertSame([2, 1, 1, 1], array_column($stats['gyms']['supply'], 'count'));
 
         $kpis = collect($stats['kpis'])->keyBy('key');
         $this->assertSame(2, $kpis['gyms']['value']);
         $this->assertSame(1, $kpis['publishedGyms']['value']);
+    }
+
+    /** "Visitatori dei profili trainer": each person once in the 30 days, however many profiles and days. */
+    public function test_the_trainer_profile_visitors_are_different_people()
+    {
+        [$one, $two] = TrainerProfile::factory()->approved()->count(2)->create();
+        $visitors = fn (TrainerProfile $profile, string $day, array $who) => DB::table('trainer_profile_visitors')->insert(array_map(
+            fn (string $visitor) => ['trainer_profile_id' => $profile->id, 'day' => $day, 'visitor' => str_pad($visitor, 32, '0')],
+            $who,
+        ));
+        $visitors($one, '2026-11-20', ['a', 'b']);
+        $visitors($one, '2026-11-01', ['a', 'c']);
+        $visitors($two, '2026-11-15', ['b', 'd']);
+        // Before the 30 days.
+        $visitors($two, '2026-10-01', ['e']);
+        Booking::factory()->for($one)->create(['created_at' => now()->subDay()]);
+
+        $stats = (new AdminStats)->all();
+
+        $this->assertSame(['Visitatori dei profili trainer', 4], [$stats['funnel'][1]['label'], $stats['funnel'][1]['count']]);
+        $this->assertSame(4, $stats['journey']['steps'][1]['count']);
+        $this->assertSame(0.25, $stats['marketplace']['viewToRequestRate']);
     }
 
     /** "Panoramica dei clienti": who logs trainings, with and without a trainer, and who shares. */

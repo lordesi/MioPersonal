@@ -18,7 +18,12 @@ import { home, login } from '@/routes';
 import { show as contactPage } from '@/routes/contact';
 import { register as trainerRegister } from '@/routes/trainer';
 
-/** The logo of the dark pages: the mark and the name. */
+/**
+ * The logo of the dark pages: the mark and the name. Every header that shows
+ * it keeps it in the same place, so it does not move from page to page: 16px
+ * from the left and 15px from the top on phones, in the 1200px column 22px
+ * from the top on desktop (DarkHeader, the sign-in pages, the onboarding).
+ */
 export function DarkLogo({ className }: { className?: string }) {
     return (
         <Link

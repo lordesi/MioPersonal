@@ -108,9 +108,9 @@ export default function TrainerLayout({
     return (
         <div className="theme-dark relative flex min-h-svh gap-6 bg-background p-4 lg:gap-10">
             {/* The sidebar is fixed to the window: this keeps its room. */}
-            <div aria-hidden="true" className="w-21 shrink-0" />
+            <div aria-hidden="true" className="w-19 shrink-0" />
             <TrainerSidebar
-                current={current}
+                section={section}
                 pendingCount={pending}
                 unreadChats={unread}
                 userName={auth?.user?.name ?? ''}

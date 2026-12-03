@@ -1,9 +1,7 @@
-import { Bell, Download, X } from 'lucide-react';
+import { Bell, X } from 'lucide-react';
 import { useState } from 'react';
-import InstallSteps from '@/components/pwa/install-steps';
 import { Button } from '@/components/ui/button';
 import { usePushNotifications } from '@/hooks/use-push-notifications';
-import { installApp, isStandalone, useCanInstall } from '@/lib/pwa';
 import { cn } from '@/lib/utils';
 
 type AppNotificationsCardProps = {
@@ -38,10 +36,8 @@ function dismiss(key: string): void {
 }
 
 /**
- * "Attiva le notifiche", and "Installa l'app" where the browser allows it.
- * On the iPhone in Safari: how to add the app to the home screen, the only
- * place where iOS delivers the push notifications. Hidden when they are on,
- * blocked, not supported, or after "Non ora".
+ * "Attiva le notifiche". Hidden when they are on, blocked, not supported
+ * (also Safari on the iPhone outside the app), or after "Non ora".
  */
 export default function AppNotificationsCard({
     title,
@@ -50,19 +46,13 @@ export default function AppNotificationsCard({
     className,
 }: AppNotificationsCardProps) {
     const push = usePushNotifications();
-    const canInstall = useCanInstall();
     const [hidden, setHidden] = useState(
         () =>
             typeof window === 'undefined' ||
             dismissedUntil(dismissKey) > Date.now(),
     );
 
-    const offerInstall = canInstall && !isStandalone();
-    const visible =
-        !hidden &&
-        (push.state === 'off' ||
-            push.state === 'needs-install' ||
-            (push.state === 'unsupported' && offerInstall));
+    const visible = !hidden && push.state === 'off';
 
     if (!visible) {
         return null;
@@ -83,58 +73,22 @@ export default function AppNotificationsCard({
         >
             <Bell aria-hidden="true" className="mt-0.5 size-5 flex-none" />
             <div className="flex min-w-0 flex-col gap-2.5">
-                {push.state === 'needs-install' ? (
-                    <>
-                        <div className="flex flex-col gap-1">
-                            <strong className="font-semibold">
-                                Ricevi le notifiche sull’iPhone
-                            </strong>
-                            <span className="text-muted-foreground">
-                                Su iPhone le notifiche arrivano solo dall’app
-                                sulla schermata Home. Ci vogliono 10 secondi:
-                            </span>
-                        </div>
-                        <InstallSteps method="ios" withNotifications />
-                    </>
-                ) : (
-                    <div className="flex flex-col gap-1">
-                        <strong className="font-semibold">
-                            {push.state === 'off' ? title : 'Installa l’app'}
-                        </strong>
-                        <span className="text-muted-foreground">
-                            {push.state === 'off'
-                                ? description
-                                : 'MioPersonal sulla schermata Home, a un tocco come le altre app.'}
-                        </span>
-                    </div>
-                )}
+                <div className="flex flex-col gap-1">
+                    <strong className="font-semibold">{title}</strong>
+                    <span className="text-muted-foreground">{description}</span>
+                </div>
 
-                {push.state !== 'needs-install' && (
-                    <div className="flex flex-wrap gap-2">
-                        {push.state === 'off' && (
-                            <Button
-                                type="button"
-                                disabled={push.processing}
-                                onClick={() => void push.enable()}
-                                className="h-10 font-semibold"
-                            >
-                                <Bell aria-hidden="true" />
-                                Attiva le notifiche
-                            </Button>
-                        )}
-                        {offerInstall && (
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => void installApp()}
-                                className="h-10"
-                            >
-                                <Download aria-hidden="true" />
-                                Installa l’app
-                            </Button>
-                        )}
-                    </div>
-                )}
+                <div className="flex flex-wrap gap-2">
+                    <Button
+                        type="button"
+                        disabled={push.processing}
+                        onClick={() => void push.enable()}
+                        className="h-10 font-semibold"
+                    >
+                        <Bell aria-hidden="true" />
+                        Attiva le notifiche
+                    </Button>
+                </div>
                 {push.failed && (
                     <p role="alert" className="text-destructive">
                         Non siamo riusciti ad attivarle. Riprova tra poco.

@@ -249,14 +249,21 @@ confermare e 24 ore di cancellazione gratuita.
 
 ### 3.10 Statistiche e notifiche
 
-**`trainer_profile_views`**: `trainer_profile_id`, `date`, `views`.
+**`trainer_profile_visitors`**: `trainer_profile_id`, `day`, `visitor`.
 
-- Una riga **al giorno** con un contatore: per «312 visite al profilo» basta sommare 7 righe,
-  invece di contare migliaia di visite singole.
+- Una riga **per persona, profilo e giorno**: chi riapre il profilo non aggiunge righe. «Visitatori del
+  profilo» in un periodo è `count(distinct visitor)` sui giorni del periodo, quindi ogni persona conta una
+  volta sola anche se torna in giorni diversi.
+- `visitor` è un codice cifrato (HMAC con la chiave dell'app) dell'id dell'utente o, per chi non ha fatto
+  l'accesso, del cookie `mp_visitor`: mai l'id in chiaro. Le righe si tengono 25 mesi
+  (`stats:prune-visitors`).
+- Prende il posto di `trainer_profile_views` (un contatore al giorno, che contava anche le riaperture), da
+  togliere con una migrazione successiva.
 
 **`notifications`**: la tabella standard di Laravel. Serve per la campanella del trainer.
 
-**`gym_profile_views`**: come `trainer_profile_views`, per le palestre. `search_logs.kind` dice se la
+**`gym_profile_visitors`**: come `trainer_profile_visitors`, per le palestre (al posto di
+`gym_profile_views`). `search_logs.kind` dice se la
 ricerca era di trainer o di palestre.
 
 ### 3.11 Palestre

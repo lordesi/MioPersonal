@@ -90,8 +90,10 @@ export default function ClientLayout({
 
     return (
         <div className="theme-dark relative flex min-h-dvh gap-6 bg-background p-4 text-foreground lg:gap-10">
+            {/* The sidebar is fixed to the window: this keeps its room. */}
+            <div aria-hidden="true" className="w-19 shrink-0" />
             <ClientSidebar
-                current={current}
+                section={section}
                 unreadChats={clientArea?.unreadChats ?? 0}
                 userName={auth?.user?.name ?? ''}
                 avatar={auth?.user?.avatar}

@@ -8,7 +8,9 @@ use App\Models\TrainerProfile;
 use App\Models\User;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -174,7 +176,7 @@ final class Stats
             return;
         }
 
-        self::record($request, 'gym-view', ['id' => $profile->id]);
+        self::record($request, 'gym-view', ['id' => $profile->id, 'visitor' => self::visitor($request)]);
     }
 
     /** Not the trainer looking at the own profile, nor the team. */
@@ -186,7 +188,89 @@ final class Stats
             return;
         }
 
-        self::record($request, 'profile-view', ['id' => $profile->id]);
+        self::record($request, 'profile-view', ['id' => $profile->id, 'visitor' => self::visitor($request)]);
+    }
+
+    /**
+     * First-party cookie that recognizes a guest's browser, only to count
+     * each person once in the profile views (listed in the cookie policy).
+     */
+    public const VISITOR_COOKIE = 'mp_visitor';
+
+    private const VISITOR_COOKIE_MINUTES = 60 * 24 * 365;
+
+    /** Request attribute: the guest id of this request, the same for all its views. */
+    private const VISITOR_KEY = 'stats.visitor';
+
+    /**
+     * Who is looking, as a hash: the user if signed in, otherwise the
+     * browser's `mp_visitor` cookie (created on the first profile opened).
+     */
+    private static function visitor(Request $request): string
+    {
+        $user = $request->user();
+
+        if ($user !== null) {
+            return self::visitorHash('u:'.$user->getAuthIdentifier());
+        }
+
+        $id = $request->attributes->get(self::VISITOR_KEY) ?? $request->cookie(self::VISITOR_COOKIE);
+
+        if (! is_string($id) || preg_match('/^[A-Za-z0-9]{32}$/', $id) !== 1) {
+            $id = Str::random(32);
+            Cookie::queue(self::VISITOR_COOKIE, $id, self::VISITOR_COOKIE_MINUTES);
+        }
+
+        $request->attributes->set(self::VISITOR_KEY, $id);
+
+        return self::visitorHash('c:'.$id);
+    }
+
+    private static function visitorHash(string $key): string
+    {
+        return substr(hash_hmac('sha256', $key, (string) config('app.key')), 0, 32);
+    }
+
+    /**
+     * How many different people opened the profiles between the two Rome
+     * days (inclusive): of one profile, or of all of them with null.
+     *
+     * @param  'trainer_profile_visitors'|'gym_profile_visitors'  $table
+     */
+    public static function uniqueVisitors(string $table, ?int $profileId, string $from, string $to): int
+    {
+        return (int) DB::table($table)
+            ->whereBetween('day', [$from, $to])
+            ->when($profileId !== null, fn ($query) => $query->where(self::profileColumn($table), $profileId))
+            ->distinct()
+            ->count('visitor');
+    }
+
+    /**
+     * Different people per profile between the two Rome days: profile id => count.
+     *
+     * @param  'trainer_profile_visitors'|'gym_profile_visitors'  $table
+     * @param  array<mixed>|null  $profileIds  only these profiles
+     * @return Collection<int|string, int>
+     */
+    public static function uniqueVisitorsByProfile(string $table, string $from, string $to, ?array $profileIds = null): Collection
+    {
+        $column = self::profileColumn($table);
+
+        return DB::table($table)
+            ->whereBetween('day', [$from, $to])
+            ->when($profileIds !== null, fn ($query) => $query->whereIn($column, $profileIds))
+            ->groupBy($column)
+            ->selectRaw($column === 'gym_profile_id'
+                ? 'gym_profile_id, count(distinct visitor) as total'
+                : 'trainer_profile_id, count(distinct visitor) as total')
+            ->pluck('total', $column)
+            ->map(fn ($total) => (int) $total);
+    }
+
+    private static function profileColumn(string $table): string
+    {
+        return $table === 'gym_profile_visitors' ? 'gym_profile_id' : 'trainer_profile_id';
     }
 
     /** Request attribute with the views and searches of a prefetched page. */
@@ -285,16 +369,15 @@ final class Stats
                 'kind' => (string) ($data['kind'] ?? 'trainer'),
                 'created_at' => now(),
             ]),
-            'gym-view' => DB::table('gym_profile_views')->upsert(
-                [['gym_profile_id' => (int) ($data['id'] ?? 0), 'day' => self::today(), 'views' => 1]],
-                ['gym_profile_id', 'day'],
-                ['views' => DB::raw('gym_profile_views.views + 1')],
-            ),
-            'profile-view' => DB::table('trainer_profile_views')->upsert(
-                [['trainer_profile_id' => (int) ($data['id'] ?? 0), 'day' => self::today(), 'views' => 1]],
-                ['trainer_profile_id', 'day'],
-                ['views' => DB::raw('trainer_profile_views.views + 1')],
-            ),
+            // One row per person, profile and day: opening it again changes nothing.
+            // A token of before the visitors (no `visitor`) is not counted.
+            'gym-view', 'profile-view' => is_string($data['visitor'] ?? null)
+                ? DB::table($type === 'gym-view' ? 'gym_profile_visitors' : 'trainer_profile_visitors')->insertOrIgnore([
+                    ($type === 'gym-view' ? 'gym_profile_id' : 'trainer_profile_id') => (int) ($data['id'] ?? 0),
+                    'day' => self::today(),
+                    'visitor' => $data['visitor'],
+                ])
+                : null,
             default => null,
         });
     }
@@ -318,8 +401,14 @@ final class Stats
 
     /** Every table of the history, emptied by `stats:reset`. */
     public const HISTORY_TABLES = [
-        'page_view_days', 'search_logs', 'trainer_profile_views', 'gym_profile_views', 'user_activity_days',
+        'page_view_days', 'search_logs', 'trainer_profile_visitors', 'gym_profile_visitors', 'user_activity_days',
     ];
+
+    /**
+     * The profile visitors are kept this long: the trainer's longest period
+     * (a year) and the one before it, to compare.
+     */
+    public const VISITORS_RETENTION_MONTHS = 25;
 
     private static function today(): string
     {

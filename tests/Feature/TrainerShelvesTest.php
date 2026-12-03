@@ -10,6 +10,7 @@ use Carbon\CarbonImmutable;
 use Database\Seeders\CatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /** "Trainer in tendenza" on the home, or "in evidenza" when too few trainers. */
@@ -34,13 +35,14 @@ class TrainerShelvesTest extends TestCase
             ->create(['approved_at' => $this->now->subMonths(6), ...$attributes]);
     }
 
+    /** As many different people as `$views` open the profile on the day. */
     private function visit(TrainerProfile $trainer, int $views, ?CarbonImmutable $day = null): void
     {
-        DB::table('trainer_profile_views')->insert([
+        DB::table('trainer_profile_visitors')->insert(array_map(fn () => [
             'trainer_profile_id' => $trainer->id,
             'day' => ($day ?? $this->now)->toDateString(),
-            'views' => $views,
-        ]);
+            'visitor' => Str::random(32),
+        ], range(1, $views)));
     }
 
     public function test_trending_ranks_by_visits_and_requests_of_the_last_days()

@@ -45,7 +45,7 @@ export default function ModalSheet({
                     aria-describedby={undefined}
                     className={cn(
                         // No outline: the card on the dimmed page, as the trainer pages.
-                        'theme-dark fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] flex-col rounded-t-[26px] bg-card! shadow-[0_24px_64px_-12px_rgba(0,0,0,0.8)] outline-none data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom',
+                        'theme-dark fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] flex-col rounded-t-[26px] bg-card! shadow-[0_24px_64px_-12px_rgba(0,0,0,0.8)] outline-none data-[state=closed]:animate-out data-[state=closed]:duration-250 data-[state=closed]:slide-out-to-bottom data-[state=open]:animate-in data-[state=open]:duration-420 data-[state=open]:ease-ios data-[state=open]:slide-in-from-bottom md:data-[state=closed]:duration-150 md:data-[state=open]:duration-220',
                         'md:top-1/2 md:bottom-auto md:left-1/2 md:max-h-[88dvh] md:w-[calc(100%-4rem)] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-[26px] md:data-[state=closed]:slide-out-to-bottom-0 md:data-[state=closed]:zoom-out-95 md:data-[state=open]:slide-in-from-bottom-0 md:data-[state=open]:zoom-in-95',
                         widths[size],
                     )}

@@ -71,12 +71,8 @@ final class GymShelves
         $since = $now->subDays(self::TREND_DAYS);
         $published = GymProfile::query()->published()->whereHas('cover')->pluck('id')->all();
 
-        $views = DB::table('gym_profile_views')
-            ->where('day', '>=', $since->toDateString())
-            ->whereIn('gym_profile_id', $published)
-            ->groupBy('gym_profile_id')
-            ->selectRaw('gym_profile_id, sum(views) as total')
-            ->pluck('total', 'gym_profile_id');
+        // Different people per profile: opening it again doesn't count.
+        $views = Stats::uniqueVisitorsByProfile('gym_profile_visitors', $since->toDateString(), $now->setTimezone(TrainerSlots::TIMEZONE)->toDateString(), $published);
 
         $favorites = DB::table('gym_favorites')
             ->where('created_at', '>=', $since)

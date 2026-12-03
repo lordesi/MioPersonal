@@ -9,7 +9,10 @@ export default function InputError({
     return message ? (
         <p
             {...props}
-            className={cn('text-sm text-red-600 dark:text-red-400', className)}
+            className={cn(
+                'animate-[mp-error-in_200ms_var(--ease-out-soft)] text-sm text-red-600 dark:text-red-400',
+                className,
+            )}
         >
             {message}
         </p>

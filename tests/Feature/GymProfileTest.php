@@ -52,7 +52,7 @@ class GymProfileTest extends TestCase
                 ->where('seo.jsonLd.0.makesOffer.0.price', '45.00')
             );
 
-        $this->assertSame(1, (int) DB::table('gym_profile_views')->where('gym_profile_id', $gym->id)->value('views'));
+        $this->assertSame(1, DB::table('gym_profile_visitors')->where('gym_profile_id', $gym->id)->count());
     }
 
     public function test_a_gym_in_review_is_seen_only_by_its_owner_and_the_team()

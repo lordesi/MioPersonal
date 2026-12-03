@@ -1,4 +1,6 @@
+import type { CSSProperties } from 'react';
 import { formatRating } from '@/lib/format';
+import { useInView } from '@/lib/motion';
 
 type RatingOverviewProps = {
     average: number;
@@ -26,6 +28,8 @@ export default function RatingOverview({
     }));
     const total = Math.max(1, ratings.length);
     const rounded = Math.round(average);
+    // The bars fill when they come on screen.
+    const [barsRef, barsShown] = useInView<HTMLDivElement>();
 
     return (
         <section aria-label="La tua media" className="flex items-center gap-6">
@@ -50,11 +54,13 @@ export default function RatingOverview({
             </div>
 
             <div
+                ref={barsRef}
+                data-shown={barsShown || undefined}
                 role="img"
                 aria-label={`Distribuzione: ${rows.map((row) => `${row.stars} ${row.stars === 1 ? 'stella' : 'stelle'} ${row.count}`).join(', ')}`}
-                className="flex min-w-0 flex-1 flex-col gap-1.5"
+                className="mp-bars flex min-w-0 flex-1 flex-col gap-1.5"
             >
-                {rows.map((row) => (
+                {rows.map((row, index) => (
                     <div
                         key={row.stars}
                         className="flex items-center gap-2 text-[13px] text-muted-foreground tabular-nums"
@@ -62,10 +68,13 @@ export default function RatingOverview({
                         <span className="w-2.5">{row.stars}</span>
                         <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#1c1e21]">
                             <span
-                                className="block h-full rounded-full bg-brand"
-                                style={{
-                                    width: `${(row.count / total) * 100}%`,
-                                }}
+                                className="mp-bar block h-full rounded-full bg-brand"
+                                style={
+                                    {
+                                        width: `${(row.count / total) * 100}%`,
+                                        '--i': index,
+                                    } as CSSProperties
+                                }
                             />
                         </span>
                         <span className="w-4.5 text-right">{row.count}</span>

@@ -52,12 +52,16 @@ export default function SegmentedControl<T extends string>({
         buttons.current[next]?.focus();
     };
 
+    const chosen = options.findIndex((option) => option.value === value);
+    // The track's padding: the fill sits inside it, one option wide.
+    const inset = tone === 'brand' ? '0.125rem' : '0.25rem';
+
     return (
         <div
             role="radiogroup"
             aria-label={label}
             className={cn(
-                'flex w-full gap-0.5 rounded-full',
+                'relative flex w-full gap-0.5 rounded-full',
                 tone === 'white'
                     ? 'p-1 shadow-[inset_0_0_0_1px_var(--field)]'
                     : tone === 'fill'
@@ -66,6 +70,26 @@ export default function SegmentedControl<T extends string>({
                 className,
             )}
         >
+            {/* The chosen one's look, sliding from an option to the other. */}
+            <span
+                aria-hidden="true"
+                className={cn(
+                    'pointer-events-none absolute rounded-full transition-[translate,opacity] duration-340 ease-ios motion-reduce:transition-none',
+                    tone === 'white'
+                        ? 'bg-foreground shadow-[0_2px_6px_0_rgba(0,0,0,0.3)] in-[.trainer-area]:bg-transparent in-[.trainer-area]:shadow-[inset_0_0_0_1.5px_var(--brand)]'
+                        : tone === 'fill'
+                          ? 'bg-primary'
+                          : 'shadow-[inset_0_0_0_1.5px_var(--brand)]',
+                    chosen < 0 && 'opacity-0',
+                )}
+                style={{
+                    top: inset,
+                    bottom: inset,
+                    left: inset,
+                    width: `calc((100% - 2 * ${inset} - ${(options.length - 1) * 2}px) / ${options.length})`,
+                    translate: `calc(${Math.max(chosen, 0)} * (100% + 2px)) 0`,
+                }}
+            />
             {options.map((option, index) => {
                 const checked = option.value === value;
 
@@ -82,13 +106,13 @@ export default function SegmentedControl<T extends string>({
                         onClick={() => onValueChange(option.value)}
                         onKeyDown={(event) => move(event, index)}
                         className={cn(
-                            'min-w-0 flex-1 truncate rounded-full px-3 text-[15px] text-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                            'relative min-w-0 flex-1 truncate rounded-full px-3 text-[15px] text-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
                             tone === 'white'
                                 ? // The trainer area has no white buttons: turquoise outline there.
-                                  'min-h-9 font-semibold aria-checked:bg-foreground aria-checked:text-background aria-checked:shadow-[0_2px_6px_0_rgba(0,0,0,0.3)] in-[.trainer-area]:aria-checked:bg-transparent in-[.trainer-area]:aria-checked:text-brand in-[.trainer-area]:aria-checked:shadow-[inset_0_0_0_1.5px_var(--brand)]'
+                                  'min-h-9 font-semibold aria-checked:text-background in-[.trainer-area]:aria-checked:text-brand'
                                 : tone === 'fill'
-                                  ? 'min-h-10 font-semibold aria-checked:bg-primary aria-checked:text-primary-foreground'
-                                  : 'min-h-10 font-normal aria-checked:font-semibold aria-checked:text-brand aria-checked:shadow-[inset_0_0_0_1.5px_var(--brand)]',
+                                  ? 'min-h-10 font-semibold aria-checked:text-primary-foreground'
+                                  : 'min-h-10 font-normal aria-checked:font-semibold aria-checked:text-brand',
                         )}
                     >
                         {option.label}

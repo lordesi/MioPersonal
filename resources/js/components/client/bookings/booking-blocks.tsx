@@ -14,6 +14,7 @@ import type { BadgeTone } from '@/components/mp/area-bits';
 import DarkDialog from '@/components/mp/dark-dialog';
 import { Initials } from '@/components/trainer/ui/bits';
 import { useCancelBooking } from '@/hooks/use-cancel-booking';
+import { useInView } from '@/lib/motion';
 import {
     dateBlockParts,
     formatDateLong,
@@ -476,6 +477,8 @@ export function PackageCard({
     renewHref: string;
 }) {
     const percent = pack.total > 0 ? (pack.done / pack.total) * 100 : 0;
+    // The sessions done fill the bar when it comes on screen.
+    const [barRef, barShown] = useInView<HTMLSpanElement>();
 
     return (
         <div className={cn(carbCardClassName, 'flex flex-col gap-3 p-4')}>
@@ -497,15 +500,17 @@ export function PackageCard({
                 </Link>
             </div>
             <span
+                ref={barRef}
+                data-shown={barShown || undefined}
                 role="progressbar"
                 aria-label={`${pack.done} sedute fatte su ${pack.total}`}
                 aria-valuemin={0}
                 aria-valuemax={pack.total}
                 aria-valuenow={pack.done}
-                className="block h-1.5 overflow-hidden rounded-full bg-[#26282c]"
+                className="mp-bars block h-1.5 overflow-hidden rounded-full bg-[#26282c]"
             >
                 <span
-                    className="block h-full rounded-full bg-brand"
+                    className="mp-bar block h-full rounded-full bg-brand"
                     style={{ width: `${percent}%` }}
                 />
             </span>

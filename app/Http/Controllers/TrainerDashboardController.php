@@ -9,6 +9,7 @@ use App\Models\TrainerProfile;
 use App\Models\User;
 use App\Support\ClientBookingData;
 use App\Support\OpenPackages;
+use App\Support\Stats;
 use App\Support\TrainerBookingRequests;
 use App\Support\TrainerPastSessions;
 use App\Support\TrainerSessions;
@@ -16,7 +17,6 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -263,7 +263,7 @@ class TrainerDashboardController extends Controller
     }
 
     /**
-     * "Visite al profilo" and "Sedute prenotate" (confirmed sessions starting
+     * "Visitatori del profilo" (different people) and "Sedute prenotate" (confirmed sessions starting
      * in the period) with the same numbers of the period just before, for
      * the change in percent.
      *
@@ -278,10 +278,10 @@ class TrainerDashboardController extends Controller
         $beforeFrom = $from->subDays($days);
         $beforeTo = $from->subDay();
 
-        $views = fn (CarbonImmutable $a, CarbonImmutable $b) => (int) DB::table('trainer_profile_views')
-            ->where('trainer_profile_id', $profile->id)
-            ->whereBetween('day', [$a->toDateString(), $b->toDateString()])
-            ->sum('views');
+        // "Visitatori del profilo": each person once in the period, however many times they opened it.
+        $views = fn (CarbonImmutable $a, CarbonImmutable $b) => Stats::uniqueVisitors(
+            'trainer_profile_visitors', $profile->id, $a->toDateString(), $b->toDateString(),
+        );
 
         $sessions = fn (CarbonImmutable $a, CarbonImmutable $b) => $profile->bookings()
             ->where('status', BookingStatus::Confirmed)
