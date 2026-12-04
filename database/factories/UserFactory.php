@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\AdminRole;
 use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -85,10 +86,11 @@ class UserFactory extends Factory
     /**
      * Indicate that the user is part of the MioPersonal team.
      */
-    public function admin(): static
+    public function admin(AdminRole $adminRole = AdminRole::SuperAdmin): static
     {
         return $this->state(fn (array $attributes) => [
             'role' => UserRole::Admin,
+            'admin_role' => $adminRole,
         ]);
     }
 }

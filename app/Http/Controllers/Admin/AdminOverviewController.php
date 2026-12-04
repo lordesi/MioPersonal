@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\AdminPermission;
 use App\Enums\BookingStatus;
 use App\Enums\TrainerProfileStatus;
 use App\Enums\UserRole;
@@ -12,12 +13,19 @@ use App\Models\Booking;
 use App\Models\GymProfile;
 use App\Models\TrainerProfile;
 use App\Models\User;
+use App\Support\Admin\OverviewMetrics;
+use App\Support\Admin\Period;
 use App\Support\TrainerSlots;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** "Panoramica": what to do today and the main numbers of the platform. */
+/**
+ * "Panoramica": what to do today, the main numbers of the platform in a
+ * period (App\Support\Admin\OverviewMetrics, ?periodo=…) with their charts,
+ * and the last actions of the team. Each member sees the parts of their role.
+ */
 class AdminOverviewController extends Controller
 {
     use BuildsAdminArea;
@@ -31,9 +39,12 @@ class AdminOverviewController extends Controller
     /** "Ultime azioni del team". */
     private const ACTIVITY_LINES = 8;
 
-    public function __invoke(): Response
+    public function __invoke(Request $request): Response
     {
         $area = $this->adminArea();
+        $period = Period::fromRequest($request);
+        /** @var User $admin */
+        $admin = $request->user();
         $weekAgo = now()->subDays(7);
 
         // The oldest profile still waiting for the team.
@@ -73,7 +84,9 @@ class AdminOverviewController extends Controller
                 'bookingsLastWeek' => Booking::query()->whereBetween('created_at', [now()->subDays(14), $weekAgo])->count(),
                 ...self::answerRates(),
             ],
-            'activity' => AdminActivity::query()
+            'metrics' => (new OverviewMetrics($period))->all(),
+            // Only for who can open the "Registro attività".
+            'activity' => ! $admin->adminCan(AdminPermission::ViewAuditLog) ? [] : AdminActivity::query()
                 ->with('admin')
                 ->latest('id')
                 ->limit(self::ACTIVITY_LINES)

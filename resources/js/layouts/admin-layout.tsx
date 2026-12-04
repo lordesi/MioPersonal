@@ -5,6 +5,7 @@ import type { AdminSection } from '@/components/layout/admin-nav';
 import {
     AdminMobileNav,
     AdminSidebar,
+    adminSectionGroup,
     adminSectionTitle,
 } from '@/components/layout/admin-nav';
 import { users } from '@/routes/admin';
@@ -36,8 +37,14 @@ export default function AdminLayout({
         unreadMessages: adminArea?.unreadMessages ?? 0,
         openProblems: adminArea?.openProblems ?? 0,
         openReports: adminArea?.openReports ?? 0,
+        role: adminArea?.role ?? null,
+        roleLabel: adminArea?.roleLabel ?? null,
+        permissions: adminArea?.permissions ?? [],
     };
+    // The box searches users and bookings: not for who can't see them.
+    const canSearch = area.permissions.includes('users.view');
     const title = adminSectionTitle(section);
+    const group = adminSectionGroup(section);
 
     return (
         <div className="flex min-h-screen bg-secondary">
@@ -51,37 +58,46 @@ export default function AdminLayout({
                 <AdminMobileNav current={section} area={area} />
 
                 <header className="flex h-16 items-center gap-4 border-b bg-background px-4 lg:px-8">
-                    <h1 className="text-xl font-bold tracking-tight">
-                        {title}
-                    </h1>
+                    <div className="flex min-w-0 flex-col">
+                        {group && (
+                            <span className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+                                {group}
+                            </span>
+                        )}
+                        <h1 className="truncate text-lg leading-6 font-semibold tracking-tight">
+                            {title}
+                        </h1>
+                    </div>
                     {/* Users by name or email; "#1048" opens that booking (AdminUsersController). */}
-                    <Form
-                        action={users()}
-                        options={{ preserveState: false }}
-                        className="ml-auto hidden md:flex"
-                    >
-                        <label className="flex h-10 w-90 items-center gap-2 rounded-lg border border-input bg-background px-3">
-                            <Search
-                                aria-hidden="true"
-                                className="size-4 text-muted-foreground"
-                            />
-                            <span className="sr-only">Cerca</span>
-                            <input
-                                type="search"
-                                name="cerca"
-                                defaultValue={
-                                    typeof search === 'number'
-                                        ? `#${search}`
-                                        : (search ?? '')
-                                }
-                                placeholder="Cerca utenti, trainer, prenotazioni (#1048)…"
-                                className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground md:text-sm"
-                            />
-                        </label>
-                    </Form>
+                    {canSearch && (
+                        <Form
+                            action={users()}
+                            options={{ preserveState: false }}
+                            className="ml-auto hidden md:flex"
+                        >
+                            <label className="flex h-9 w-90 items-center gap-2 rounded-lg border bg-secondary/60 px-3 focus-within:border-foreground/40 focus-within:bg-background">
+                                <Search
+                                    aria-hidden="true"
+                                    className="size-4 text-muted-foreground"
+                                />
+                                <span className="sr-only">Cerca</span>
+                                <input
+                                    type="search"
+                                    name="cerca"
+                                    defaultValue={
+                                        typeof search === 'number'
+                                            ? `#${search}`
+                                            : (search ?? '')
+                                    }
+                                    placeholder="Cerca utenti, trainer, prenotazioni (#1048)…"
+                                    className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground md:text-sm"
+                                />
+                            </label>
+                        </Form>
+                    )}
                 </header>
 
-                <main className="flex flex-1 flex-col gap-5 px-4 pt-6 pb-12 lg:px-8">
+                <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-6 px-4 pt-6 pb-16 lg:px-8">
                     {children}
                 </main>
             </div>

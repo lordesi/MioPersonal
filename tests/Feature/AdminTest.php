@@ -79,7 +79,7 @@ class AdminTest extends TestCase
         }
     }
 
-    public function test_settings_list_the_team_and_the_activity_log()
+    public function test_settings_list_the_team_with_their_roles()
     {
         $admin = User::factory()->admin()->create(['name' => 'Giulia Team']);
         // Added later, first in alphabetical order.
@@ -92,7 +92,11 @@ class AdminTest extends TestCase
                 ->has('team', 2)
                 ->where('team.0.name', 'Andrea Rossi')
                 ->where('team.1.name', 'Giulia Team')
-                ->has('activity', 0)
+                ->where('team.1.role', 'super_admin')
+                ->where('team.1.isMe', true)
+                ->has('roles', 4)
+                ->where('canManageTeam', true)
+                ->missing('activity')
                 ->missing('defaults')
             );
     }
@@ -188,7 +192,7 @@ class AdminTest extends TestCase
 
     public function test_admins_confirm_the_password_every_3_hours()
     {
-        $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $admin = User::factory()->admin()->create();
 
         // be(), not actingAs(): the TestCase override would confirm it already.
         $this->be($admin)->get(route('admin.overview'))->assertRedirect(route('password.confirm'));
