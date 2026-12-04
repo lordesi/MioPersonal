@@ -414,7 +414,7 @@ export default function AreaTabBar({
                 onPointerMove={move}
                 onPointerUp={release}
                 onPointerCancel={release}
-                className="pointer-events-auto relative flex min-h-16 w-full max-w-105 touch-pan-y gap-0.5 rounded-full border border-[#edeef014] bg-glass p-1 shadow-[inset_0_1px_0_0_rgba(237,238,240,0.08),0_8px_32px_-8px_rgba(0,0,0,0.7)] backdrop-blur-[24px] backdrop-saturate-[1.8] select-none [-webkit-touch-callout:none] [view-transition-name:mp-tab-bar]"
+                className="mp-tab-bar pointer-events-auto relative flex min-h-16 w-full max-w-105 touch-pan-y gap-0.5 rounded-full border border-[#edeef014] bg-glass p-1 shadow-[inset_0_1px_0_0_rgba(237,238,240,0.08),0_8px_32px_-8px_rgba(0,0,0,0.7)] backdrop-blur-[24px] backdrop-saturate-[1.8] select-none [-webkit-touch-callout:none] [view-transition-name:mp-tab-bar]"
             >
                 <span
                     ref={fill}

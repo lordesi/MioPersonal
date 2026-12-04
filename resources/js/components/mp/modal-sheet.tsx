@@ -1,6 +1,7 @@
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { ChevronLeft, X } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { darkOverlayClassName } from '@/components/mp/dark-dialog';
 import { cn } from '@/lib/utils';
 
 type ModalSheetProps = {
@@ -39,7 +40,7 @@ export default function ModalSheet({
     return (
         <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
             <DialogPrimitive.Portal>
-                <DialogPrimitive.Overlay className="theme-dark fixed inset-0 z-50 bg-black/60! backdrop-blur-[6px] data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+                <DialogPrimitive.Overlay className={darkOverlayClassName} />
                 <DialogPrimitive.Content
                     // Each window has a visible title; no description.
                     aria-describedby={undefined}

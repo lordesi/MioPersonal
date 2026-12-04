@@ -16,7 +16,9 @@ import { CountPill } from '@/components/mp/area-bits';
 import ConfirmDialog from '@/components/shared/confirm-dialog';
 import { Initials } from '@/components/trainer/ui/bits';
 import { clearConversation, pinConversation } from '@/lib/chat';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { formatDayShort, formatTime } from '@/lib/format';
+import { slideNavigation } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import type { ChatConversation } from '@/types';
 
@@ -145,6 +147,8 @@ function Row({
     onClear?: () => void;
 }) {
     const actionsPx = ACTION_PX * (onClear ? 2 : 1);
+    // On phones the chat slides in over the list, like a messaging app.
+    const isMobile = useIsMobile();
     // Where the buttons show: on the right (-1, row swiped left) or on the left (1).
     const [side, setSide] = useState<-1 | 1>(-1);
     // The row following the finger; null when it rests.
@@ -325,6 +329,7 @@ function Row({
             <Link
                 href={href}
                 preserveScroll
+                viewTransition={isMobile ? slideNavigation('push') : undefined}
                 aria-current={active ? 'page' : undefined}
                 onPointerDown={onPointerDown}
                 onPointerMove={onPointerMove}

@@ -84,7 +84,7 @@ class AdminActivityLogTest extends TestCase
         $this->assertSame(['report.removed'], $this->actions());
     }
 
-    public function test_the_overview_shows_the_latest_lines_and_settings_all_of_them()
+    public function test_the_overview_shows_the_latest_lines_and_the_log_all_of_them()
     {
         $this->actingAs($this->admin);
         foreach (range(1, 10) as $number) {
@@ -98,7 +98,12 @@ class AdminActivityLogTest extends TestCase
                 ->where('activity.0.adminName', 'Giulia Team')
             );
 
-        $this->get(route('admin.settings'))
-            ->assertInertia(fn (Assert $page) => $page->has('activity', 10));
+        $this->get(route('admin.audit'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/audit')
+                ->has('activity.rows', 10)
+                ->where('activity.total', 10)
+                ->where('activity.rows.0.ipAddress', '127.0.0.1')
+            );
     }
 }

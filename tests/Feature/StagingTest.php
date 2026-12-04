@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\AdminRole;
 use App\Enums\UserRole;
 use App\Models\User;
 use App\Support\Staging;
@@ -112,7 +113,11 @@ class StagingTest extends TestCase
         $this->seed(StagingSeeder::class);
         $this->seed(StagingSeeder::class);
 
-        $this->assertSame(UserRole::Admin, User::where('email', 'admin@staging.miopersonal.test')->firstOrFail()->role);
+        $admin = User::where('email', 'admin@staging.miopersonal.test')->firstOrFail();
+        $this->assertSame(UserRole::Admin, $admin->role);
+        // With a role, or /admin would answer 403.
+        $this->assertSame(AdminRole::SuperAdmin, $admin->admin_role);
+        $this->assertNull(User::where('email', 'cliente@staging.miopersonal.test')->firstOrFail()->admin_role);
         $this->assertSame(1, User::where('email', 'cliente@staging.miopersonal.test')->count());
     }
 }

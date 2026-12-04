@@ -1,19 +1,25 @@
 <?php
 
 use App\Http\Controllers\AccountSettingsController;
+use App\Http\Controllers\Admin\AdminAnalyticsController;
+use App\Http\Controllers\Admin\AdminAuditLogController;
 use App\Http\Controllers\Admin\AdminBookingsController;
 use App\Http\Controllers\Admin\AdminCatalogController;
 use App\Http\Controllers\Admin\AdminCityController;
 use App\Http\Controllers\Admin\AdminDisciplineController;
 use App\Http\Controllers\Admin\AdminEventsController;
+use App\Http\Controllers\Admin\AdminFinancialsController;
 use App\Http\Controllers\Admin\AdminGymVerificationController;
 use App\Http\Controllers\Admin\AdminMessagesController;
+use App\Http\Controllers\Admin\AdminMetricsApiController;
 use App\Http\Controllers\Admin\AdminOverviewController;
 use App\Http\Controllers\Admin\AdminProblemsController;
 use App\Http\Controllers\Admin\AdminReportsController;
 use App\Http\Controllers\Admin\AdminReviewsController;
 use App\Http\Controllers\Admin\AdminSettingsController;
 use App\Http\Controllers\Admin\AdminStatsController;
+use App\Http\Controllers\Admin\AdminTeamController;
+use App\Http\Controllers\Admin\AdminTrainersController;
 use App\Http\Controllers\Admin\AdminUsersController;
 use App\Http\Controllers\Admin\AdminUserStatusController;
 use App\Http\Controllers\Admin\AdminVerificationController;
@@ -569,37 +575,63 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
 });
 
-// Only for the MioPersonal team: give access with `php artisan admin:grant {email}`.
+// Only for the MioPersonal team: give access with `php artisan admin:grant {email} --role=…`.
 // password.confirm: the password is asked again every 3 hours (auth.password_timeout),
 // so a stolen session or "Ricordami" cookie alone doesn't open the admin area.
+// Every route asks for a permission of the role (App\Enums\AdminPermission, `admin.can`),
+// checked on the server at each request: the hidden menus and buttons are only a courtesy.
 Route::middleware(['auth', 'verified', 'admin', 'password.confirm'])->prefix('admin')->name('admin.')->group(function () {
-    Route::get('/', AdminOverviewController::class)->name('overview');
-    Route::get('statistiche', AdminStatsController::class)->name('stats');
-    Route::get('verifica', AdminVerificationController::class)->name('verification');
-    Route::post('verifica/{profile}/decisione', [AdminVerificationController::class, 'decide'])->name('verification.decide');
-    // Certificates are private: only with the temporary link of the page.
-    Route::get('verifica/attestati/{document}', [AdminVerificationController::class, 'certificate'])
-        ->middleware('signed')
-        ->name('verification.certificate');
-    Route::middleware('feature:gyms')->group(function () {
-        Route::get('verifica-palestre', AdminGymVerificationController::class)->name('gym-verification');
-        Route::post('verifica-palestre/{gym}/decisione', [AdminGymVerificationController::class, 'decide'])->whereNumber('gym')->name('gym-verification.decide');
+    Route::get('/', AdminOverviewController::class)->middleware('admin.can:overview.view')->name('overview');
+
+    // "Analisi", "Statistiche" and "Finanze": numbers only, also for the analysts.
+    Route::middleware('admin.can:analytics.view')->group(function () {
+        Route::get('analisi', AdminAnalyticsController::class)->name('analytics');
+        Route::get('statistiche', AdminStatsController::class)->name('stats');
     });
-    Route::get('messaggi', AdminMessagesController::class)->name('messages');
-    // "Segna come letto" / "Segna come da leggere".
-    Route::post('messaggi/{message}/letto', [AdminMessagesController::class, 'markRead'])->whereNumber('message')->name('messages.read');
-    Route::delete('messaggi/{message}/letto', [AdminMessagesController::class, 'markUnread'])->whereNumber('message')->name('messages.unread');
-    // "Problemi segnalati": "Segna come risolto" / "Riapri"; screenshots only with the temporary link of the page.
-    Route::get('problemi', AdminProblemsController::class)->name('problems');
-    Route::post('problemi/{report}/risolto', [AdminProblemsController::class, 'solve'])->whereNumber('report')->name('problems.solve');
-    Route::delete('problemi/{report}/risolto', [AdminProblemsController::class, 'reopen'])->whereNumber('report')->name('problems.reopen');
-    Route::get('problemi/{report}/screenshot', [AdminProblemsController::class, 'screenshot'])
-        ->whereNumber('report')
-        ->middleware('signed')
-        ->name('problems.screenshot');
-    Route::get('prenotazioni', AdminBookingsController::class)->name('bookings');
-    Route::get('utenti', AdminUsersController::class)->name('users');
-    Route::controller(AdminUserStatusController::class)->prefix('utenti/{user}')->whereNumber('user')->name('users.')->group(function () {
+    Route::get('finanze', AdminFinancialsController::class)->middleware('admin.can:financials.view')->name('financials');
+
+    // The same numbers as JSON, for the team's own tools.
+    Route::prefix('api/metriche')->name('api.')->controller(AdminMetricsApiController::class)->group(function () {
+        Route::get('panoramica', 'overview')->middleware('admin.can:overview.view')->name('overview');
+        Route::get('analisi', 'analytics')->middleware('admin.can:analytics.view')->name('analytics');
+        Route::get('finanze', 'financials')->middleware('admin.can:financials.view')->name('financials');
+    });
+
+    Route::middleware('admin.can:profiles.verify')->group(function () {
+        Route::get('verifica', AdminVerificationController::class)->name('verification');
+        Route::post('verifica/{profile}/decisione', [AdminVerificationController::class, 'decide'])->name('verification.decide');
+        // Certificates are private: only with the temporary link of the page.
+        Route::get('verifica/attestati/{document}', [AdminVerificationController::class, 'certificate'])
+            ->middleware('signed')
+            ->name('verification.certificate');
+        Route::middleware('feature:gyms')->group(function () {
+            Route::get('verifica-palestre', AdminGymVerificationController::class)->name('gym-verification');
+            Route::post('verifica-palestre/{gym}/decisione', [AdminGymVerificationController::class, 'decide'])->whereNumber('gym')->name('gym-verification.decide');
+        });
+    });
+
+    Route::middleware('admin.can:support.handle')->group(function () {
+        Route::get('messaggi', AdminMessagesController::class)->name('messages');
+        // "Segna come letto" / "Segna come da leggere".
+        Route::post('messaggi/{message}/letto', [AdminMessagesController::class, 'markRead'])->whereNumber('message')->name('messages.read');
+        Route::delete('messaggi/{message}/letto', [AdminMessagesController::class, 'markUnread'])->whereNumber('message')->name('messages.unread');
+        // "Problemi segnalati": "Segna come risolto" / "Riapri"; screenshots only with the temporary link of the page.
+        Route::get('problemi', AdminProblemsController::class)->name('problems');
+        Route::post('problemi/{report}/risolto', [AdminProblemsController::class, 'solve'])->whereNumber('report')->name('problems.solve');
+        Route::delete('problemi/{report}/risolto', [AdminProblemsController::class, 'reopen'])->whereNumber('report')->name('problems.reopen');
+        Route::get('problemi/{report}/screenshot', [AdminProblemsController::class, 'screenshot'])
+            ->whereNumber('report')
+            ->middleware('signed')
+            ->name('problems.screenshot');
+    });
+
+    // Names, emails and bookings: not for the analysts.
+    Route::middleware('admin.can:users.view')->group(function () {
+        Route::get('prenotazioni', AdminBookingsController::class)->name('bookings');
+        Route::get('utenti', AdminUsersController::class)->name('users');
+        Route::get('trainer', AdminTrainersController::class)->name('trainers');
+    });
+    Route::controller(AdminUserStatusController::class)->prefix('utenti/{user}')->whereNumber('user')->name('users.')->middleware('admin.can:users.manage')->group(function () {
         Route::post('sospeso', 'suspend')->name('suspend');
         Route::delete('sospeso', 'reactivate')->name('reactivate');
         // Deleted for good 30 days later (users:purge-deleted).
@@ -608,27 +640,40 @@ Route::middleware(['auth', 'verified', 'admin', 'password.confirm'])->prefix('ad
         // "Chiudi il profilo" done by the team: the account stays, as a client.
         Route::delete('profilo-trainer', 'deleteTrainerProfile')->name('trainer-profile');
     });
-    // "Segnalazioni": "Rimuovi" hides a review (profiles: the team acts from "Utenti"), "Ignora" closes it.
-    Route::get('segnalazioni', AdminReportsController::class)->name('reports');
-    Route::post('segnalazioni/{report}/esito', [AdminReportsController::class, 'resolve'])->whereNumber('report')->name('reports.resolve');
-    Route::get('recensioni', AdminReviewsController::class)->name('reviews');
-    // "Nascondi" / "Mostra di nuovo": off the trainer's profile and average, or back.
-    Route::post('recensioni/{review}/nascosta', [AdminReviewsController::class, 'hide'])->whereNumber('review')->name('reviews.hide');
-    Route::delete('recensioni/{review}/nascosta', [AdminReviewsController::class, 'show'])->whereNumber('review')->name('reviews.show');
-    Route::middleware('feature:events')->group(function () {
-        Route::get('eventi', AdminEventsController::class)->name('events');
-        // "Nascondi" / "Mostra di nuovo": off the lists and its page, or back.
-        Route::post('eventi/{event}/nascosto', [AdminEventsController::class, 'hide'])->whereNumber('event')->name('events.hide');
-        Route::delete('eventi/{event}/nascosto', [AdminEventsController::class, 'show'])->whereNumber('event')->name('events.unhide');
+
+    Route::middleware('admin.can:content.moderate')->group(function () {
+        // "Segnalazioni": "Rimuovi" hides a review (profiles: the team acts from "Utenti"), "Ignora" closes it.
+        Route::get('segnalazioni', AdminReportsController::class)->name('reports');
+        Route::post('segnalazioni/{report}/esito', [AdminReportsController::class, 'resolve'])->whereNumber('report')->name('reports.resolve');
+        Route::get('recensioni', AdminReviewsController::class)->name('reviews');
+        // "Nascondi" / "Mostra di nuovo": off the trainer's profile and average, or back.
+        Route::post('recensioni/{review}/nascosta', [AdminReviewsController::class, 'hide'])->whereNumber('review')->name('reviews.hide');
+        Route::delete('recensioni/{review}/nascosta', [AdminReviewsController::class, 'show'])->whereNumber('review')->name('reviews.show');
+        Route::middleware('feature:events')->group(function () {
+            Route::get('eventi', AdminEventsController::class)->name('events');
+            // "Nascondi" / "Mostra di nuovo": off the lists and its page, or back.
+            Route::post('eventi/{event}/nascosto', [AdminEventsController::class, 'hide'])->whereNumber('event')->name('events.hide');
+            Route::delete('eventi/{event}/nascosto', [AdminEventsController::class, 'show'])->whereNumber('event')->name('events.unhide');
+        });
     });
-    Route::get('discipline-e-zone', AdminCatalogController::class)->name('catalog');
-    // Disciplines and cities are hidden, never deleted (trainers may use them).
-    Route::post('discipline', [AdminDisciplineController::class, 'store'])->name('disciplines.store');
-    Route::patch('discipline/{discipline}', [AdminDisciplineController::class, 'update'])->name('disciplines.update');
-    Route::post('discipline/{discipline}/sposta', [AdminDisciplineController::class, 'move'])->name('disciplines.move');
-    Route::post('citta', [AdminCityController::class, 'store'])->name('cities.store');
-    Route::patch('citta/{city}', [AdminCityController::class, 'update'])->name('cities.update');
-    Route::get('impostazioni', AdminSettingsController::class)->name('settings');
+
+    Route::middleware('admin.can:catalog.manage')->group(function () {
+        Route::get('discipline-e-zone', AdminCatalogController::class)->name('catalog');
+        // Disciplines and cities are hidden, never deleted (trainers may use them).
+        Route::post('discipline', [AdminDisciplineController::class, 'store'])->name('disciplines.store');
+        Route::patch('discipline/{discipline}', [AdminDisciplineController::class, 'update'])->name('disciplines.update');
+        Route::post('discipline/{discipline}/sposta', [AdminDisciplineController::class, 'move'])->name('disciplines.move');
+        Route::post('citta', [AdminCityController::class, 'store'])->name('cities.store');
+        Route::patch('citta/{city}', [AdminCityController::class, 'update'])->name('cities.update');
+    });
+
+    Route::get('registro', AdminAuditLogController::class)->middleware('admin.can:audit.view')->name('audit');
+    // Everyone sees the team and the roles; only a super admin changes them.
+    Route::get('impostazioni', AdminSettingsController::class)->middleware('admin.can:overview.view')->name('settings');
+    Route::patch('team/{user}/ruolo', [AdminTeamController::class, 'updateRole'])
+        ->whereNumber('user')
+        ->middleware(['admin.can:team.manage', 'throttle:20,1'])
+        ->name('team.role');
 });
 
 require __DIR__.'/settings.php';

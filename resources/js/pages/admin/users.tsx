@@ -10,6 +10,7 @@ import {
     formatRating,
 } from '@/lib/format';
 import { users } from '@/routes/admin';
+import { useAdminCan } from '@/lib/admin-permissions';
 import { reactivate, suspend, trainerProfile } from '@/routes/admin/users';
 import deletion from '@/routes/admin/users/deletion';
 import type { AdminClient, AdminGym, AdminTrainer } from '@/types';
@@ -131,6 +132,8 @@ export default function Users({ clients, trainers, gyms, search }: UsersProps) {
         null,
     );
     const [busy, setBusy] = useState<string | null>(null);
+    // "Assistenza" sees the people, only admins act on them (the server checks too).
+    const canManage = useAdminCan()('users.manage');
 
     const rows = {
         clients: () => clients.map(clientRow),
@@ -312,64 +315,76 @@ export default function Users({ clients, trainers, gyms, search }: UsersProps) {
                                     <StatusBadge row={row} />
                                 </td>
                                 <td className={bodyCell}>
-                                    <span className="flex justify-end gap-1.5">
-                                        {row.deletionAt === null && (
-                                            <Button
-                                                type="button"
-                                                variant="outline"
-                                                size="sm"
-                                                disabled={busy === row.key}
-                                                onClick={() =>
-                                                    send(
-                                                        row,
-                                                        row.suspended
-                                                            ? reactivate(row.id)
-                                                            : suspend(row.id),
-                                                    )
-                                                }
-                                            >
-                                                {row.suspended
-                                                    ? 'Riattiva'
-                                                    : 'Sospendi'}
-                                            </Button>
-                                        )}
-                                        {row.trainer &&
-                                            row.deletionAt === null && (
+                                    {canManage && (
+                                        <span className="flex justify-end gap-1.5">
+                                            {row.deletionAt === null && (
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    size="sm"
+                                                    disabled={busy === row.key}
+                                                    onClick={() =>
+                                                        send(
+                                                            row,
+                                                            row.suspended
+                                                                ? reactivate(
+                                                                      row.id,
+                                                                  )
+                                                                : suspend(
+                                                                      row.id,
+                                                                  ),
+                                                        )
+                                                    }
+                                                >
+                                                    {row.suspended
+                                                        ? 'Riattiva'
+                                                        : 'Sospendi'}
+                                                </Button>
+                                            )}
+                                            {row.trainer &&
+                                                row.deletionAt === null && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            setProfileToDelete(
+                                                                row,
+                                                            )
+                                                        }
+                                                        className="h-8 px-2.5 text-[13px] whitespace-nowrap underline"
+                                                    >
+                                                        Elimina profilo
+                                                    </button>
+                                                )}
+                                            {row.deletionAt === null ? (
                                                 <button
                                                     type="button"
                                                     onClick={() =>
-                                                        setProfileToDelete(row)
+                                                        setToDelete(row)
                                                     }
-                                                    className="h-8 px-2.5 text-[13px] whitespace-nowrap underline"
+                                                    className="h-8 px-2.5 text-[13px] underline"
                                                 >
-                                                    Elimina profilo
+                                                    Elimina account
                                                 </button>
+                                            ) : (
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    size="sm"
+                                                    disabled={busy === row.key}
+                                                    onClick={() =>
+                                                        send(
+                                                            row,
+                                                            deletion.cancel(
+                                                                row.id,
+                                                            ),
+                                                        )
+                                                    }
+                                                >
+                                                    Annulla eliminazione
+                                                </Button>
                                             )}
-                                        {row.deletionAt === null ? (
-                                            <button
-                                                type="button"
-                                                onClick={() => setToDelete(row)}
-                                                className="h-8 px-2.5 text-[13px] underline"
-                                            >
-                                                Elimina account
-                                            </button>
-                                        ) : (
-                                            <Button
-                                                type="button"
-                                                variant="outline"
-                                                size="sm"
-                                                disabled={busy === row.key}
-                                                onClick={() =>
-                                                    send(
-                                                        row,
-                                                        deletion.cancel(row.id),
-                                                    )
-                                                }
-                                            >
-                                                Annulla eliminazione
-                                            </Button>
-                                        )}
-                                    </span>
+                                        </span>
+                                    )}
                                 </td>
                             </tr>
                         ))}

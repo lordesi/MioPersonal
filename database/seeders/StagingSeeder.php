@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\AdminRole;
 use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Database\Seeder;
@@ -26,6 +27,8 @@ class StagingSeeder extends Seeder
                 'phone' => '+393331234567',
                 'password' => 'password',
                 'role' => $role,
+                // The staging admin can try every part of /admin, also the roles.
+                'admin_role' => $role === UserRole::Admin ? AdminRole::SuperAdmin : null,
                 'email_verified_at' => now(),
                 'terms_accepted_at' => now(),
                 // Demo accounts: no "Scegli il tuo username" (EnsureUsernameChosen).

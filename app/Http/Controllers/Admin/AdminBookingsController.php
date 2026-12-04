@@ -7,13 +7,15 @@ use App\Enums\BookingStatus;
 use App\Http\Controllers\Admin\Concerns\BuildsAdminArea;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
+use App\Support\Admin\Period;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * "Prenotazioni": the bookings of the platform, the newest first. ?cerca=1048
- * (from the search box, "#1048") shows that one only.
+ * "Prenotazioni": the bookings created in a period (Period, ?periodo=…), the
+ * newest first, with the totals of the period. ?cerca=1048 (from the search
+ * box, "#1048") shows that one only, whenever it was made.
  */
 class AdminBookingsController extends Controller
 {
@@ -25,10 +27,12 @@ class AdminBookingsController extends Controller
     public function __invoke(Request $request): Response
     {
         $id = $request->integer('cerca');
+        $period = Period::fromRequest($request);
+        $inPeriod = fn () => Booking::query()->whereBetween('created_at', $period->between());
 
         $bookings = Booking::query()
             ->with(['client', 'trainerClient', 'trainerProfile.user'])
-            ->when($id > 0, fn ($query) => $query->whereKey($id))
+            ->when($id > 0, fn ($query) => $query->whereKey($id), fn ($query) => $query->whereBetween('created_at', $period->between()))
             ->latest('id')
             ->limit(self::LIMIT)
             ->get();
@@ -36,6 +40,15 @@ class AdminBookingsController extends Controller
         return Inertia::render('admin/bookings', [
             'adminArea' => $this->adminArea(),
             'search' => $id > 0 ? $id : null,
+            'period' => $period->toArray(),
+            // The whole period, also past the first LIMIT rows of the list.
+            'summary' => [
+                'total' => $inPeriod()->count(),
+                'confirmed' => $inPeriod()->whereNotNull('confirmed_at')->count(),
+                'cancelled' => $inPeriod()->where('status', BookingStatus::Cancelled)->count(),
+                'valueCents' => (int) $inPeriod()->whereNotNull('confirmed_at')->where('status', '!=', BookingStatus::Cancelled)->sum('price_cents'),
+                'shown' => min(self::LIMIT, $inPeriod()->count()),
+            ],
             'bookings' => $bookings->map(fn (Booking $booking) => [
                 'id' => $booking->id,
                 // Deleted accounts leave their past bookings without the client.
@@ -44,6 +57,7 @@ class AdminBookingsController extends Controller
                 'start' => $booking->starts_at->toIso8601ZuluString(),
                 'hours' => round($booking->starts_at->diffInMinutes($booking->ends_at) / 60, 1),
                 'serviceName' => $booking->service_name,
+                'priceCents' => $booking->price_cents,
                 'status' => self::status($booking),
                 'expiresAt' => self::status($booking) === 'pending' ? $booking->expires_at?->toIso8601ZuluString() : null,
                 'note' => self::note($booking),
