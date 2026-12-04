@@ -14,6 +14,7 @@ import {
 import { useIsMobile } from '@/hooks/use-mobile';
 import { calendarItems, romeParts } from '@/lib/calendar';
 import type { CalendarItem } from '@/lib/calendar';
+import { forgetSlidingFill } from '@/lib/motion';
 import { calendar } from '@/routes/trainer';
 import type { CalendarEvent, SessionOptions } from '@/types';
 
@@ -66,6 +67,10 @@ export default function Calendar({
 
         return () => window.clearInterval(timer);
     }, []);
+
+    // The turquoise day slides only inside this visit: back on the page,
+    // it starts on the chosen day.
+    useEffect(() => () => forgetSlidingFill('calendar-day'), []);
 
     // The sessions cancelled in this visit stay in the list as "Annullata".
     const [cancelled, setCancelled] = useState<CalendarItem[]>([]);

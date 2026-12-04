@@ -718,6 +718,61 @@
 }
 
 /*
+ * A chat opened on phones (slideNavigation in lib/motion.ts), as in the
+ * messaging apps: the chat comes in from the right over the list, which
+ * moves a little to the left and darkens; back, the other way round. The
+ * tab bar moves with the page under it.
+ */
+html[data-mp-nav] .mp-tab-bar {
+    view-transition-name: none;
+}
+
+html[data-mp-nav='push']::view-transition-old(root) {
+    animation: mp-nav-under-out 380ms var(--ease-ios) both;
+}
+
+html[data-mp-nav='push']::view-transition-new(root) {
+    animation: mp-nav-over-in 380ms var(--ease-ios) both;
+    box-shadow: -12px 0 32px rgba(0, 0, 0, 0.45);
+}
+
+html[data-mp-nav='pop']::view-transition-old(root) {
+    z-index: 1;
+    animation: mp-nav-over-out 320ms var(--ease-ios) both;
+    box-shadow: -12px 0 32px rgba(0, 0, 0, 0.45);
+}
+
+html[data-mp-nav='pop']::view-transition-new(root) {
+    animation: mp-nav-under-in 320ms var(--ease-ios) both;
+}
+
+@keyframes mp-nav-over-in {
+    from {
+        translate: 100% 0;
+    }
+}
+
+@keyframes mp-nav-over-out {
+    to {
+        translate: 100% 0;
+    }
+}
+
+@keyframes mp-nav-under-out {
+    to {
+        translate: -25% 0;
+        filter: brightness(0.6);
+    }
+}
+
+@keyframes mp-nav-under-in {
+    from {
+        translate: -25% 0;
+        filter: brightness(0.6);
+    }
+}
+
+/*
  * The bars (the stars of "Recensioni", the sessions of a package, the
  * stats): they fill from the left the first time they are seen
  * (useInView in lib/motion.ts sets `data-shown`), one after the other
@@ -863,5 +918,29 @@
     ::view-transition-old(root),
     ::view-transition-new(root) {
         animation: none;
+    }
+
+    @keyframes mp-nav-over-in {
+        from {
+            opacity: 0;
+        }
+    }
+
+    @keyframes mp-nav-over-out {
+        to {
+            opacity: 0;
+        }
+    }
+
+    @keyframes mp-nav-under-out {
+        to {
+            opacity: 1;
+        }
+    }
+
+    @keyframes mp-nav-under-in {
+        from {
+            opacity: 1;
+        }
     }
 }
