@@ -24,7 +24,7 @@ class CspReportTest extends TestCase
             'blocked-uri' => 'https://evil.example/x.js?session=secret',
             'source-file' => 'https://miopersonal.it/build/assets/app.js',
             'line-number' => 12,
-            'disposition' => 'report',
+            'disposition' => 'enforce',
             ...$overrides,
         ];
     }
@@ -39,13 +39,23 @@ class CspReportTest extends TestCase
             'source' => 'https://miopersonal.it/build/assets/app.js',
             'line' => 12,
             'sample' => '',
-            'disposition' => 'report',
+            'disposition' => 'enforce',
         ]);
         Log::shouldReceive('channel')->with('csp')->once()->andReturn($logger);
 
         $this->report($this->violation())->assertNoContent();
         // The same violation again (every page load sends it): not logged twice.
         $this->report($this->violation())->assertNoContent();
+    }
+
+    public function test_reports_of_the_report_only_policy_are_logged_too()
+    {
+        // CSP_REPORT_ONLY=true: the same reports, with disposition "report".
+        $logger = Mockery::mock();
+        $logger->shouldReceive('warning')->once()->withArgs(fn ($message, $context) => $context['disposition'] === 'report');
+        Log::shouldReceive('channel')->with('csp')->andReturn($logger);
+
+        $this->report($this->violation(['disposition' => 'report']))->assertNoContent();
     }
 
     public function test_keywords_like_inline_are_kept()

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Vite;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 class SecurityHeadersTest extends TestCase
@@ -23,28 +24,51 @@ class SecurityHeadersTest extends TestCase
             ->assertHeaderMissing('Strict-Transport-Security');
     }
 
-    public function test_html_pages_report_the_full_content_security_policy()
+    /** @return list<string> */
+    private function policies(TestResponse $response): array
+    {
+        return array_values(array_filter($response->headers->all('Content-Security-Policy'), 'is_string'));
+    }
+
+    public function test_html_pages_enforce_the_full_content_security_policy()
     {
         $response = $this->get(route('home'))->assertOk();
-        $policy = (string) $response->headers->get('Content-Security-Policy-Report-Only');
+
+        // Two headers, both applied by the browser: frame-ancestors as before, and the full policy.
+        [$frames, $policy] = $this->policies($response);
+        $this->assertSame("frame-ancestors 'none'", $frames);
+        $response->assertHeaderMissing('Content-Security-Policy-Report-Only');
 
         // The nonce of this request, the one Vite puts on its script tags.
         $this->assertStringContainsString("script-src 'self' 'nonce-".Vite::cspNonce()."'", $policy);
         $this->assertStringContainsString("default-src 'self'", $policy);
         $this->assertStringContainsString("object-src 'none'", $policy);
+        // The violations keep coming to the log.
         $this->assertStringContainsString('report-uri /csp-report', $policy);
-        // What blocks today stays the same.
-        $response->assertHeader('Content-Security-Policy', "frame-ancestors 'none'");
 
         // A new nonce on every request.
-        $next = (string) $this->get(route('home'))->headers->get('Content-Security-Policy-Report-Only');
-        $this->assertNotSame($policy, $next);
+        $this->assertNotSame($policy, $this->policies($this->get(route('home')))[1]);
     }
 
-    public function test_responses_that_are_not_html_have_no_policy_to_report()
+    public function test_csp_report_only_goes_back_to_reporting_without_blocking()
     {
-        $this->get(route('home'), ['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest'])
+        config(['app.csp_report_only' => true]);
+
+        $response = $this->get(route('home'))->assertOk();
+
+        $this->assertSame(["frame-ancestors 'none'"], $this->policies($response));
+        $this->assertStringContainsString(
+            'report-uri /csp-report',
+            (string) $response->headers->get('Content-Security-Policy-Report-Only'),
+        );
+    }
+
+    public function test_responses_that_are_not_html_have_only_the_frame_policy()
+    {
+        $response = $this->get(route('home'), ['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest'])
             ->assertHeaderMissing('Content-Security-Policy-Report-Only');
+
+        $this->assertSame(["frame-ancestors 'none'"], $this->policies($response));
     }
 
     public function test_pages_of_logged_in_users_are_never_cached()

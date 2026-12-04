@@ -136,4 +136,17 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Content-Security-Policy only reported
+    |--------------------------------------------------------------------------
+    |
+    | false: the browser blocks what App\Support\ContentSecurityPolicy doesn't
+    | allow (and reports it). true: Content-Security-Policy-Report-Only, the
+    | way back if something of ours gets blocked (docs/sicurezza.md).
+    |
+    */
+
+    'csp_report_only' => (bool) env('CSP_REPORT_ONLY', false),
+
 ];

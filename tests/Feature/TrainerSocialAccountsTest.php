@@ -12,6 +12,7 @@ use Database\Seeders\CatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Vite;
 use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialUser;
@@ -77,13 +78,19 @@ class TrainerSocialAccountsTest extends TestCase
         $profile = $this->approvedTrainer();
         $this->fakeSocial('tiktok', 'tt-1', 'giuliafit');
 
-        $this->actingAs($profile->user)
+        $response = $this->actingAs($profile->user)
             ->withSession(['trainer_social_popup' => true])
             ->get(route('social.callback', 'tiktok'))
             ->assertOk()
             ->assertViewIs('social.popup-done')
             ->assertSee('trainer-social', false)
             ->assertSee('TikTok collegato: @giuliafit.');
+
+        // Its inline script has the nonce of the Content-Security-Policy, or the browser blocks it.
+        $nonce = Vite::cspNonce();
+        $this->assertNotNull($nonce);
+        $response->assertSee('<script nonce="'.$nonce.'">', false);
+        $this->assertStringContainsString("'nonce-{$nonce}'", (string) $response->headers->all('Content-Security-Policy')[1]);
 
         $this->assertSame('https://www.tiktok.com/@giuliafit', $profile->socialAccounts()->sole()->url);
     }

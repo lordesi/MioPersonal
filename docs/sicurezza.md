@@ -28,14 +28,24 @@ utente), il browser si rifiuterebbe di eseguirlo.
 
 ### A che punto siamo
 
-| Header                                | Cosa fa                                                                         |
-| ------------------------------------- | ------------------------------------------------------------------------------- |
-| `Content-Security-Policy`             | blocca davvero, ma solo `frame-ancestors 'none'` (nessuno ci mette in un frame) |
-| `Content-Security-Policy-Report-Only` | la policy completa: **non blocca nulla**, segnala cosa bloccherebbe             |
+La policy **blocca**. Ogni pagina HTML ha due header `Content-Security-Policy`, e il browser li
+applica tutti e due:
+
+| Header                              | Cosa fa                                                                           |
+| ----------------------------------- | --------------------------------------------------------------------------------- |
+| `Content-Security-Policy` (primo)   | `frame-ancestors 'none'`: nessuno ci mette in un frame (anche su JSON, file, 404) |
+| `Content-Security-Policy` (secondo) | la policy completa: il browser **blocca** quello che non è permesso e lo segnala  |
+
+Prima, dal 21/11/2026, la policy completa era solo `Content-Security-Policy-Report-Only` (non bloccava nulla). Il
+03/12/2026 la verifica: nei log di produzione solo segnalazioni esterne (browser interno di Facebook/Instagram,
+Google Traduttore, un'estensione con `wasm-eval`, una prova a mano), nessuna del nostro codice; in Chrome 0 violazioni
+su 15 pagine pubbliche in produzione e su tutte le pagine dell'area trainer e cliente in locale (chat, calendario,
+scheda cliente, prenotazione), desktop e telefono.
 
 La policy è in [ContentSecurityPolicy](../app/Support/ContentSecurityPolicy.php) e la manda
-[SecurityHeaders](../app/Http/Middleware/SecurityHeaders.php), solo sulle pagine HTML. Ogni richiesta ha il suo
-`nonce`, lo stesso che Vite mette sui suoi tag `<script>` (`Vite::useCspNonce()`).
+[SecurityHeaders](../app/Http/Middleware/SecurityHeaders.php), solo sulle pagine HTML (riconosciute dal
+`Content-Type`: le pagine di errore come la 404 lo ricevono dopo il middleware, quindi hanno solo `frame-ancestors`).
+Ogni richiesta ha il suo `nonce`, lo stesso che Vite mette sui suoi tag `<script>` (`Vite::useCspNonce()`).
 
 Cosa è permesso:
 
@@ -64,22 +74,27 @@ Per leggerle in produzione (via SSH, utente `ploi`):
 tail -n 50 /home/ploi/miopersonal.it/storage/logs/csp-$(date +%F).log
 ```
 
-In locale Herd aggiunge due script inline suoi (`__HERD_EARLY_ERRORS__`) a ogni pagina: in console compaiono come
-avvisi "[Report Only]" e finiscono nel log locale. Sono di Herd, non del sito, e in produzione non ci sono.
+Nel log `disposition` dice `enforce` (bloccato) o `report` (solo segnalato, con `CSP_REPORT_ONLY=true`).
 
-### Dalla segnalazione al blocco
+In locale Herd aggiunge due script inline suoi (`__HERD_EARLY_ERRORS__`) a ogni pagina: il browser li blocca, in
+console compaiono come errori CSP e finiscono nel log locale. Sono di Herd, non del sito, e in produzione non ci sono.
+Per provare il sito senza Herd: `npm run build`, poi `php artisan serve --port=8123`.
 
-1. Lasciare girare la versione Report-Only in produzione almeno una o due settimane, con visite vere da telefoni,
-   desktop e app installata.
-2. Leggere i log: ogni riga è una cosa nostra da permettere (aggiungerla in `ContentSecurityPolicy`) o una cosa
-   estranea (estensioni del browser, script iniettati da Cloudflare) da lasciare fuori.
-3. Quando per qualche giorno non arriva più nulla di nostro: in `SecurityHeaders` mandare la policy come
-   `Content-Security-Policy` (aggiungendo `frame-ancestors 'none'`), **da sola in un deploy**, e controllare subito il
-   sito vero in tutte le aree. Se qualcosa si rompe: `git revert` di quel commit.
+### Se blocca qualcosa di nostro
+
+Sintomo: un pezzo del sito non funziona più (uno script, un'immagine, una connessione) e in console c'è
+`Refused to … because it violates the following Content Security Policy directive`.
+
+- **Per rimediare subito** (senza deploy): nel `.env` del server `CSP_REPORT_ONLY=true`, poi
+  `php artisan optimize` (la configurazione è in cache). La policy torna `Content-Security-Policy-Report-Only`: non
+  blocca nulla e continua a segnalare. `frame-ancestors 'none'` resta.
+- **Per sistemare**: aggiungere la fonte giusta in `ContentSecurityPolicy` con una Pull Request, poi rimettere
+  `CSP_REPORT_ONLY=false` (e `php artisan optimize`).
+- In alternativa, `git revert` della PR che ha acceso il blocco, su un branch e con una Pull Request.
 
 Quando si aggiunge qualcosa al sito:
 
 - **uno script o un servizio esterno nuovo** (mappe, pagamenti, video): aggiungere il suo dominio nella direttiva
-  giusta, altrimenti dopo il passo 3 verrà bloccato;
+  giusta, altrimenti il browser lo blocca;
 - **mai `<script>` inline senza `nonce="{{ Vite::cspNonce() }}"`**, mai `eval()` o `new Function()`;
 - **un `<iframe>`** (YouTube, mappe): serve `frame-src` con il suo dominio.
