@@ -41,13 +41,14 @@ class AdminTeamController extends Controller
 
         DB::transaction(function () use ($user, $role, $before) {
             // Locked: two super admins demoting each other at once can't leave none.
+            // The rows are read and counted here: PostgreSQL refuses FOR UPDATE with count(*).
             $superAdmins = User::query()
                 ->where('role', UserRole::Admin)
                 ->where('admin_role', AdminRole::SuperAdmin)
                 ->lockForUpdate()
-                ->count();
+                ->get(['id']);
 
-            if ($before === AdminRole::SuperAdmin && $superAdmins <= 1) {
+            if ($before === AdminRole::SuperAdmin && count($superAdmins) <= 1) {
                 throw ValidationException::withMessages(['admin_role' => 'Serve almeno un super admin nel team.']);
             }
 
