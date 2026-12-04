@@ -58,6 +58,9 @@ class HealthTest extends TestCase
 
     public function test_the_database_down_is_a_503_without_details()
     {
+        // sqlite or pgsql, depending on the CI job.
+        $testConnection = config('database.default');
+
         config([
             'database.connections.unreachable' => ['driver' => 'sqlite', 'database' => '/missing/dir/none.sqlite', 'prefix' => ''],
             'database.default' => 'unreachable',
@@ -68,7 +71,7 @@ class HealthTest extends TestCase
             $response = $this->withToken(self::TOKEN)->getJson('/health');
         } finally {
             // Back to the test database, which RefreshDatabase rolls back.
-            config(['database.default' => 'sqlite']);
+            config(['database.default' => $testConnection]);
         }
 
         $response->assertStatus(503)->assertJsonPath('status', 'fail')->assertJsonPath('checks.database', 'fail');
@@ -118,7 +121,8 @@ class HealthTest extends TestCase
     public function test_the_heartbeat_carries_the_checks_read_through_the_web_server()
     {
         config(['services.monitor.units' => 'nginx, php8.4-fpm']);
-        Process::fake(['systemctl *' => Process::result("active\nfailed\n")]);
+        // Any command: on Linux it is quoted ('systemctl' 'is-active' …), on Windows it is not.
+        Process::fake(['*' => Process::result("active\nfailed\n")]);
         Http::fake([
             'miopersonal.it/health' => Http::response(['status' => 'ok', 'checks' => ['database' => 'ok', 'redis' => 'ok']]),
             self::HEARTBEAT_URL => Http::response(['ok' => true]),
@@ -134,6 +138,7 @@ class HealthTest extends TestCase
             && $request['web'] === 'ok'
             && $request['checks'] === ['database' => 'ok', 'redis' => 'ok']
             && $request['units'] === ['nginx' => 'ok', 'php8.4-fpm' => 'fail']);
+        Process::assertRan(fn ($process) => str_contains(implode(' ', (array) $process->command), 'is-active'));
     }
 
     public function test_without_the_web_server_the_heartbeat_runs_the_checks_itself()
