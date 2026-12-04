@@ -48,7 +48,7 @@ export default function DarkShell({
     return (
         <div className="theme-dark onboarding-shell flex min-h-dvh flex-col">
             <header className="md:border-b md:border-separator">
-                <div className="mx-auto flex min-h-16 max-w-320 items-center justify-between gap-4 px-4 pt-2.5 md:px-8 md:py-4.5">
+                <div className="mx-auto flex min-h-16 max-w-300 items-center justify-between gap-4 px-4 pt-2.5 md:min-h-22 md:px-8 md:py-4.5">
                     <DarkLogo />
                     {topRight ??
                         (guest && (

@@ -8,11 +8,11 @@ use App\Models\GymProfile;
 use App\Models\User;
 use App\Support\GroupSessionCard;
 use App\Support\GymCourseWeek;
+use App\Support\Stats;
 use App\Support\TrainerSlots;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -57,10 +57,8 @@ class GymDashboardController extends Controller
             'todayLessons' => GymCourseWeek::days($profile, GymCourseWeek::thisMonday())[
                 CarbonImmutable::now(TrainerSlots::TIMEZONE)->dayOfWeekIso - 1
             ]['lessons'],
-            'views' => (int) DB::table('gym_profile_views')
-                ->where('gym_profile_id', $profile->id)
-                ->where('day', '>=', $since)
-                ->sum('views'),
+            // Different people in the last 30 days, however many times they opened it.
+            'views' => Stats::uniqueVisitors('gym_profile_visitors', $profile->id, $since, CarbonImmutable::now(TrainerSlots::TIMEZONE)->toDateString()),
             'pendingCount' => self::awaitingGym($profile)->count(),
         ]);
     }

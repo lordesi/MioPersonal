@@ -9,6 +9,7 @@ use Carbon\CarbonImmutable;
 use Database\Seeders\CatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -37,13 +38,14 @@ class GymShelvesTest extends TestCase
         return $gym;
     }
 
+    /** As many different people as `$views` open the profile on the day. */
     private function visit(GymProfile $gym, int $views, ?CarbonImmutable $day = null): void
     {
-        DB::table('gym_profile_views')->insert([
+        DB::table('gym_profile_visitors')->insert(array_map(fn () => [
             'gym_profile_id' => $gym->id,
             'day' => ($day ?? $this->now)->toDateString(),
-            'views' => $views,
-        ]);
+            'visitor' => Str::random(32),
+        ], range(1, $views)));
     }
 
     private function save(GymProfile $gym, int $times, ?CarbonImmutable $when = null): void

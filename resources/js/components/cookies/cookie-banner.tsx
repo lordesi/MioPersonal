@@ -9,20 +9,15 @@ type CookieBannerProps = {
     /** "Gestisci le preferenze" and "Solo quelli necessari": open "La tua privacy". */
     onManage: () => void;
     disabled?: boolean;
-    /**
-     * False on the legal pages: the banner stays, but the page behind it can
-     * be read (the "Cookie policy" link of the banner leads there).
-     */
-    blocking?: boolean;
 };
 
 const policyLinkClassName =
     'font-semibold text-brand underline underline-offset-3 outline-none hover:text-[#7fe6e7] focus-visible:ring-[3px] focus-visible:ring-ring/50 md:no-underline md:hover:underline';
 
 /**
- * Shown on every page until a choice is made, over the page (lightly
- * dimmed, still visible): it can't be closed with Esc or a tap outside, only
- * with a choice (on the legal pages the page stays usable, see `blocking`).
+ * Shown on every page until a choice is made, at the bottom of the page,
+ * which stays usable behind it (scroll, taps, links): not modal, no veil.
+ * It can't be closed with Esc or a tap outside, only with a choice.
  * "Accetta tutti" saves at once; "Solo quelli necessari" opens "La tua
  * privacy", where "Salva preferenze" saves. A compact sheet on phones, a
  * wide bar at the bottom on desktop.
@@ -31,22 +26,16 @@ export default function CookieBanner({
     onAccept,
     onManage,
     disabled,
-    blocking = true,
 }: CookieBannerProps) {
     return (
-        <DialogPrimitive.Root open modal={blocking}>
+        <DialogPrimitive.Root open modal={false}>
             <DialogPrimitive.Portal>
-                {/* A light veil, no blur: the site stays visible behind. */}
-                <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/20 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
                 <DialogPrimitive.Content
                     aria-describedby="cookie-banner-text"
                     onEscapeKeyDown={(event) => event.preventDefault()}
                     onInteractOutside={(event) => event.preventDefault()}
-                    // No field to focus: the dialog itself, not the first link.
-                    onOpenAutoFocus={(event) => {
-                        event.preventDefault();
-                        (event.currentTarget as HTMLElement | null)?.focus();
-                    }}
+                    // The page stays usable: focus stays where it is.
+                    onOpenAutoFocus={(event) => event.preventDefault()}
                     className="theme-dark fixed inset-x-0 bottom-0 z-50 flex max-h-[70dvh] flex-col gap-4 overflow-y-auto rounded-t-[28px] border border-b-0 border-border bg-background px-5 pt-5 pb-[max(1rem,env(safe-area-inset-bottom))] text-foreground shadow-[0_16px_48px_-8px_rgba(0,0,0,0.75)] outline-none data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom md:inset-x-6 md:bottom-6 md:mx-auto md:max-h-[92dvh] md:max-w-300 md:flex-row md:items-center md:gap-12 md:rounded-[26px] md:border-b md:border-white/10 md:px-10 md:py-8"
                 >
                     <div className="flex min-w-0 flex-1 flex-col gap-1.5 md:gap-3">

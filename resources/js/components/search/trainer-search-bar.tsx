@@ -4,6 +4,7 @@ import {
     ChevronDown,
     DoorOpen,
     Dumbbell,
+    Globe,
     House,
     MapPin,
     Navigation,
@@ -15,7 +16,7 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Fragment, useEffect, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode, Ref } from 'react';
 import CategoryNav from '@/components/mp/category-nav';
 import {
     filterTitleClassName,
@@ -24,6 +25,7 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import { useLocateCity } from '@/hooks/use-locate-city';
 import { groupByCategory } from '@/lib/catalog';
+import { usePresence } from '@/lib/motion';
 import { useMunicipalitySearch } from '@/lib/municipalities';
 import { modesLabel, searchModes } from '@/lib/search';
 import type { SearchMode, SearchOption } from '@/lib/search';
@@ -97,11 +99,58 @@ function useDraft(
     const [draft, setDraft] = useState(value);
     // What is written in "Cosa": resolved on "Cerca" (see `final`).
     const [text, setText] = useState(value.nome ?? '');
+    // What is written in "Dove" and not picked yet: also resolved on "Cerca".
+    const [whereText, setWhereText] = useState('');
+    const whereQuery = normalize(whereText);
+    const municipalities = useMunicipalitySearch(whereText, 6);
+    const whereMatches: WhereRow[] = [
+        ...municipalities.options.map((city) => ({
+            value: city.value,
+            label: city.label,
+            name: city.name,
+            subtitle: 'Comune',
+        })),
+        ...(whereQuery === ''
+            ? []
+            : areas
+                  .filter((area) =>
+                      normalize(area.label)
+                          .split(/[\s']+/)
+                          .some((word) => word.startsWith(whereQuery)),
+                  )
+                  .slice(0, 3)
+                  .map((area) => ({
+                      value: area.value,
+                      label: area.label,
+                      name: area.label,
+                      subtitle: area.value.startsWith('provincia/')
+                          ? 'Provincia'
+                          : 'Regione',
+                  }))),
+    ];
     const update = (changes: Partial<SearchDraft>) =>
         setDraft((current) => ({ ...current, ...changes }));
-    const located = useLocateCity(cities, (city) =>
-        update({ city: { slug: city.value, name: city.label } }),
-    );
+    const located = useLocateCity(cities, (city) => {
+        update({ city: { slug: city.value, name: city.label } });
+        setWhereText('');
+    });
+
+    /**
+     * "Dove" written but not picked: the place with that very name, or
+     * else the first suggestion. Nothing found yet: the city chosen before.
+     */
+    const whereFinal = ((): SearchDraft['city'] => {
+        const place =
+            whereQuery === ''
+                ? undefined
+                : (whereMatches.find(
+                      (row) =>
+                          normalize(row.name) === whereQuery ||
+                          normalize(row.label) === whereQuery,
+                  ) ?? whereMatches[0]);
+
+        return place ? { slug: place.value, name: place.label } : draft.city;
+    })();
 
     /**
      * The search to send: a discipline or a goal written in full is chosen
@@ -114,14 +163,15 @@ function useDraft(
             (option) => normalize(option.label) === name,
         );
         const goal = goals.find((option) => normalize(option.label) === name);
+        const base = { ...draft, city: whereFinal };
 
         if (words === '') {
-            return { ...draft, nome: null };
+            return { ...base, nome: null };
         }
 
         if (discipline) {
             return {
-                ...draft,
+                ...base,
                 nome: null,
                 disciplina: [
                     ...new Set([...draft.disciplina, discipline.value]),
@@ -131,13 +181,13 @@ function useDraft(
 
         if (goal) {
             return {
-                ...draft,
+                ...base,
                 nome: null,
                 obiettivo: [...new Set([...draft.obiettivo, goal.value])],
             };
         }
 
-        return { ...draft, nome: words };
+        return { ...base, nome: words };
     })();
 
     /** A suggestion picked: the words were only there to find it. */
@@ -149,6 +199,7 @@ function useDraft(
     const clear = () => {
         setDraft(emptyDraft);
         setText('');
+        setWhereText('');
     };
 
     const whatLabels = [
@@ -171,11 +222,16 @@ function useDraft(
         clear,
         text,
         setText,
+        whereText,
+        setWhereText,
+        whereMatches,
+        municipalities,
         final,
         located,
         whatLabels,
         goals,
         areas,
+        cities,
     };
 }
 
@@ -202,6 +258,23 @@ export default function TrainerSearchBar(props: TrainerSearchBarProps) {
 /* Phones                                                              */
 /* ------------------------------------------------------------------ */
 
+/**
+ * The pill's place on the screen, as the clip-path the panel grows from
+ * (app.css, `.mp-search-panel`): the panel covers the whole screen, so the
+ * pill's distance from each edge.
+ */
+function clipFrom(element: HTMLElement | null): string | undefined {
+    if (!element) {
+        return undefined;
+    }
+
+    const box = element.getBoundingClientRect();
+    const width = document.documentElement.clientWidth;
+    const height = window.innerHeight;
+
+    return `inset(${box.top}px ${width - box.right}px ${height - box.bottom}px ${box.left}px round ${box.height / 2}px)`;
+}
+
 function MobileSearch({
     value,
     disciplines,
@@ -212,6 +285,21 @@ function MobileSearch({
     filters,
 }: TrainerSearchBarProps) {
     const [open, setOpen] = useState(false);
+    // Each opening starts again from the search in the address bar.
+    const [openings, setOpenings] = useState(0);
+    const [from, setFrom] = useState<string>();
+    const pill = useRef<HTMLButtonElement>(null);
+
+    // Measured on each change: the panel grows from the pill and goes back into it.
+    const changeOpen = (next: boolean) => {
+        setFrom(clipFrom(pill.current));
+
+        if (next) {
+            setOpenings((count) => count + 1);
+        }
+
+        setOpen(next);
+    };
     const summary = [
         ...useDraft(value, disciplines, cities, goals, areas).whatLabels,
         ...(value.city ? [value.city.name] : []),
@@ -220,8 +308,11 @@ function MobileSearch({
     return (
         <div className="flex flex-col pt-16 md:hidden">
             <div className="mx-4 mt-3.5 flex items-center gap-2.5">
-                <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
-                    <DialogPrimitive.Trigger className="flex h-14 min-w-0 flex-1 items-center justify-center gap-2.5 rounded-full border border-border bg-card px-5 text-[17px] font-semibold text-foreground shadow-[inset_0_1px_0_0_rgba(237,238,240,0.06),0_8px_24px_0_rgba(0,0,0,0.4)] outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <DialogPrimitive.Root open={open} onOpenChange={changeOpen}>
+                    <DialogPrimitive.Trigger
+                        ref={pill}
+                        className="flex h-14 min-w-0 flex-1 items-center justify-center gap-2.5 rounded-full border border-border bg-card px-5 text-[17px] font-semibold text-foreground shadow-[inset_0_1px_0_0_rgba(237,238,240,0.06),0_8px_24px_0_rgba(0,0,0,0.4)] outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
                         <Search
                             aria-hidden="true"
                             className="size-5 shrink-0 text-brand"
@@ -232,16 +323,17 @@ function MobileSearch({
                         </span>
                     </DialogPrimitive.Trigger>
                     <DialogPrimitive.Portal>
+                        <DialogPrimitive.Overlay className="mp-fade fixed inset-0 z-45 bg-black/50" />
                         <MobilePanel
-                            // Opened again: from the search in the address bar.
-                            key={String(open)}
+                            key={openings}
+                            from={from}
                             value={value}
                             disciplines={disciplines}
                             goals={goals}
                             cities={cities}
                             areas={areas}
                             onSearch={(draft) => {
-                                setOpen(false);
+                                changeOpen(false);
                                 onSearch(draft);
                             }}
                         />
@@ -270,15 +362,27 @@ function MobilePanel({
     cities,
     areas,
     onSearch,
-}: Omit<TrainerSearchBarProps, 'filters'>) {
+    from,
+    ref,
+}: Omit<TrainerSearchBarProps, 'filters'> & {
+    /** The pill's place, the shape the panel grows from (see clipFrom). */
+    from?: string;
+    /**
+     * Given by Dialog.Portal: it waits for the closing animation of this
+     * element before removing it.
+     */
+    ref?: Ref<HTMLDivElement>;
+}) {
     const state = useDraft(value, disciplines, cities, goals, areas);
     const { draft } = state;
     const [section, setSection] = useState<Section>('cosa');
 
     return (
         <DialogPrimitive.Content
+            ref={ref}
             aria-describedby={undefined}
-            className="theme-dark fixed inset-0 z-50 flex flex-col overflow-y-auto overscroll-contain bg-background pb-30 text-foreground outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-bottom-4"
+            style={{ '--mp-search-from': from } as CSSProperties}
+            className="mp-search-panel theme-dark fixed inset-0 z-50 flex flex-col overflow-y-auto overscroll-contain bg-background pb-30 text-foreground outline-none"
         >
             <DialogPrimitive.Title className="sr-only">
                 Cerca un personal trainer
@@ -291,7 +395,7 @@ function MobilePanel({
                 />
                 <DialogPrimitive.Close
                     aria-label="Chiudi"
-                    className="ml-auto flex size-11 shrink-0 items-center justify-center rounded-full bg-card text-foreground outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
+                    className="ml-auto flex size-11 shrink-0 press items-center justify-center rounded-full bg-card text-foreground outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
                 >
                     <X aria-hidden="true" className="size-5" />
                 </DialogPrimitive.Close>
@@ -311,12 +415,15 @@ function MobilePanel({
 
             {section === 'dove' ? (
                 <PanelCard title="Dove?">
-                    <WhereContent state={state} />
+                    <WhereContent
+                        state={state}
+                        onSubmit={() => onSearch(state.final)}
+                    />
                 </PanelCard>
             ) : (
                 <SectionRow
                     label="Dove"
-                    value={draft.city?.name ?? 'Città o zona'}
+                    value={state.final.city?.name ?? 'Città o zona'}
                     onClick={() => setSection('dove')}
                 />
             )}
@@ -377,7 +484,7 @@ function SectionRow({
         <button
             type="button"
             onClick={onClick}
-            className="mx-4 mt-2.5 flex h-15 items-center justify-between gap-4 rounded-2xl bg-card px-5 text-base outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
+            className="mx-4 mt-2.5 flex h-15 items-center justify-between gap-4 rounded-2xl bg-card px-5 text-base transition-colors outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
         >
             <span className="text-muted-foreground">{label}</span>
             <span className="truncate font-semibold">{value}</span>
@@ -391,7 +498,7 @@ function SubmitButton({ onClick }: { onClick: () => void }) {
         <button
             type="button"
             onClick={onClick}
-            className="inline-flex h-14 shrink-0 items-center gap-2.5 rounded-full bg-brand px-7 text-lg font-semibold text-[#0a0a0a] shadow-[0_8px_24px_0_rgba(66,215,217,0.28)] transition-colors outline-none hover:bg-[#7fe6e7] focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            className="inline-flex h-14 shrink-0 press items-center gap-2.5 rounded-full bg-brand px-7 text-lg font-semibold text-[#0a0a0a] shadow-[0_8px_24px_0_rgba(66,215,217,0.28)] outline-none hover:bg-[#7fe6e7] focus-visible:ring-[3px] focus-visible:ring-ring/50"
         >
             <Search aria-hidden="true" className="size-5" strokeWidth={2.2} />
             Cerca
@@ -458,7 +565,7 @@ function SuggestionRow({
  * `secondary` grey, so it shows on the black and in the panels alike.
  */
 const fieldClassName =
-    'flex h-12.5 items-center gap-3 rounded-[14px] border border-transparent bg-secondary px-4 focus-within:border-brand';
+    'flex h-12.5 items-center gap-3 rounded-[14px] border border-transparent bg-secondary px-4 transition-colors duration-150 focus-within:border-brand';
 
 /** The field of "Cosa": a discipline, a goal or a trainer's name. */
 function WhatField({
@@ -612,7 +719,10 @@ function MobileWhat({
                     >
                         <ChevronDown
                             aria-hidden="true"
-                            className={cn('size-5', more && 'rotate-180')}
+                            className={cn(
+                                'size-5 transition-transform duration-200 ease-out-soft',
+                                more && 'rotate-180',
+                            )}
                         />
                     </button>
                 </>
@@ -621,43 +731,51 @@ function MobileWhat({
     );
 }
 
-/** The rows of "Dove": a municipality (from the server), a province or a region. */
-type WhereRow = { value: string; label: string; subtitle: string };
+/** The most searched cities, shown in "Dove" before anything is written. */
+const POPULAR_CITIES = [
+    'roma',
+    'milano',
+    'firenze',
+    'napoli',
+    'torino',
+    'bologna',
+];
+
+/**
+ * The rows of "Dove": a municipality (from the server), a province or a
+ * region. `name` = without the "(MI)", to match what is written.
+ */
+type WhereRow = {
+    value: string;
+    label: string;
+    name: string;
+    subtitle: string;
+};
 
 /**
  * "Dove": one of the ~7,900 municipalities (asked to the server while
  * typing), a province or a region, or the closest capital to the position.
+ * Enter searches, with the place written (see `whereFinal`).
  */
-function WhereContent({ state }: { state: Draft }) {
-    const { draft, update, located, areas } = state;
-    const [text, setText] = useState('');
+function WhereContent({
+    state,
+    onSubmit,
+}: {
+    state: Draft;
+    onSubmit: () => void;
+}) {
+    const { draft, update, located, municipalities: search } = state;
+    const popular = POPULAR_CITIES.flatMap(
+        (slug) => state.cities.find((city) => city.value === slug) ?? [],
+    );
+    const text = state.whereText;
+    const setText = state.setWhereText;
     const query = normalize(text);
-    const search = useMunicipalitySearch(text, 6);
-    const areaMatches =
-        query === ''
-            ? []
-            : areas
-                  .filter((area) =>
-                      normalize(area.label)
-                          .split(/[\s']+/)
-                          .some((word) => word.startsWith(query)),
-                  )
-                  .slice(0, 3);
-    const matches: WhereRow[] = [
-        ...search.options.map((city) => ({
-            value: city.value,
-            label: city.label,
-            subtitle: 'Comune',
-        })),
-        ...areaMatches.map((area) => ({
-            value: area.value,
-            label: area.label,
-            subtitle: area.value.startsWith('provincia/')
-                ? 'Provincia'
-                : 'Regione',
-        })),
-    ];
-    const waiting = query !== '' && search.loading && areaMatches.length === 0;
+    const matches = state.whereMatches;
+    const waiting =
+        query !== '' &&
+        search.loading &&
+        !matches.some((row) => row.subtitle !== 'Comune');
 
     return (
         <div className="flex flex-col">
@@ -673,10 +791,26 @@ function WhereContent({ state }: { state: Draft }) {
                     placeholder="Comune, provincia o regione"
                     value={text}
                     onChange={(event) => setText(event.target.value)}
+                    onKeyDown={(event) => {
+                        if (event.key === 'Enter') {
+                            event.preventDefault();
+                            onSubmit();
+                        }
+                    }}
+                    enterKeyHint="search"
                     className="min-w-0 flex-1 bg-transparent text-[17px] text-foreground outline-none placeholder:text-muted-foreground"
                 />
             </label>
             <div className="mt-3 flex flex-col">
+                {query === '' && (
+                    <SuggestionRow
+                        selected={draft.city === null}
+                        icon={<Globe aria-hidden="true" className="size-5.5" />}
+                        title="Tutta Italia"
+                        subtitle="Cerca ovunque"
+                        onClick={() => update({ city: null })}
+                    />
+                )}
                 <SuggestionRow
                     brand
                     icon={
@@ -699,17 +833,53 @@ function WhereContent({ state }: { state: Draft }) {
                         {located.error}
                     </p>
                 )}
-                {draft.city && query === '' && (
-                    <SuggestionRow
-                        selected
-                        icon={
-                            <MapPin aria-hidden="true" className="size-5.5" />
-                        }
-                        title={draft.city.name}
-                        subtitle="Tocca per cercare in tutta Italia"
-                        onClick={() => update({ city: null })}
-                    />
+                {/* The city chosen, when it isn't among the popular ones. */}
+                {draft.city &&
+                    query === '' &&
+                    !popular.some(
+                        (city) => city.value === draft.city?.slug,
+                    ) && (
+                        <SuggestionRow
+                            selected
+                            icon={
+                                <MapPin
+                                    aria-hidden="true"
+                                    className="size-5.5"
+                                />
+                            }
+                            title={draft.city.name}
+                            subtitle="Scelta"
+                            onClick={() => {}}
+                        />
+                    )}
+                {query === '' && popular.length > 0 && (
+                    <p className="pt-3 pb-1 text-sm font-semibold text-muted-foreground">
+                        Le più cercate
+                    </p>
                 )}
+                {query === '' &&
+                    popular.map((city) => (
+                        <SuggestionRow
+                            key={city.value}
+                            selected={draft.city?.slug === city.value}
+                            icon={
+                                <MapPin
+                                    aria-hidden="true"
+                                    className="size-5.5"
+                                />
+                            }
+                            title={city.label.replace(/ \([A-Z]{2}\)$/, '')}
+                            subtitle={city.region}
+                            onClick={() =>
+                                update({
+                                    city: {
+                                        slug: city.value,
+                                        name: city.label,
+                                    },
+                                })
+                            }
+                        />
+                    ))}
                 {matches.map((place) => (
                     <SuggestionRow
                         key={place.value}
@@ -825,6 +995,35 @@ function DesktopSearch({
     const { draft } = state;
     const [open, setOpen] = useState<Section | null>(null);
     const ref = useRef<HTMLDivElement>(null);
+    // The panel stays a moment after closing, to leave with an animation.
+    const panel = usePresence(open, 140);
+    const panelState = panel.leaving ? 'closed' : 'open';
+    /**
+     * The grey fill behind the open part of the bar (as on Airbnb): it
+     * slides from a part to the other; `slide` false when it just appears.
+     */
+    const [fill, setFill] = useState({ x: 0, width: 0, slide: false });
+
+    const toggleSegment = (id: Section, button: HTMLElement) => {
+        const next = open === id ? null : id;
+
+        if (next) {
+            const bar = button.closest('[data-search-bar]');
+            const box = button.getBoundingClientRect();
+            // From the inside of the bar's outline, where the fill starts.
+            const start =
+                (bar?.getBoundingClientRect().left ?? 0) +
+                (bar?.clientLeft ?? 0);
+
+            setFill({
+                x: box.left - start,
+                width: box.width,
+                slide: open !== null,
+            });
+        }
+
+        setOpen(next);
+    };
 
     // A click outside or Esc closes the panel.
     useEffect(() => {
@@ -872,8 +1071,8 @@ function DesktopSearch({
         {
             id: 'dove',
             label: 'Dove',
-            value: draft.city?.name ?? 'Città o zona',
-            empty: draft.city === null,
+            value: state.final.city?.name ?? 'Città o zona',
+            empty: state.final.city === null,
         },
         {
             id: 'modalita',
@@ -885,6 +1084,17 @@ function DesktopSearch({
 
     return (
         <div className={cn('hidden md:block', !hero && 'pt-22')}>
+            {/* The page dims a little under the open panel; a click on it closes. */}
+            {panel.value && (
+                <div
+                    aria-hidden="true"
+                    data-state={panelState}
+                    className={cn(
+                        'mp-fade fixed inset-0 bg-black/40',
+                        hero ? 'z-25' : 'z-9',
+                    )}
+                />
+            )}
             <div
                 ref={ref}
                 role="search"
@@ -895,13 +1105,28 @@ function DesktopSearch({
                 )}
             >
                 <div
+                    data-search-bar
                     className={cn(
-                        'flex items-center rounded-full p-1.5',
+                        'relative flex items-center rounded-full p-1.5',
                         hero
                             ? 'bg-[rgba(18,19,21,0.86)] shadow-[0_20px_60px_rgba(0,0,0,0.5)] backdrop-blur-xl'
                             : 'border border-border bg-card shadow-[inset_0_1px_0_0_rgba(237,238,240,0.06),0_16px_40px_rgba(0,0,0,0.5)]',
                     )}
                 >
+                    <span
+                        aria-hidden="true"
+                        className={cn(
+                            'absolute top-1.5 left-0 h-15 rounded-full bg-secondary shadow-[0_6px_18px_rgba(0,0,0,0.4)] ease-ios motion-reduce:transition-none',
+                            fill.slide
+                                ? 'transition-[translate,width,opacity,scale] duration-340'
+                                : 'transition-[opacity,scale] duration-220',
+                            open === null && 'scale-95 opacity-0',
+                        )}
+                        style={{
+                            translate: `${fill.x}px 0`,
+                            width: fill.width,
+                        }}
+                    />
                     {segments.map((segment) => (
                         <div
                             key={segment.id}
@@ -910,16 +1135,16 @@ function DesktopSearch({
                             <button
                                 type="button"
                                 aria-expanded={open === segment.id}
-                                onClick={() =>
-                                    setOpen(
-                                        open === segment.id ? null : segment.id,
+                                onClick={(event) =>
+                                    toggleSegment(
+                                        segment.id,
+                                        event.currentTarget,
                                     )
                                 }
                                 className={cn(
-                                    'flex h-15 min-w-0 flex-1 flex-col justify-center gap-0.5 rounded-full px-5.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                                    open === segment.id
-                                        ? 'bg-secondary shadow-[0_6px_18px_rgba(0,0,0,0.4)]'
-                                        : 'hover:bg-secondary/60',
+                                    'flex h-15 min-w-0 flex-1 flex-col justify-center gap-0.5 rounded-full px-5.5 text-left transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                                    open !== segment.id &&
+                                        'hover:bg-secondary/60',
                                 )}
                             >
                                 <span className="text-xs font-bold tracking-[0.08em] uppercase">
@@ -937,17 +1162,28 @@ function DesktopSearch({
                                 </span>
                             </button>
                             {/* "Dove" opens right under its own part of the bar. */}
-                            {segment.id === 'dove' && open === 'dove' && (
-                                // The bar's padding: 6px below the segment.
-                                <DesktopPanel
-                                    className={cn(
-                                        'left-0 w-110 p-6',
-                                        hero ? upward : 'top-[calc(100%+18px)]',
-                                    )}
-                                >
-                                    <WhereContent state={state} />
-                                </DesktopPanel>
-                            )}
+                            {segment.id === 'dove' &&
+                                panel.value === 'dove' && (
+                                    // The bar's padding: 6px below the segment.
+                                    <DesktopPanel
+                                        state={panelState}
+                                        upward={hero}
+                                        className={cn(
+                                            'left-0 w-110 p-6',
+                                            hero
+                                                ? upward
+                                                : 'top-[calc(100%+18px)]',
+                                        )}
+                                    >
+                                        <WhereContent
+                                            state={state}
+                                            onSubmit={() => {
+                                                setOpen(null);
+                                                onSearch(state.final);
+                                            }}
+                                        />
+                                    </DesktopPanel>
+                                )}
                         </div>
                     ))}
                     <SubmitButton
@@ -958,18 +1194,23 @@ function DesktopSearch({
                     />
                 </div>
 
-                {open === 'cosa' && (
+                {panel.value === 'cosa' && (
                     <DesktopPanel
+                        state={panelState}
+                        upward={hero}
                         className={cn(
-                            'max-h-[calc(100dvh-12rem)] overflow-y-auto overscroll-contain p-7',
+                            // Scrolls, but without a visible scrollbar.
+                            'max-h-[calc(100dvh-12rem)] [scrollbar-width:none] overflow-y-auto overscroll-contain p-7 [&::-webkit-scrollbar]:hidden',
                             hero ? `inset-x-0 ${upward}` : 'inset-x-8',
                         )}
                     >
                         <DesktopWhat state={state} disciplines={disciplines} />
                     </DesktopPanel>
                 )}
-                {open === 'modalita' && (
+                {panel.value === 'modalita' && (
                     <DesktopPanel
+                        state={panelState}
+                        upward={hero}
                         className={cn(
                             'w-110 p-6',
                             hero ? `right-0 ${upward}` : 'right-8',
@@ -987,16 +1228,24 @@ function DesktopSearch({
 }
 
 function DesktopPanel({
+    state,
+    upward = false,
     className,
     children,
 }: {
+    /** `closed` while it leaves (usePresence). */
+    state: 'open' | 'closed';
+    /** Opens above the bar (the home's photo): it comes from below. */
+    upward?: boolean;
     className?: string;
     children: ReactNode;
 }) {
     return (
         <div
+            data-state={state}
             className={cn(
-                'absolute top-[calc(100%+12px)] rounded-[30px] border border-border bg-[#141414] shadow-[0_30px_80px_rgba(0,0,0,0.7)]',
+                'mp-pop absolute top-[calc(100%+12px)] rounded-[30px] border border-border bg-[#141414] shadow-[0_30px_80px_rgba(0,0,0,0.7)]',
+                upward ? 'origin-bottom [--mp-pop-y:6px]' : 'origin-top',
                 className,
             )}
         >

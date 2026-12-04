@@ -73,12 +73,8 @@ final class TrainerShelves
         $since = $now->subDays(self::TREND_DAYS);
         $published = TrainerProfile::query()->published()->pluck('id')->all();
 
-        $views = DB::table('trainer_profile_views')
-            ->where('day', '>=', $since->toDateString())
-            ->whereIn('trainer_profile_id', $published)
-            ->groupBy('trainer_profile_id')
-            ->selectRaw('trainer_profile_id, sum(views) as total')
-            ->pluck('total', 'trainer_profile_id');
+        // Different people per profile: opening it again doesn't count.
+        $views = Stats::uniqueVisitorsByProfile('trainer_profile_visitors', $since->toDateString(), $now->setTimezone(TrainerSlots::TIMEZONE)->toDateString(), $published);
 
         $requests = DB::table('bookings')
             ->where('created_at', '>=', $since)

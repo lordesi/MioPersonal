@@ -37,6 +37,47 @@ class SentryScrubberTest extends TestCase
         $this->assertSame('Booking confirmed', $info->getMessage());
     }
 
+    public function test_the_secret_codes_in_the_addresses_never_reach_sentry()
+    {
+        $event = Event::createEvent();
+        $event->setRequest([
+            'url' => 'https://miopersonal.it/impostazioni/email/conferma/42/a1b2c3?expires=1700000000&signature=deadbeef',
+            'method' => 'GET',
+            'query_string' => 'expires=1700000000&signature=deadbeef',
+            'headers' => ['referer' => ['https://miopersonal.it/invito/AbCd1234/accedi'], 'user-agent' => ['Mozilla/5.0']],
+        ]);
+        $event->setBreadcrumb([
+            new Breadcrumb(Breadcrumb::LEVEL_INFO, Breadcrumb::TYPE_HTTP, 'http', null, ['url' => 'https://oauth2.googleapis.com/token?code=4/0Ab&state=xyz']),
+            new Breadcrumb(Breadcrumb::LEVEL_INFO, Breadcrumb::TYPE_DEFAULT, 'log.info', 'Link opened: /email/verify/42/a1b2c3'),
+        ]);
+
+        $scrubbed = SentryScrubber::beforeSend($event);
+
+        $this->assertSame([
+            'url' => 'https://miopersonal.it/impostazioni/email/conferma/[Filtered]/[Filtered]?expires=1700000000&signature=[Filtered]',
+            'method' => 'GET',
+            'query_string' => 'expires=1700000000&signature=[Filtered]',
+            'headers' => ['referer' => ['https://miopersonal.it/invito/[Filtered]/accedi'], 'user-agent' => ['Mozilla/5.0']],
+        ], $scrubbed?->getRequest());
+
+        [$http, $log] = $scrubbed->getBreadcrumbs();
+        $this->assertSame('https://oauth2.googleapis.com/token?code=[Filtered]&state=[Filtered]', $http->getMetadata()['url']);
+        $this->assertSame('Link opened: /email/verify/[Filtered]/[Filtered]', $log->getMessage());
+    }
+
+    public function test_the_other_addresses_are_left_as_they_are()
+    {
+        foreach ([
+            'https://miopersonal.it/trainer/giulia-rossi?giorno=2026-12-04',
+            '/email/verify',
+            '/prenotazioni/12/invito',
+            '/area-trainer/clienti/3/invito-nascosto',
+            '/cerca?q=pilates&new_email=x',
+        ] as $url) {
+            $this->assertSame($url, SentryScrubber::scrubUrl($url));
+        }
+    }
+
     public function test_other_errors_are_left_as_they_are()
     {
         $exception = new \RuntimeException('The photo could not be stored.');

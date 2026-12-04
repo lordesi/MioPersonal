@@ -72,7 +72,7 @@ export default function StatsBlock({
 
     const metrics = [
         {
-            label: 'Visite al profilo',
+            label: 'Visitatori del profilo',
             value: stats.views.toLocaleString('it-IT'),
             delta: percentChange(stats.views, stats.viewsBefore),
         },
