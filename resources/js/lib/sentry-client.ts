@@ -1,4 +1,5 @@
 import { captureException, init } from '@sentry/react';
+import { scrubBreadcrumb, scrubEvent } from '@/lib/sentry-scrub';
 
 /**
  * The part of the error reporter that comes from Sentry: loaded by lib/sentry.ts
@@ -24,6 +25,10 @@ export function start(dsn: string): void {
             'Failed to fetch dynamically imported module',
         ],
         denyUrls: [/^chrome-extension:\/\//, /^moz-extension:\/\//],
+        // Secret codes in the addresses (password reset, email confirmation,
+        // invitations) and the email in the query string never leave the browser.
+        beforeBreadcrumb: (breadcrumb) => scrubBreadcrumb(breadcrumb),
+        beforeSend: (event) => scrubEvent(event),
     });
 }
 
