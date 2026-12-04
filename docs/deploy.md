@@ -171,6 +171,37 @@ Senza queste variabili il sito funziona: niente script e "—" al posto delle vi
 - Il deploy entra nel server via SSH con l'IP, non con il dominio: la nuvola arancione non lo tocca. Il
   controllo di `/up` dopo il deploy si fa dal server stesso.
 
+## Monitoraggio
+
+Se il sito si ferma, arriva un messaggio su Telegram (🚨 DOWN, ⚠️ DEGRADATO, ✅ ONLINE). Lo manda un
+Cloudflare Worker, nel repository privato `hetzner_uptime_monitor`, che controlla ogni 3 minuti.
+
+**Come funziona.** Il Worker non può chiedere lo stato al sito: Bot Fight Mode blocca le sue richieste
+(403 con `cf-mitigated: challenge`), e il firewall di Hetzner fa entrare solo Cloudflare. Così è il server a
+scrivere al Worker:
+
+1. Ogni minuto lo scheduler lancia `php artisan monitor:heartbeat`. Il comando chiede `/health` a Nginx sul
+   server stesso (passa da Nginx, PHP-FPM, Laravel, PostgreSQL e Redis), legge lo stato dei servizi di
+   `MONITOR_UNITS` e manda tutto al Worker.
+2. Il Worker, ogni 3 minuti, guarda l'ultimo battito e chiede anche `https://miopersonal.it/health` come un
+   visitatore. Un 403 di Cloudflare non conta come guasto; un 52x (Cloudflare non raggiunge il server), un
+   timeout o un 5xx sì.
+3. Allarme dopo **2 controlli di fila** andati male (circa 6 minuti); un solo messaggio per guasto, e uno
+   quando torna tutto a posto. Nessun battito da più di 5 minuti significa server, PHP o cron fermi.
+
+| Cosa                                                         | Dove                                                               |
+| ------------------------------------------------------------ | ------------------------------------------------------------------ |
+| `/health`: `{"status":"ok"}` 200, `degraded` 200, `fail` 503 | `App\Http\Controllers\HealthController`, `App\Support\HealthCheck` |
+| Controlli: database e Redis essenziali; coda, SSR e disco no | `App\Support\HealthCheck`                                          |
+| `MONITOR_HEARTBEAT_URL`, `MONITOR_TOKEN`, `MONITOR_UNITS`    | `.env` del server; `MONITOR_TOKEN` è lo stesso salvato nel Worker  |
+| Telegram e soglie                                            | Worker: secret `TELEGRAM_*` e `wrangler.jsonc` del monitor         |
+
+- Chiunque vede solo `status`. Con `Authorization: Bearer <MONITOR_TOKEN>` si vede anche quale controllo è
+  fallito: solo nomi e `ok`/`fail`, mai errori, host o query (quelli finiscono nel log).
+- Senza `MONITOR_HEARTBEAT_URL` il comando non manda niente: in locale e nei test non serve.
+- Se cambiate `MONITOR_TOKEN`, cambiatelo **anche** nel Worker (`npx wrangler secret put MONITOR_TOKEN`),
+  altrimenti dopo 5 minuti arriva l'allarme "nessun segnale dal server".
+
 ## Backup automatici
 
 Ogni notte alle 02:30 UTC lo scheduler lancia [`scripts/backup.sh`](../scripts/backup.sh) (solo in
