@@ -382,12 +382,12 @@ function MobilePanel({
             ref={ref}
             aria-describedby={undefined}
             style={{ '--mp-search-from': from } as CSSProperties}
-            className="mp-search-panel theme-dark fixed inset-0 z-50 flex flex-col overflow-y-auto overscroll-contain bg-background pb-30 text-foreground outline-none"
+            className="mp-search-panel theme-dark fixed inset-0 z-50 flex flex-col overflow-hidden bg-background pb-28 text-foreground outline-none"
         >
             <DialogPrimitive.Title className="sr-only">
                 Cerca un personal trainer
             </DialogPrimitive.Title>
-            <div className="flex items-start pt-5 pr-3 pl-2">
+            <div className="flex shrink-0 items-start pt-5 pr-3 pl-2">
                 <CategoryNav
                     current="trainer"
                     city={draft.city?.slug ?? null}
@@ -402,7 +402,15 @@ function MobilePanel({
             </div>
 
             {section === 'cosa' ? (
-                <PanelCard title="Cosa?">
+                <PanelCard
+                    title="Cosa?"
+                    field={
+                        <WhatField
+                            text={state.text}
+                            onTextChange={state.setText}
+                        />
+                    }
+                >
                     <MobileWhat state={state} disciplines={disciplines} />
                 </PanelCard>
             ) : (
@@ -414,9 +422,18 @@ function MobilePanel({
             )}
 
             {section === 'dove' ? (
-                <PanelCard title="Dove?">
+                <PanelCard
+                    title="Dove?"
+                    field={
+                        <WhereField
+                            state={state}
+                            onSubmit={() => onSearch(state.final)}
+                        />
+                    }
+                >
                     <WhereContent
                         state={state}
+                        field={false}
                         onSubmit={() => onSearch(state.final)}
                     />
                 </PanelCard>
@@ -454,19 +471,30 @@ function MobilePanel({
     );
 }
 
+/**
+ * The open part of the phone panel. As tall as its list, but never more than
+ * the screen leaves: then only the list scrolls, under the field, and the
+ * rows of the other parts stay in sight, ready to be tapped.
+ */
 function PanelCard({
     title,
+    field,
     children,
 }: {
     title: string;
+    /** The field to write in: it stays put while the list scrolls. */
+    field?: ReactNode;
     children: ReactNode;
 }) {
     return (
-        <section className="mx-4 mt-6 mb-2">
-            <h2 className="mb-4 text-[28px] leading-[1.15] font-bold tracking-[-0.03em]">
+        <section className="mt-6 mb-2 flex min-h-0 shrink flex-col">
+            <h2 className="mx-4 mb-4 shrink-0 text-[28px] leading-[1.15] font-bold tracking-[-0.03em]">
                 {title}
             </h2>
-            {children}
+            {field && <div className="mx-4 shrink-0">{field}</div>}
+            <div className="min-h-0 shrink [scrollbar-width:none] overflow-y-auto overscroll-contain [mask-image:linear-gradient(to_bottom,transparent,black_8px,black_calc(100%-20px),transparent)] px-4 pt-1 [&::-webkit-scrollbar]:hidden">
+                {children}
+            </div>
         </section>
     );
 }
@@ -484,7 +512,7 @@ function SectionRow({
         <button
             type="button"
             onClick={onClick}
-            className="mx-4 mt-2.5 flex h-15 items-center justify-between gap-4 rounded-2xl bg-card px-5 text-base transition-colors outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
+            className="mx-4 mt-2.5 flex h-15 shrink-0 items-center justify-between gap-4 rounded-2xl bg-card px-5 text-base transition-colors outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
         >
             <span className="text-muted-foreground">{label}</span>
             <span className="truncate font-semibold">{value}</span>
@@ -616,7 +644,7 @@ function MobileWhat({
     state: Draft;
     disciplines: SearchOption[];
 }) {
-    const { draft, pick, located, text, setText } = state;
+    const { draft, pick, located, text } = state;
     const [more, setMore] = useState(false);
     const matches = whatMatches(text, disciplines, state.goals);
     const typing = text.trim() !== '';
@@ -654,8 +682,7 @@ function MobileWhat({
 
     return (
         <>
-            <WhatField text={text} onTextChange={setText} />
-            <p className="mt-6 mb-2 text-[17px] leading-5.5 font-bold">
+            <p className="mt-5 mb-2 text-[17px] leading-5.5 font-bold">
                 Suggerimenti
             </p>
             {!typing && (
@@ -752,25 +779,60 @@ type WhereRow = {
     subtitle: string;
 };
 
-/**
- * "Dove": one of the ~7,900 municipalities (asked to the server while
- * typing), a province or a region, or the closest capital to the position.
- * Enter searches, with the place written (see `whereFinal`).
- */
-function WhereContent({
+/** The field of "Dove". Enter searches, with the place written (see `whereFinal`). */
+function WhereField({
     state,
     onSubmit,
 }: {
     state: Draft;
     onSubmit: () => void;
 }) {
+    return (
+        <label className={fieldClassName}>
+            <MapPin
+                aria-hidden="true"
+                className="size-5 shrink-0 text-muted-foreground"
+            />
+            <input
+                type="text"
+                autoComplete="address-level2"
+                aria-label="Comune, provincia o regione"
+                placeholder="Comune, provincia o regione"
+                value={state.whereText}
+                onChange={(event) => state.setWhereText(event.target.value)}
+                onKeyDown={(event) => {
+                    if (event.key === 'Enter') {
+                        event.preventDefault();
+                        onSubmit();
+                    }
+                }}
+                enterKeyHint="search"
+                className="min-w-0 flex-1 bg-transparent text-[17px] text-foreground outline-none placeholder:text-muted-foreground"
+            />
+        </label>
+    );
+}
+
+/**
+ * "Dove": one of the ~7,900 municipalities (asked to the server while
+ * typing), a province or a region, or the closest capital to the position.
+ */
+function WhereContent({
+    state,
+    onSubmit,
+    field = true,
+}: {
+    state: Draft;
+    onSubmit: () => void;
+    /** False on phones: the panel shows the field above the list. */
+    field?: boolean;
+}) {
     const { draft, update, located, municipalities: search } = state;
     const popular = POPULAR_CITIES.flatMap(
         (slug) => state.cities.find((city) => city.value === slug) ?? [],
     );
-    const text = state.whereText;
     const setText = state.setWhereText;
-    const query = normalize(text);
+    const query = normalize(state.whereText);
     const matches = state.whereMatches;
     const waiting =
         query !== '' &&
@@ -779,28 +841,7 @@ function WhereContent({
 
     return (
         <div className="flex flex-col">
-            <label className={fieldClassName}>
-                <MapPin
-                    aria-hidden="true"
-                    className="size-5 shrink-0 text-muted-foreground"
-                />
-                <input
-                    type="text"
-                    autoComplete="address-level2"
-                    aria-label="Comune, provincia o regione"
-                    placeholder="Comune, provincia o regione"
-                    value={text}
-                    onChange={(event) => setText(event.target.value)}
-                    onKeyDown={(event) => {
-                        if (event.key === 'Enter') {
-                            event.preventDefault();
-                            onSubmit();
-                        }
-                    }}
-                    enterKeyHint="search"
-                    className="min-w-0 flex-1 bg-transparent text-[17px] text-foreground outline-none placeholder:text-muted-foreground"
-                />
-            </label>
+            {field && <WhereField state={state} onSubmit={onSubmit} />}
             <div className="mt-3 flex flex-col">
                 {query === '' && (
                     <SuggestionRow
