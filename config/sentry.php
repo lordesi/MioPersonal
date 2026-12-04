@@ -56,6 +56,12 @@ return [
     // @see: https://docs.sentry.io/platforms/php/guides/laravel/configuration/options/#send_default_pii
     'send_default_pii' => env('SENTRY_SEND_DEFAULT_PII', false),
 
+    // The body of the request never goes to Sentry. Without this the SDK sends
+    // up to ~10 KB of it with every error ('medium'), even with send_default_pii
+    // off: the fields of a form (names, emails, phones, health notes, a new
+    // password) would reach Sentry, against what the privacy policy says.
+    'max_request_body_size' => 'never',
+
     // Configures which data is collected automatically, `null` keeps collecting data based on `send_default_pii`
     'data_collection' => null,
 
