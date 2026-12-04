@@ -320,6 +320,14 @@ Schedule::exec('bash '.escapeshellarg(base_path('scripts/backup.sh')))
     ->runInBackground()
     ->appendOutputTo(storage_path('logs/backup.log'));
 
+// "I'm alive" to the uptime monitor every minute (App\Console\Commands\MonitorHeartbeat):
+// without it for a few minutes, the monitor raises the alarm. In the background: it waits on the network.
+Schedule::command('monitor:heartbeat')
+    ->everyMinute()
+    ->environments(['production'])
+    ->withoutOverlapping(5)
+    ->runInBackground();
+
 // The messages of the Contatti page ("Admin · Messaggi"): the privacy policy keeps them ContactMessage::RETENTION_MONTHS.
 Artisan::command('contact-messages:prune', function () {
     $count = ContactMessage::query()

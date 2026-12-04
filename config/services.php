@@ -41,6 +41,15 @@ return [
         'key' => env('INDEXNOW_KEY'),
     ],
 
+    // The uptime monitor (docs/deploy.md "Monitoraggio"): `monitor:heartbeat` sends the state of
+    // the site to heartbeat_url every minute, and the same token shows the checks of /health.
+    // units: the systemd services of the server to report, comma separated. Empty URL = nothing sent.
+    'monitor' => [
+        'heartbeat_url' => env('MONITOR_HEARTBEAT_URL'),
+        'token' => env('MONITOR_TOKEN'),
+        'units' => env('MONITOR_UNITS', ''),
+    ],
+
     // Visits to the site: the beacon in app.blade.php (analytics_token, public) and the
     // numbers of "Admin · Statistiche" (App\Support\CloudflareAnalytics). See .env.example.
     'cloudflare' => [

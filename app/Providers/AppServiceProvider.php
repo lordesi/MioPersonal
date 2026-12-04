@@ -203,6 +203,8 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('csp-reports', fn (Request $request) => Limit::perMinute(30)->by($request->ip()));
         // /api/disciplines, /api/goals, /api/municipalities: the city field asks while typing (with a pause).
         RateLimiter::for('catalog-api', fn (Request $request) => Limit::perMinute(120)->by($request->ip()));
+        // /health (HealthController) asks the database and Redis: the monitor calls it once a minute.
+        RateLimiter::for('health', fn (Request $request) => Limit::perMinute(30)->by($request->ip()));
     }
 
     /**

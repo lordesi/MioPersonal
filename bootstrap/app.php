@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CspReportController;
+use App\Http\Controllers\HealthController;
 use App\Http\Middleware\EnsureAccountActive;
 use App\Http\Middleware\EnsureFeatureOn;
 use App\Http\Middleware\EnsureSessionCurrent;
@@ -38,6 +39,11 @@ return Application::configure(basePath: dirname(__DIR__))
             Route::post(ContentSecurityPolicy::REPORT_PATH, CspReportController::class)
                 ->middleware('throttle:csp-reports')
                 ->name('csp-report');
+
+            // For the uptime monitor (docs/deploy.md "Monitoraggio"); /up only says Laravel boots.
+            Route::get('/health', HealthController::class)
+                ->middleware('throttle:health')
+                ->name('health');
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
