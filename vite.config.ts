@@ -35,7 +35,9 @@ export default defineConfig({
                 }),
             ],
         }),
-        inertia(),
+        // The SSR server answers only on this machine (Laravel calls it at 127.0.0.1:13714,
+        // config/inertia.php); Inertia's default, 0.0.0.0, would also listen on the public IP.
+        inertia({ ssr: { host: '127.0.0.1' } }),
         react(),
         babel({
             presets: [reactCompilerPreset()],
