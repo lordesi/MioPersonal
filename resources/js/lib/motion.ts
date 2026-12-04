@@ -149,11 +149,20 @@ export function useSlidingFill(active: number, remember?: string) {
             return;
         }
 
+        // The slide is started here (not a CSS transition): a CSS transition
+        // also starts when the fill is placed at once while the browser
+        // swaps the page (view transitions), and the fill would slide in
+        // from the corner every time the page opens.
         const show = (place: string[] | null, instant: boolean) => {
-            if (instant) {
-                element.style.transition = 'none';
-            }
+            const now = getComputedStyle(element);
+            const from = {
+                translate: now.translate,
+                width: now.width,
+                height: now.height,
+                opacity: now.opacity,
+            };
 
+            element.getAnimations().forEach((animation) => animation.cancel());
             element.style.opacity = place ? '1' : '0';
 
             if (place) {
@@ -164,11 +173,30 @@ export function useSlidingFill(active: number, remember?: string) {
                 ] = place;
             }
 
-            if (instant) {
-                // Applied now, before the transition is back.
-                void element.offsetWidth;
-                element.style.transition = '';
+            const to = {
+                translate: element.style.translate,
+                width: element.style.width,
+                height: element.style.height,
+                opacity: element.style.opacity,
+            };
+
+            if (
+                instant ||
+                (Object.keys(to) as (keyof typeof to)[]).every(
+                    (key) => from[key] === to[key],
+                )
+            ) {
+                return;
             }
+
+            const keyframes = prefersReducedMotion()
+                ? [{ opacity: from.opacity }, { opacity: to.opacity }]
+                : [from, to];
+
+            element.animate(keyframes, {
+                duration: DURATION.slow,
+                easing: EASE_IOS,
+            });
         };
 
         const place = (instant: boolean) => {
