@@ -803,17 +803,14 @@ html[data-mp-nav='pop']::view-transition-new(root) {
 
 /*
  * The fill behind the chosen option of a segmented control ("Giorno ·
- * Settimana · Mese"…): placed by useSlidingFill (lib/motion.ts), it slides
- * from an option to the other.
+ * Settimana · Mese"…): placed by useSlidingFill (lib/motion.ts), which also
+ * starts the slide from an option to the other (no CSS transition here).
  */
 .mp-slide-fill {
     position: absolute;
     top: 0;
     left: 0;
     pointer-events: none;
-    transition-property: translate, width, height, opacity;
-    transition-duration: var(--motion-slow);
-    transition-timing-function: var(--ease-ios);
 }
 
 /* Something that takes the place of another ("Scegli un orario" → "Prenota"). */
@@ -909,10 +906,6 @@ html[data-mp-nav='pop']::view-transition-new(root) {
         from {
             opacity: 0;
         }
-    }
-
-    .mp-slide-fill {
-        transition-property: opacity;
     }
 
     ::view-transition-old(root),
