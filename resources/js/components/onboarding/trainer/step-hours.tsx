@@ -25,6 +25,7 @@ import {
     timeLabel,
     weeklyHours,
 } from '@/lib/hours';
+import { darkOverlayClassName } from '@/components/mp/dark-dialog';
 import { cn } from '@/lib/utils';
 import type { BookingRules } from '@/types';
 
@@ -309,7 +310,7 @@ function RangeDialog({
     return (
         <DialogPrimitive.Root open onOpenChange={(open) => !open && onClose()}>
             <DialogPrimitive.Portal>
-                <DialogPrimitive.Overlay className="theme-dark fixed inset-0 z-50 bg-black/55! backdrop-blur-[4px] data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+                <DialogPrimitive.Overlay className={darkOverlayClassName} />
                 <DialogPrimitive.Content
                     aria-describedby={undefined}
                     className="theme-dark fixed inset-x-2 bottom-2 z-50 flex flex-col gap-4.5 rounded-[38px] border border-white/10 bg-[#1c1c1cb8] px-4 pt-2.5 pb-5 text-foreground shadow-[inset_0_1px_0_0_rgba(255,255,255,0.12),0_16px_48px_-8px_rgba(0,0,0,0.75)] backdrop-blur-[24px] backdrop-saturate-[1.8] outline-none data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom md:inset-x-auto md:top-1/2 md:bottom-auto md:left-1/2 md:w-[min(460px,calc(100%-48px))] md:-translate-x-1/2 md:-translate-y-1/2 md:gap-5 md:p-5.5 md:data-[state=closed]:slide-out-to-bottom-0 md:data-[state=closed]:zoom-out-95 md:data-[state=open]:slide-in-from-bottom-0 md:data-[state=open]:zoom-in-95"

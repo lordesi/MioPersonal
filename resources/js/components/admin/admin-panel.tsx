@@ -23,19 +23,22 @@ export default function AdminPanel({
         <section
             aria-labelledby={title ? titleId : undefined}
             className={cn(
-                'flex flex-col gap-3 rounded-[14px] border bg-card p-5',
+                'flex min-w-0 flex-col gap-4 rounded-xl border bg-card p-5',
                 className,
             )}
         >
             {(title || aside) && (
                 <div className="flex items-baseline justify-between gap-3">
                     {title && (
-                        <h2 id={titleId} className="font-semibold">
+                        <h2
+                            id={titleId}
+                            className="text-sm font-semibold tracking-tight"
+                        >
                             {title}
                         </h2>
                     )}
                     {aside && (
-                        <span className="text-[13px] text-muted-foreground tabular-nums">
+                        <span className="text-right text-xs text-muted-foreground tabular-nums">
                             {aside}
                         </span>
                     )}

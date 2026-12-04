@@ -88,9 +88,11 @@ export function KpiTile({
     detail?: ReactNode;
 }) {
     return (
-        <div className="flex flex-col gap-1 rounded-[14px] border bg-card p-4">
-            <span className="text-[13px] text-muted-foreground">{label}</span>
-            <span className="text-[28px] leading-8.5 font-bold tracking-tighter tabular-nums">
+        <div className="flex flex-col gap-1.5 rounded-xl border bg-card p-4">
+            <span className="text-[13px] font-medium text-muted-foreground">
+                {label}
+            </span>
+            <span className="text-[26px] leading-8 font-semibold tracking-tight tabular-nums">
                 {value}
             </span>
             {detail}
@@ -415,7 +417,7 @@ export function Funnel({
                                 )}
                             </span>
                         </div>
-                        <span className="h-2.5 overflow-hidden rounded-full bg-secondary">
+                        <span className="h-2 overflow-hidden rounded-full bg-secondary">
                             <span
                                 className="block h-full rounded-full bg-foreground"
                                 style={{

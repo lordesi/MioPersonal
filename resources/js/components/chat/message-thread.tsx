@@ -59,6 +59,7 @@ import {
 } from '@/lib/chat';
 import { romeParts } from '@/lib/calendar';
 import { formatDateLong, formatDayMonthShort, formatTime } from '@/lib/format';
+import { slideNavigation } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import type { ChatMessage, ChatThread } from '@/types';
 
@@ -409,6 +410,7 @@ export default function MessageThread({
             <header className="flex items-center gap-2 px-4 pt-3 md:px-6 md:pt-4">
                 <Link
                     href={backHref}
+                    viewTransition={slideNavigation('pop')}
                     aria-label="Tutta l’Inbox"
                     className="flex size-11 flex-none items-center justify-center rounded-full bg-[rgba(28,30,33,0.78)] text-foreground backdrop-blur-[16px] outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring md:hidden"
                 >

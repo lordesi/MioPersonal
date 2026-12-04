@@ -10,10 +10,12 @@ use App\Actions\GroupSessions\SendGroupSessionReminders;
 use App\Actions\Trainer\DeleteTrainerProfile;
 use App\Actions\Trainer\RelinkServices;
 use App\Actions\Waitlist\Waitlist;
+use App\Enums\AdminRole;
 use App\Enums\TrainerProfileStatus;
 use App\Enums\UserRole;
 use App\Jobs\SyncBusyTimesJob;
 use App\Jobs\SyncCalendarJob;
+use App\Models\AdminActivity;
 use App\Models\Booking;
 use App\Models\BookingSeries;
 use App\Models\ContactMessage;
@@ -36,7 +38,18 @@ use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Facades\Storage;
 
 // The only way to become an admin: run it on the server for an existing account.
-Artisan::command('admin:grant {email}', function (string $email) {
+// --role: super_admin, admin (default), support or analyst (App\Enums\AdminRole);
+// a super admin can change it later from Admin · Impostazioni.
+Artisan::command('admin:grant {email} {--role=admin}', function (string $email) {
+    $option = $this->option('role');
+    $adminRole = is_string($option) ? AdminRole::tryFrom($option) : null;
+
+    if ($adminRole === null) {
+        $this->error('Unknown role: use one of '.implode(', ', array_column(AdminRole::cases(), 'value')).'.');
+
+        return 1;
+    }
+
     $user = User::where('email', $email)->first();
 
     if ($user === null) {
@@ -54,9 +67,18 @@ Artisan::command('admin:grant {email}', function (string $email) {
     }
 
     $user->role = UserRole::Admin;
+    $user->admin_role = $adminRole;
     $user->save();
 
-    $this->info("{$user->name} can now open /admin.");
+    AdminActivity::create([
+        'admin_id' => null,
+        'action' => AdminActivity::GRANTED_FROM_SERVER,
+        'subject_type' => $user->getMorphClass(),
+        'subject_id' => $user->id,
+        'description' => "{$user->name} aggiunto al team dal server come {$adminRole->label()}",
+    ]);
+
+    $this->info("{$user->name} can now open /admin as {$adminRole->value}.");
 
     return 0;
 })->purpose('Give an existing user access to the admin panel');

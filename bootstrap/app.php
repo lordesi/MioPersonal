@@ -3,6 +3,7 @@
 use App\Http\Controllers\CspReportController;
 use App\Http\Controllers\HealthController;
 use App\Http\Middleware\EnsureAccountActive;
+use App\Http\Middleware\EnsureAdminCan;
 use App\Http\Middleware\EnsureFeatureOn;
 use App\Http\Middleware\EnsureSessionCurrent;
 use App\Http\Middleware\EnsureUserHasRole;
@@ -60,6 +61,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'admin' => EnsureUserIsAdmin::class,
+            // A permission of the team (App\Enums\AdminPermission), e.g. 'admin.can:users.manage'.
+            'admin.can' => EnsureAdminCan::class,
             'role' => EnsureUserHasRole::class,
             'legacy-slug' => RedirectLegacySlug::class,
             // A part switched off in config/features.php: a 404.

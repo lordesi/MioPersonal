@@ -6,7 +6,11 @@ import {
     Calendar,
     CalendarDays,
     ChartColumn,
+    ChartLine,
+    Dumbbell,
+    Euro,
     Flag,
+    History,
     House,
     List,
     Mail,
@@ -17,14 +21,18 @@ import {
 } from 'lucide-react';
 import BrandLogo from '@/components/layout/brand-logo';
 import UserAvatar from '@/components/shared/user-avatar';
+import { useAdminCan } from '@/lib/admin-permissions';
 import { useFeatures, withFeatures } from '@/lib/features';
 import type { FeatureName } from '@/lib/features';
 import { cn } from '@/lib/utils';
 import { home } from '@/routes';
 import {
+    analytics,
+    audit,
     bookings,
     catalog,
     events,
+    financials,
     messages,
     overview,
     problems,
@@ -32,118 +40,222 @@ import {
     reviews,
     settings,
     stats,
+    trainers,
     users,
     verification,
     gymVerification,
 } from '@/routes/admin';
-import type { AdminAreaData } from '@/types';
+import type { AdminAreaData, AdminPermission } from '@/types';
 import { hoverPrefetch } from '@/lib/prefetch';
 
 export type AdminSection =
     | 'overview'
+    | 'analytics'
     | 'stats'
+    | 'financials'
     | 'verification'
     | 'gym-verification'
     | 'messages'
     | 'problems'
     | 'bookings'
     | 'users'
+    | 'trainers'
     | 'reports'
     | 'reviews'
     | 'events'
     | 'catalog'
+    | 'audit'
     | 'settings';
 
-const sections: {
+type BadgeKey =
+    | 'verificationCount'
+    | 'gymVerificationCount'
+    | 'unreadMessages'
+    | 'openProblems'
+    | 'openReports';
+
+type NavItem = {
     section: AdminSection;
     title: string;
     icon: LucideIcon;
     href: () => string;
-    badge?: keyof AdminAreaData;
+    badge?: BadgeKey;
+    /** Hidden without it (the route answers 403 anyway). */
+    permission: AdminPermission;
     /** Hidden while that part of the site is off (lib/features.ts). */
     feature?: FeatureName;
-}[] = [
+};
+
+/** The menu, by area: the founders' control center. */
+const groups: { title: string | null; items: NavItem[] }[] = [
     {
-        section: 'overview',
-        title: 'Panoramica',
-        icon: House,
-        href: overview.url,
+        title: null,
+        items: [
+            {
+                section: 'overview',
+                title: 'Panoramica',
+                icon: House,
+                href: overview.url,
+                permission: 'overview.view',
+            },
+        ],
     },
     {
-        section: 'stats',
-        title: 'Statistiche',
-        icon: ChartColumn,
-        href: stats.url,
+        title: 'Persone',
+        items: [
+            {
+                section: 'users',
+                title: 'Utenti',
+                icon: Users,
+                href: users.url,
+                permission: 'users.view',
+            },
+            {
+                section: 'trainers',
+                title: 'Trainer',
+                icon: Dumbbell,
+                href: trainers.url,
+                permission: 'users.view',
+            },
+            {
+                section: 'verification',
+                title: 'Verifica trainer',
+                icon: ShieldCheck,
+                href: verification.url,
+                badge: 'verificationCount',
+                permission: 'profiles.verify',
+            },
+            {
+                section: 'gym-verification',
+                title: 'Verifica palestre',
+                icon: Building2,
+                href: gymVerification.url,
+                badge: 'gymVerificationCount',
+                permission: 'profiles.verify',
+                feature: 'gyms',
+            },
+        ],
     },
     {
-        section: 'verification',
-        title: 'Verifica trainer',
-        icon: ShieldCheck,
-        href: verification.url,
-        badge: 'verificationCount',
+        title: 'Marketplace',
+        items: [
+            {
+                section: 'bookings',
+                title: 'Prenotazioni',
+                icon: Calendar,
+                href: bookings.url,
+                permission: 'users.view',
+            },
+        ],
     },
     {
-        section: 'gym-verification',
-        title: 'Verifica palestre',
-        icon: Building2,
-        href: gymVerification.url,
-        badge: 'gymVerificationCount',
-        feature: 'gyms',
+        title: 'Numeri',
+        items: [
+            {
+                section: 'analytics',
+                title: 'Analisi',
+                icon: ChartLine,
+                href: analytics.url,
+                permission: 'analytics.view',
+            },
+            {
+                section: 'stats',
+                title: 'Statistiche 30 giorni',
+                icon: ChartColumn,
+                href: stats.url,
+                permission: 'analytics.view',
+            },
+            {
+                section: 'financials',
+                title: 'Finanze',
+                icon: Euro,
+                href: financials.url,
+                permission: 'financials.view',
+            },
+        ],
     },
     {
-        section: 'messages',
-        title: 'Messaggi',
-        icon: Mail,
-        href: messages.url,
-        badge: 'unreadMessages',
+        title: 'Assistenza',
+        items: [
+            {
+                section: 'messages',
+                title: 'Messaggi',
+                icon: Mail,
+                href: messages.url,
+                badge: 'unreadMessages',
+                permission: 'support.handle',
+            },
+            {
+                section: 'problems',
+                title: 'Problemi segnalati',
+                icon: Bug,
+                href: problems.url,
+                badge: 'openProblems',
+                permission: 'support.handle',
+            },
+            {
+                section: 'reports',
+                title: 'Segnalazioni',
+                icon: Flag,
+                href: reports.url,
+                badge: 'openReports',
+                permission: 'content.moderate',
+            },
+            {
+                section: 'reviews',
+                title: 'Recensioni',
+                icon: Star,
+                href: reviews.url,
+                permission: 'content.moderate',
+            },
+            {
+                section: 'events',
+                title: 'Eventi',
+                icon: CalendarDays,
+                href: events.url,
+                permission: 'content.moderate',
+                feature: 'events',
+            },
+        ],
     },
     {
-        section: 'problems',
-        title: 'Problemi segnalati',
-        icon: Bug,
-        href: problems.url,
-        badge: 'openProblems',
-    },
-    {
-        section: 'bookings',
-        title: 'Prenotazioni',
-        icon: Calendar,
-        href: bookings.url,
-    },
-    { section: 'users', title: 'Utenti', icon: Users, href: users.url },
-    {
-        section: 'reports',
-        title: 'Segnalazioni',
-        icon: Flag,
-        href: reports.url,
-        badge: 'openReports',
-    },
-    {
-        section: 'reviews',
-        title: 'Recensioni',
-        icon: Star,
-        href: reviews.url,
-    },
-    {
-        section: 'events',
-        title: 'Eventi',
-        icon: CalendarDays,
-        href: events.url,
-        feature: 'events',
-    },
-    {
-        section: 'catalog',
-        title: 'Discipline e città',
-        icon: List,
-        href: catalog.url,
-    },
-    {
-        section: 'settings',
-        title: 'Impostazioni e registro',
-        icon: Settings,
-        href: settings.url,
+        title: 'Sistema',
+        items: [
+            {
+                section: 'audit',
+                title: 'Registro attività',
+                icon: History,
+                href: audit.url,
+                permission: 'audit.view',
+            },
+            {
+                section: 'catalog',
+                title: 'Discipline e città',
+                icon: List,
+                href: catalog.url,
+                permission: 'catalog.manage',
+            },
+            {
+                section: 'settings',
+                title: 'Impostazioni e team',
+                icon: Settings,
+                href: settings.url,
+                permission: 'overview.view',
+            },
+        ],
     },
 ];
+
+const sections = groups.flatMap((group) => group.items);
+
+/** The area of a page, for the header: "Numeri", "Persone"…; null for Panoramica. */
+export function adminSectionGroup(section?: AdminSection): string | null {
+    return (
+        groups.find((group) =>
+            group.items.some((item) => item.section === section),
+        )?.title ?? null
+    );
+}
 
 /** The page title in the admin header, e.g. "Verifica trainer". */
 export function adminSectionTitle(section?: AdminSection): string {
@@ -160,39 +272,76 @@ function NavLinks({
     area,
     className,
     linkClassName,
-}: AdminNavProps & { className?: string; linkClassName?: string }) {
-    const shown = withFeatures(sections, useFeatures());
+    grouped = true,
+}: AdminNavProps & {
+    className?: string;
+    linkClassName?: string;
+    /** The group titles: the side menu only. */
+    grouped?: boolean;
+}) {
+    const features = useFeatures();
+    const can = useAdminCan();
+    const shown = groups
+        .map((group) => ({
+            ...group,
+            items: withFeatures(group.items, features).filter((item) =>
+                can(item.permission),
+            ),
+        }))
+        .filter((group) => group.items.length > 0);
+
+    const link = (item: NavItem) => {
+        const isActive = item.section === current;
+        const badge = item.badge ? area[item.badge] : 0;
+
+        return (
+            <Link
+                prefetch={hoverPrefetch}
+                key={item.section}
+                href={item.href()}
+                aria-current={isActive ? 'page' : undefined}
+                className={cn(
+                    'flex h-8.5 shrink-0 items-center gap-2.5 rounded-md px-2.5 text-[13px] transition-colors',
+                    isActive
+                        ? 'bg-secondary font-semibold text-foreground'
+                        : 'font-medium text-muted-foreground hover:bg-secondary/70 hover:text-foreground',
+                    linkClassName,
+                )}
+            >
+                <item.icon
+                    aria-hidden="true"
+                    className={cn(
+                        'size-4',
+                        isActive ? 'text-foreground' : 'opacity-80',
+                    )}
+                />
+                {item.title}
+                {badge > 0 && (
+                    <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-foreground px-1.5 text-[11px] font-semibold text-background tabular-nums">
+                        {badge}
+                    </span>
+                )}
+            </Link>
+        );
+    };
 
     return (
         <nav aria-label="Amministrazione" className={className}>
-            {shown.map((item) => {
-                const isActive = item.section === current;
-                const badge = item.badge ? area[item.badge] : 0;
-
-                return (
-                    <Link
-                        prefetch={hoverPrefetch}
-                        key={item.section}
-                        href={item.href()}
-                        aria-current={isActive ? 'page' : undefined}
-                        className={cn(
-                            'flex h-10 shrink-0 items-center gap-2.5 rounded-lg px-3 text-sm font-medium',
-                            isActive
-                                ? 'bg-primary text-primary-foreground'
-                                : 'text-foreground hover:bg-accent',
-                            linkClassName,
-                        )}
-                    >
-                        <item.icon aria-hidden="true" className="size-4" />
-                        {item.title}
-                        {badge > 0 && (
-                            <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full border border-current px-1.5 text-[11px] font-bold tabular-nums">
-                                {badge}
-                            </span>
-                        )}
-                    </Link>
-                );
-            })}
+            {grouped
+                ? shown.map((group) => (
+                      <div
+                          key={group.title ?? 'home'}
+                          className="flex flex-col gap-0.5"
+                      >
+                          {group.title && (
+                              <span className="px-2.5 pt-4 pb-1 text-[11px] font-semibold tracking-wider text-muted-foreground/80 uppercase">
+                                  {group.title}
+                              </span>
+                          )}
+                          {group.items.map(link)}
+                      </div>
+                  ))
+                : shown.flatMap((group) => group.items).map(link)}
         </nav>
     );
 }
@@ -222,7 +371,7 @@ export function AdminSidebar({ current, area, userName }: AdminSidebarProps) {
             <NavLinks
                 current={current}
                 area={area}
-                className="flex flex-col gap-0.5"
+                className="-mx-1 flex flex-col gap-0.5 overflow-y-auto px-1"
             />
             <div className="mt-auto flex flex-col gap-2.5 rounded-xl border p-3">
                 <div className="flex items-center gap-2.5">
@@ -232,7 +381,7 @@ export function AdminSidebar({ current, area, userName }: AdminSidebarProps) {
                             {userName}
                         </span>
                         <span className="text-xs text-muted-foreground">
-                            Admin
+                            {area.roleLabel ?? 'Admin'}
                         </span>
                     </span>
                 </div>
@@ -261,6 +410,7 @@ export function AdminMobileNav({ current, area }: AdminNavProps) {
                 area={area}
                 className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-3"
                 linkClassName="h-9 whitespace-nowrap"
+                grouped={false}
             />
         </div>
     );

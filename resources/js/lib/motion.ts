@@ -22,6 +22,27 @@ export function prefersReducedMotion(): boolean {
 }
 
 /**
+ * For Inertia's `viewTransition` on phones: the next screen slides in from
+ * the right over the one before (`push`, opening a chat), or slides away to
+ * the right showing the one before again (`pop`, back). The CSS is
+ * `html[data-mp-nav]` in app.css; the attribute goes once it is done.
+ */
+export function slideNavigation(direction: 'push' | 'pop') {
+    return (transition: ViewTransition) => {
+        const root = document.documentElement;
+        root.dataset.mpNav = direction;
+
+        const done = () => {
+            if (root.dataset.mpNav === direction) {
+                delete root.dataset.mpNav;
+            }
+        };
+
+        transition.finished.then(done, done);
+    };
+}
+
+/**
  * Keeps showing what was there for `exitMs` after it went away, so it can
  * leave with an animation (CSS on `data-state="closed"`). `leaving` is true
  * in that time.
@@ -93,6 +114,15 @@ export function useInView<T extends Element>(): [
 
 /** Where each remembered fill was (useSlidingFill's `remember`). */
 const fillPlaces = new Map<string, string[]>();
+
+/**
+ * Forgets where a remembered fill was: the page that uses it calls this when
+ * it closes, so on the next visit the fill starts on its day, without sliding
+ * from where it was left last time.
+ */
+export function forgetSlidingFill(remember: string) {
+    fillPlaces.delete(remember);
+}
 
 /**
  * The fill behind the chosen option (`.mp-slide-fill` in app.css), for

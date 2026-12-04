@@ -1,6 +1,7 @@
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import type { ReactNode } from 'react';
 import { useLayoutEffect, useState } from 'react';
+import { darkOverlayClassName } from '@/components/mp/dark-dialog';
 import { cn } from '@/lib/utils';
 
 /** Where a popover opens: under a button, or beside an hour or a button. */
@@ -274,7 +275,8 @@ export function BottomSheet({
     return (
         <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
             <DialogPrimitive.Portal>
-                <DialogPrimitive.Overlay className="theme-dark fixed inset-0 z-50 bg-black/60 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+                {/* The page stays in sight behind the panel, dimmed and blurred. */}
+                <DialogPrimitive.Overlay className={darkOverlayClassName} />
                 <DialogPrimitive.Content
                     aria-describedby={undefined}
                     aria-label={label}

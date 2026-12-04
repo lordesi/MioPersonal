@@ -9,6 +9,62 @@ export type AdminAreaData = {
     openProblems: number;
     /** Contents reported with "Segnala" still to check. */
     openReports: number;
+    /** The role in the team (App\Enums\AdminRole), e.g. "analyst". */
+    role: AdminRoleName | null;
+    /** e.g. "Analista". */
+    roleLabel: string | null;
+    /** What the role can do: menus and buttons hide the rest (the server checks again). */
+    permissions: AdminPermission[];
+};
+
+export type AdminRoleName = 'super_admin' | 'admin' | 'support' | 'analyst';
+
+/** App\Enums\AdminPermission. */
+export type AdminPermission =
+    | 'overview.view'
+    | 'analytics.view'
+    | 'financials.view'
+    | 'users.view'
+    | 'users.manage'
+    | 'profiles.verify'
+    | 'support.handle'
+    | 'content.moderate'
+    | 'catalog.manage'
+    | 'audit.view'
+    | 'team.manage';
+
+/** The period of the numbers (App\Support\Admin\Period). */
+export type AdminPeriod = {
+    key: 'oggi' | '7g' | '30g' | '90g' | 'personalizzato';
+    /** Rome days, "2026-11-14". */
+    from: string;
+    to: string;
+    days: number;
+    /** How the charts group the days. */
+    bucket: 'day' | 'week';
+};
+
+/** A tile: the value in the period and in the same days just before. */
+export type AdminKpi = {
+    key: string;
+    label: string;
+    value: number | null;
+    previous: number | null;
+    format: 'number' | 'cents' | 'percent';
+    hint: string;
+};
+
+/** A point of a chart: the day (or the Monday of the week) and its value. */
+export type AdminSeriesPoint = { bucket: string; value: number };
+
+/** A page of a long list (Laravel's paginator, trimmed). */
+export type AdminPage<T> = {
+    rows: T[];
+    currentPage: number;
+    lastPage: number;
+    total: number;
+    prevUrl: string | null;
+    nextUrl: string | null;
 };
 
 /** A line of the "Registro attività". */
@@ -139,6 +195,8 @@ export type AdminBooking = {
     start: string;
     hours: number;
     serviceName: string;
+    /** The total, for all the people. */
+    priceCents: number;
     status: AdminBookingStatus;
     /** ISO UTC, pending requests only: after this the request decays. */
     expiresAt: string | null;

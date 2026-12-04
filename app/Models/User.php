@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\AdminPermission;
+use App\Enums\AdminRole;
 use App\Enums\PushCategory;
 use App\Enums\UserRole;
 use App\Rules\Username;
@@ -38,6 +40,7 @@ use NotificationChannels\WebPush\HasPushSubscriptions;
  * @property Carbon|null $email_verified_at
  * @property string|null $password null for who signed up with Google
  * @property UserRole $role
+ * @property AdminRole|null $admin_role what a member of the team can do in /admin (AdminPermission); null for everyone else. Not fillable: set only by `admin:grant` and by a super admin
  * @property Carbon|null $terms_accepted_at
  * @property Carbon|null $marketing_opt_in_at
  * @property Carbon|null $password_changed_at
@@ -114,6 +117,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'role' => UserRole::class,
+            'admin_role' => AdminRole::class,
             'username_chosen_at' => 'datetime',
             'terms_accepted_at' => 'datetime',
             'marketing_opt_in_at' => 'datetime',
@@ -346,5 +350,19 @@ class User extends Authenticatable implements MustVerifyEmail
     public function isAdmin(): bool
     {
         return $this->role === UserRole::Admin;
+    }
+
+    /** The role in /admin; null for who is not in the team (or has no role yet). */
+    public function adminRole(): ?AdminRole
+    {
+        return $this->isAdmin() ? $this->admin_role : null;
+    }
+
+    /** Whether this member of the team can do that in /admin (EnsureAdminCan). */
+    public function adminCan(AdminPermission $permission): bool
+    {
+        $role = $this->adminRole();
+
+        return $role !== null && in_array($role, $permission->roles(), true);
     }
 }

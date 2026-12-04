@@ -20,6 +20,28 @@ Quando si aggiunge qualcosa:
 Le decisioni dell'admin su trainer e palestre rileggono il profilo bloccato (`lockForUpdate()`): due admin che
 decidono nello stesso momento fanno una sola decisione e una sola email.
 
+## Il pannello admin: ruoli e permessi
+
+Ogni persona del team ha un ruolo (`users.admin_role`, [AdminRole](../app/Enums/AdminRole.php)):
+
+| Ruolo       | Cosa può fare                                                                  |
+| ----------- | ------------------------------------------------------------------------------ |
+| Super admin | Tutto, compresi i ruoli del team                                               |
+| Admin       | Tutto tranne i ruoli del team                                                  |
+| Assistenza  | Utenti, trainer, prenotazioni, messaggi, problemi e segnalazioni; non sospende |
+| Analista    | Solo numeri: Panoramica, Analisi, Statistiche e Finanze, senza nomi né email   |
+
+- **Entrare nel team** si fa solo dal server: `php artisan admin:grant email --role=support` (ruoli: `super_admin`,
+  `admin`, `support`, `analyst`; senza `--role` è `admin`). Dal sito nessuno diventa admin.
+- **Ogni rotta di `/admin`** chiede un permesso ([AdminPermission](../app/Enums/AdminPermission.php)) con il middleware
+  `admin.can:…`, controllato a ogni richiesta: un ruolo cambiato vale dal clic successivo. Menu e pulsanti nascosti
+  sono solo una cortesia. Un admin senza ruolo non apre nulla (403).
+- **Contro l'escalation**: il ruolo cambia solo un super admin, mai il proprio, e l'ultimo super admin resta tale;
+  `admin_role` non è `fillable`.
+- **Sessione**: la password viene richiesta di nuovo ogni 3 ore (`password.confirm`).
+- **Registro attività**: ogni azione del team, con chi, quando e da quale IP; anche i cambi di ruolo e `admin:grant`.
+- Una rotta admin nuova va dentro il gruppo giusto di `routes/web.php` e in `tests/Feature/AdminRolesTest`.
+
 ## Content-Security-Policy
 
 La Content-Security-Policy (CSP) dice al browser da dove una pagina può caricare script, stili, immagini e
