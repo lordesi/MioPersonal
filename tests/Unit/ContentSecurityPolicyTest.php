@@ -17,6 +17,17 @@ class ContentSecurityPolicyTest extends TestCase
         $this->assertStringNotContainsString('ws:', $policy);
     }
 
+    public function test_violations_are_sent_to_our_log_and_framing_stays_in_its_own_header()
+    {
+        $policy = ContentSecurityPolicy::header('abc');
+
+        // Enforced, the policy still reports what it blocks.
+        $this->assertStringEndsWith('; report-uri /csp-report', $policy);
+        // frame-ancestors is the other Content-Security-Policy header (SecurityHeaders), sent on every response.
+        $this->assertStringNotContainsString('frame-ancestors', $policy);
+        $this->assertStringNotContainsString("'unsafe-eval'", $policy);
+    }
+
     public function test_the_vite_dev_server_is_allowed_with_its_websocket()
     {
         $policy = ContentSecurityPolicy::header('abc', 'http://localhost:5173/');

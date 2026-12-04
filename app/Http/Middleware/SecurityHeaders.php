@@ -20,8 +20,11 @@ use Symfony\Component\HttpFoundation\Response;
  * - in production over HTTPS, the browser keeps using HTTPS (HSTS).
  *
  * - the full Content-Security-Policy (App\Support\ContentSecurityPolicy) on the
- *   HTML pages, for now only reported: the browser blocks nothing and tells
- *   /csp-report what it would block. The nonce is the one Vite puts on its tags.
+ *   HTML pages: the browser blocks what it doesn't allow and tells /csp-report.
+ *   It is a second Content-Security-Policy header next to frame-ancestors (the
+ *   browser applies both). With CSP_REPORT_ONLY=true (config app.csp_report_only)
+ *   it goes back to Content-Security-Policy-Report-Only: nothing blocked, only
+ *   reported. The nonce is the one Vite puts on its tags.
  */
 class SecurityHeaders
 {
@@ -36,10 +39,16 @@ class SecurityHeaders
         $headers->set('Content-Security-Policy', "frame-ancestors 'none'");
 
         if (str_contains((string) $headers->get('Content-Type'), 'text/html')) {
-            $headers->set('Content-Security-Policy-Report-Only', ContentSecurityPolicy::header(
+            $policy = ContentSecurityPolicy::header(
                 $nonce,
                 Vite::isRunningHot() ? trim((string) file_get_contents(Vite::hotFile())) : null,
-            ));
+            );
+
+            if (config()->boolean('app.csp_report_only')) {
+                $headers->set('Content-Security-Policy-Report-Only', $policy);
+            } else {
+                $headers->set('Content-Security-Policy', $policy, false);
+            }
         }
         $headers->set('X-Content-Type-Options', 'nosniff');
         $headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
