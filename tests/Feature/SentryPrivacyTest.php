@@ -2,10 +2,13 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Contracts\Http\Kernel as HttpKernelContract;
+use Illuminate\Foundation\Http\Kernel as HttpKernel;
 use Illuminate\Support\Facades\Route;
 use RuntimeException;
 use Sentry\Event;
 use Sentry\ExceptionDataBag;
+use Sentry\Laravel\Http\SetRequestMiddleware;
 use Sentry\Options;
 use Sentry\SentrySdk;
 use Sentry\Serializer\PayloadSerializer;
@@ -28,10 +31,6 @@ class SentryPrivacyTest extends TestCase
 
     protected function setUp(): void
     {
-        // With a DSN when the app starts, as on the server: only then Sentry
-        // adds its middleware that hands it the request.
-        $_SERVER['SENTRY_LARAVEL_DSN'] = $_ENV['SENTRY_LARAVEL_DSN'] = self::DSN;
-
         parent::setUp();
 
         $this->transport = new class implements TransportInterface
@@ -56,14 +55,18 @@ class SentryPrivacyTest extends TestCase
             'sentry.dsn' => self::DSN,
             'sentry.transport' => $this->transport,
         ]);
-        // The client built at start sends to the real Sentry: this one keeps the events here.
         $this->app->forgetInstance(HubInterface::class);
         $this->app->make(HubInterface::class);
+
+        // On the server, with a DSN, Sentry adds this middleware when the app
+        // starts: it hands Sentry the request. The tests start without a DSN.
+        $kernel = $this->app->make(HttpKernelContract::class);
+        $this->assertInstanceOf(HttpKernel::class, $kernel);
+        $kernel->pushMiddleware(SetRequestMiddleware::class);
     }
 
     protected function tearDown(): void
     {
-        unset($_SERVER['SENTRY_LARAVEL_DSN'], $_ENV['SENTRY_LARAVEL_DSN']);
         SentrySdk::init();
 
         parent::tearDown();
