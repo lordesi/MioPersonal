@@ -64,7 +64,7 @@ class ContactRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'privacy.accepted' => 'Per risponderti ci serve il tuo consenso.',
+            'privacy.accepted' => 'Conferma di aver letto l’informativa privacy.',
         ];
     }
 }

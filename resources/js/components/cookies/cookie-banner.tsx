@@ -4,9 +4,11 @@ import { darkLinkClassName } from '@/components/mp/dark-dialog';
 import { cookies } from '@/routes/legal';
 
 type CookieBannerProps = {
-    /** "Accetta tutti": saves the choice right away. */
-    onAccept: () => void;
-    /** "Gestisci le preferenze" and "Solo quelli necessari": open "La tua privacy". */
+    /** "Accetta tutti": every optional category, saved right away. */
+    onAcceptAll: () => void;
+    /** "Rifiuta tutti": only the technical cookies, saved right away. */
+    onRefuseAll: () => void;
+    /** "Personalizza": opens "La tua privacy", category by category. */
     onManage: () => void;
     disabled?: boolean;
 };
@@ -15,15 +17,23 @@ const policyLinkClassName =
     'font-semibold text-brand underline underline-offset-3 outline-none hover:text-[#7fe6e7] focus-visible:ring-[3px] focus-visible:ring-ring/50 md:no-underline md:hover:underline';
 
 /**
+ * "Accetta tutti" and "Rifiuta tutti" look the same, side by side: refusing
+ * is as easy as accepting, as the Garante's guidelines ask.
+ */
+const choiceButtonClassName =
+    'flex h-12 flex-1 items-center justify-center rounded-full border border-field text-[16px] font-semibold tracking-[-0.31px] outline-none hover:bg-foreground/6 focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-60 md:h-14 md:text-[17px] md:tracking-[-0.43px]';
+
+/**
  * Shown on every page until a choice is made, at the bottom of the page,
  * which stays usable behind it (scroll, taps, links): not modal, no veil.
- * It can't be closed with Esc or a tap outside, only with a choice.
- * "Accetta tutti" saves at once; "Solo quelli necessari" opens "La tua
- * privacy", where "Salva preferenze" saves. A compact sheet on phones, a
- * wide bar at the bottom on desktop.
+ * Until then only the technical cookies are on (lib/cookie-consent.ts).
+ * It can't be closed with Esc or a tap outside, only with a choice:
+ * "Accetta tutti", "Rifiuta tutti" or "Personalizza". A compact sheet on
+ * phones, a wide bar at the bottom on desktop.
  */
 export default function CookieBanner({
-    onAccept,
+    onAcceptAll,
+    onRefuseAll,
     onManage,
     disabled,
 }: CookieBannerProps) {
@@ -40,17 +50,18 @@ export default function CookieBanner({
                 >
                     <div className="flex min-w-0 flex-1 flex-col gap-1.5 md:gap-3">
                         <DialogPrimitive.Title className="text-[18px] leading-6 font-bold tracking-[-0.26px] md:text-[28px] md:leading-[1.12] md:font-light md:tracking-[-0.035em]">
-                            Solo cookie{' '}
-                            <strong className="font-bold">tecnici</strong>
+                            I cookie li scegli{' '}
+                            <strong className="font-bold">tu</strong>
                         </DialogPrimitive.Title>
                         <p
                             id="cookie-banner-text"
                             className="text-[14px] leading-5 tracking-[-0.15px] text-muted-foreground md:max-w-170 md:text-[15px] md:tracking-normal"
                         >
-                            {/* Phones: one short sentence. */}
+                            {/* Phones: two short sentences. */}
                             <span className="md:hidden">
-                                Usiamo solo i cookie necessari al funzionamento
-                                del sito. Leggi la{' '}
+                                Usiamo i cookie tecnici, necessari al sito, e,
+                                solo se accetti, statistiche anonime sulle
+                                visite. Cambi idea quando vuoi. Leggi la{' '}
                                 <Link
                                     href={cookies.url()}
                                     className={policyLinkClassName}
@@ -60,8 +71,13 @@ export default function CookieBanner({
                                 .
                             </span>
                             <span className="hidden md:inline">
-                                Usiamo solo i cookie necessari per far
-                                funzionare il sito. Dettagli nella{' '}
+                                Usiamo i cookie tecnici, necessari per far
+                                funzionare il sito. Solo se accetti usiamo anche
+                                strumenti di statistica, per contare in forma
+                                aggregata le visite e chi apre i profili dei
+                                trainer: niente pubblicità né profilazione. Puoi
+                                cambiare idea quando vuoi da «Impostazioni
+                                cookie», in fondo a ogni pagina. Dettagli nella{' '}
                                 <Link
                                     href={cookies.url()}
                                     className={policyLinkClassName}
@@ -71,32 +87,34 @@ export default function CookieBanner({
                                 .
                             </span>
                         </p>
-                        <button
-                            type="button"
-                            onClick={onManage}
-                            disabled={disabled}
-                            className={`${darkLinkClassName} hidden self-start md:flex`}
-                        >
-                            Gestisci le preferenze
-                        </button>
                     </div>
 
-                    <div className="flex flex-col gap-2 md:w-75 md:shrink-0 md:gap-2.5">
-                        <button
-                            type="button"
-                            onClick={onAccept}
-                            disabled={disabled}
-                            className="flex h-12 items-center justify-center gap-2 rounded-full bg-brand text-[16px] font-semibold tracking-[-0.31px] text-black outline-none hover:bg-brand-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-60 md:h-14 md:text-[17px] md:tracking-[-0.43px]"
-                        >
-                            Accetta tutti
-                        </button>
+                    <div className="flex flex-col gap-2 md:w-90 md:shrink-0 md:gap-2.5">
+                        <div className="flex gap-2 md:gap-2.5">
+                            <button
+                                type="button"
+                                onClick={onRefuseAll}
+                                disabled={disabled}
+                                className={choiceButtonClassName}
+                            >
+                                Rifiuta tutti
+                            </button>
+                            <button
+                                type="button"
+                                onClick={onAcceptAll}
+                                disabled={disabled}
+                                className={choiceButtonClassName}
+                            >
+                                Accetta tutti
+                            </button>
+                        </div>
                         <button
                             type="button"
                             onClick={onManage}
                             disabled={disabled}
-                            className="flex h-12 items-center justify-center rounded-full border border-field text-[16px] font-semibold tracking-[-0.31px] outline-none hover:bg-foreground/6 focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-60 md:h-14 md:text-[17px] md:tracking-[-0.43px]"
+                            className={`${darkLinkClassName} justify-center self-center`}
                         >
-                            Solo quelli necessari
+                            Personalizza
                         </button>
                     </div>
                 </DialogPrimitive.Content>

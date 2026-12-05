@@ -19,6 +19,8 @@ declare module '@inertiajs/core' {
             sidebarOpen: boolean;
             /** For "Attiva le notifiche"; null for guests or without the keys in the .env. */
             vapidPublicKey: string | null;
+            /** Token of the Cloudflare Web Analytics beacon, loaded only with consent (lib/cookie-consent.ts). */
+            cloudflareAnalyticsToken: string | null;
             /** null until the cookie banner is answered. */
             cookieConsent: CookieConsent | null;
             /** The client area's menu; null for guests and the other roles. */

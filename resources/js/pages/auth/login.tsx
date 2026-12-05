@@ -150,7 +150,7 @@ export default function Login({
                                 >
                                     Termini
                                 </a>{' '}
-                                e l’
+                                e confermi di aver letto l’
                                 <a
                                     href={PRIVACY_HREF}
                                     className="text-foreground underline"

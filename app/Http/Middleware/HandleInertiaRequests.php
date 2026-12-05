@@ -119,6 +119,9 @@ class HandleInertiaRequests extends Middleware
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             // null shows the cookie banner.
             'cookieConsent' => CookieConsent::current($request),
+            // The Cloudflare Web Analytics beacon (public token): loaded by lib/cookie-consent.ts
+            // only after "Statistiche" is accepted; null without the token in the .env.
+            'cloudflareAnalyticsToken' => config('services.cloudflare.analytics_token') ?: null,
             // Prefetched pages only: the views and searches to count if the page is shown (lib/prefetch.ts).
             ...($request->header('Purpose') === 'prefetch' ? ['pendingVisit' => fn () => Stats::pendingToken($request)] : []),
         ];

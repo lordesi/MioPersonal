@@ -4,7 +4,12 @@ import { useEffect, useState } from 'react';
 import CookieBanner from '@/components/cookies/cookie-banner';
 import CookiePreferencesDialog from '@/components/cookies/cookie-preferences-dialog';
 import type { CookieConsent as Consent } from '@/lib/cookie-consent';
-import { applyConsent, onOpenCookieSettings } from '@/lib/cookie-consent';
+import {
+    acceptAll,
+    applyConsent,
+    onOpenCookieSettings,
+    refuseAll,
+} from '@/lib/cookie-consent';
 import { store } from '@/routes/cookie-consent';
 
 /**
@@ -18,6 +23,8 @@ export default function CookieConsent({
     initialPage: Page<SharedPageProps>;
 }) {
     const [consent, setConsent] = useState(initialPage.props.cookieConsent);
+    // The same on every page: read once.
+    const cloudflareToken = initialPage.props.cloudflareAnalyticsToken;
     const [dialogOpen, setDialogOpen] = useState(false);
     const [saving, setSaving] = useState(false);
 
@@ -32,10 +39,11 @@ export default function CookieConsent({
     useEffect(() => onOpenCookieSettings(() => setDialogOpen(true)), []);
 
     useEffect(() => {
+        // No choice yet: nothing optional is loaded.
         if (consent) {
-            applyConsent(consent);
+            applyConsent(consent, cloudflareToken);
         }
-    }, [consent]);
+    }, [consent, cloudflareToken]);
 
     function save(choice: Consent) {
         router.post(store.url(), choice, {
@@ -51,15 +59,12 @@ export default function CookieConsent({
         });
     }
 
-    // Only necessary cookies exist for now: every button saves "nothing optional".
-    const saveNecessaryOnly = () =>
-        save({ analytics: false, marketing: false });
-
     return (
         <>
             {consent === null && !dialogOpen && (
                 <CookieBanner
-                    onAccept={saveNecessaryOnly}
+                    onAcceptAll={() => save(acceptAll)}
+                    onRefuseAll={() => save(refuseAll)}
                     onManage={() => setDialogOpen(true)}
                     disabled={saving}
                 />
@@ -67,7 +72,8 @@ export default function CookieConsent({
             <CookiePreferencesDialog
                 open={dialogOpen}
                 onOpenChange={setDialogOpen}
-                onSave={saveNecessaryOnly}
+                consent={consent}
+                onSave={save}
                 disabled={saving}
             />
         </>

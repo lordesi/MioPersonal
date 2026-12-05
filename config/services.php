@@ -50,7 +50,7 @@ return [
         'units' => env('MONITOR_UNITS', ''),
     ],
 
-    // Visits to the site: the beacon in app.blade.php (analytics_token, public) and the
+    // Visits to the site: the beacon of lib/cookie-consent.ts (analytics_token, public; only with consent) and the
     // numbers of "Admin · Statistiche" (App\Support\CloudflareAnalytics). See .env.example.
     'cloudflare' => [
         'analytics_token' => env('CLOUDFLARE_ANALYTICS_TOKEN'),

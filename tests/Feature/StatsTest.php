@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\UserRole;
+use App\Models\CookieConsent;
 use App\Models\TrainerProfile;
 use App\Models\User;
 use App\Support\Stats;
@@ -12,6 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 /**
@@ -29,6 +31,37 @@ class StatsTest extends TestCase
 
         $this->seed([CatalogSeeder::class, DemoTrainerSeeder::class]);
         $this->withHeader('User-Agent', self::BROWSER);
+        // A browser that accepted "Statistiche" on the cookie banner.
+        $this->withCookie(CookieConsent::COOKIE, self::consentCookie(analytics: true));
+    }
+
+    private static function consentCookie(bool $analytics): string
+    {
+        return (string) json_encode([
+            'id' => '0b6c1c2e-8f3a-4d1e-9a51-6f1f2a3b4c5d',
+            'version' => CookieConsent::POLICY_VERSION,
+            'analytics' => $analytics,
+            'marketing' => false,
+        ]);
+    }
+
+    public function test_a_guest_without_the_consent_to_statistics_gets_no_cookie_and_is_not_counted()
+    {
+        $profile = TrainerProfile::where('slug', 'marco-bianchi')->firstOrFail();
+
+        // No choice yet, then "Rifiuta tutti".
+        foreach ([null, self::consentCookie(analytics: false)] as $consent) {
+            $this->defaultCookies = $consent === null ? [] : [CookieConsent::COOKIE => $consent];
+
+            $this->get(route('trainers.show', 'marco-bianchi'))->assertCookieMissing(Stats::VISITOR_COOKIE);
+        }
+
+        $this->assertSame(0, DB::table('trainer_profile_visitors')->where('trainer_profile_id', $profile->id)->count());
+
+        // A signed-in user is counted with the account, without cookies.
+        $this->actingAs(User::factory()->create())->get(route('trainers.show', 'marco-bianchi'))
+            ->assertCookieMissing(Stats::VISITOR_COOKIE);
+        $this->assertSame(1, DB::table('trainer_profile_visitors')->where('trainer_profile_id', $profile->id)->count());
     }
 
     public function test_each_day_of_activity_is_saved_once_with_the_role()
@@ -171,15 +204,18 @@ class StatsTest extends TestCase
             ->assertSessionMissing(Stats::ACQUISITION_KEY);
     }
 
-    public function test_the_cloudflare_beacon_is_on_the_page_only_with_its_token()
+    public function test_the_cloudflare_beacon_is_never_in_the_html_only_its_token_for_the_consent()
     {
-        $this->get(route('home'))->assertDontSee('cloudflareinsights', false);
+        $this->get(route('home'))
+            ->assertDontSee('cloudflareinsights', false)
+            ->assertInertia(fn (Assert $page) => $page->where('cloudflareAnalyticsToken', null));
 
         config(['services.cloudflare.analytics_token' => 'abc123']);
 
+        // Loaded by the browser (lib/cookie-consent.ts) only after "Statistiche" is accepted.
         $this->get(route('home'))
-            ->assertSee('https://static.cloudflareinsights.com/beacon.min.js', false)
-            ->assertSee('&quot;token&quot;:&quot;abc123&quot;', false);
+            ->assertDontSee('beacon.min.js', false)
+            ->assertInertia(fn (Assert $page) => $page->where('cloudflareAnalyticsToken', 'abc123'));
     }
 
     public function test_stats_reset_empties_the_history()
@@ -246,8 +282,8 @@ class StatsTest extends TestCase
         $this->withCookie(Stats::VISITOR_COOKIE, $cookie)->get(route('trainers.show', 'marco-bianchi'));
         $this->assertSame(1, DB::table('trainer_profile_visitors')->where('trainer_profile_id', $profile->id)->count());
 
-        // Another browser (no cookie yet) is another person.
-        $this->defaultCookies = [];
+        // Another browser (no cookie yet, statistics accepted) is another person.
+        $this->defaultCookies = [CookieConsent::COOKIE => self::consentCookie(analytics: true)];
         $this->get(route('trainers.show', 'marco-bianchi'));
         $this->assertSame(2, DB::table('trainer_profile_visitors')->where('trainer_profile_id', $profile->id)->count());
 

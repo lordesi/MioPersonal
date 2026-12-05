@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import { ChevronRight } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { SettingInfoRow } from '@/components/account/setting-switch';
@@ -57,6 +58,13 @@ export function DangerRow({
 
 /** "Privacy e dati": the statistics (the cookie choices) and the documents. */
 export function PrivacyPage() {
+    const { cookieConsent } = usePage().props;
+    const cookieChoice =
+        cookieConsent === null
+            ? 'Nessuna scelta: solo quelli tecnici'
+            : cookieConsent.analytics
+              ? 'Tecnici e statistiche'
+              : 'Solo quelli tecnici';
     const documents = [
         { title: 'Informativa privacy', href: privacy.url() },
         { title: 'Cookie policy', href: cookies.url() },
@@ -68,7 +76,7 @@ export function PrivacyPage() {
             <AreaRowGroup title="I tuoi dati">
                 <SettingInfoRow
                     label="Cookie"
-                    value="Usiamo solo quelli tecnici"
+                    value={cookieChoice}
                     action={
                         <button
                             type="button"

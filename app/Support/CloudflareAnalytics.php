@@ -9,9 +9,9 @@ use RuntimeException;
 use Throwable;
 
 /**
- * The site's traffic from Cloudflare Web Analytics (the beacon in
- * app.blade.php): visits and page views of real browsers, no cookies, the
- * bots left out by Cloudflare. Read with the GraphQL API for "Admin ·
+ * The site's traffic from Cloudflare Web Analytics (the beacon loaded by
+ * lib/cookie-consent.ts, only with the consent to the statistics): visits
+ * and page views of real browsers, no cookies, the bots left out by Cloudflare. Read with the GraphQL API for "Admin ·
  * Statistiche".
  *
  * Cloudflare has no "unique visitors": a visit is someone who enters the
