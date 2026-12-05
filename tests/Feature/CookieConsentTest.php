@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\CookieConsent;
 use App\Models\User;
+use App\Support\Stats;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -62,6 +64,25 @@ class CookieConsentTest extends TestCase
         $consent = CookieConsent::sole();
         $this->assertSame($user->id, $consent->user_id);
         $this->assertSame('0b6c1c2e-8f3a-4d1e-9a51-6f1f2a3b4c5d', $consent->consent_id);
+    }
+
+    public function test_refusing_the_statistics_deletes_their_cookie()
+    {
+        $this->withCookie(Stats::VISITOR_COOKIE, str_repeat('a', 32))
+            ->post(route('cookie-consent.store'), ['analytics' => false, 'marketing' => false])
+            ->assertCookieExpired(Stats::VISITOR_COOKIE);
+
+        $this->post(route('cookie-consent.store'), ['analytics' => true, 'marketing' => false])
+            ->assertCookieMissing(Stats::VISITOR_COOKIE);
+    }
+
+    public function test_the_statistics_are_allowed_only_with_a_current_consent()
+    {
+        $request = fn (?string $cookie) => Request::create('/', cookies: $cookie === null ? [] : [CookieConsent::COOKIE => $cookie]);
+
+        $this->assertFalse(CookieConsent::allowsAnalytics($request(null)));
+        $this->assertTrue(CookieConsent::allowsAnalytics($request($this->consentCookie())));
+        $this->assertFalse(CookieConsent::allowsAnalytics($request($this->consentCookie('2020-01'))));
     }
 
     public function test_the_choice_must_be_complete()

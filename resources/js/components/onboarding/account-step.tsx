@@ -66,7 +66,7 @@ export const gymAccountCopy: AccountStepCopy = {
     terms: {
         before: 'Accetto i ',
         terms: 'Termini',
-        middle: ' e l’',
+        middle: ' e ho letto l’',
         privacy: 'Informativa privacy',
     },
 };

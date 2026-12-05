@@ -11,9 +11,9 @@ import { useInitials } from '@/hooks/use-initials';
 export const trainerAccountCopy: AccountStepCopy = {
     whoTitle: 'Chi sei',
     terms: {
-        before: 'Accetto i ',
+        before: 'Ho almeno 18 anni, accetto i ',
         terms: 'Termini per i trainer',
-        middle: ' e l’',
+        middle: ' e ho letto l’',
         privacy: 'Informativa privacy',
     },
     usernameLater: true,

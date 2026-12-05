@@ -29,8 +29,11 @@ class CookieConsent extends Model
 
     public const COOKIE = 'mp_cookie_consent';
 
-    /** Raise it when the cookie policy changes: the banner comes back for everyone. */
-    public const POLICY_VERSION = '2026-10';
+    /**
+     * Raise it when the cookie policy changes: the banner comes back for everyone.
+     * 2026-12: the statistics (mp_visitor, Cloudflare Web Analytics) only with consent.
+     */
+    public const POLICY_VERSION = '2026-12';
 
     /** The Garante asks not to show the banner again for 6 months. */
     public const COOKIE_MINUTES = 60 * 24 * 182;
@@ -93,5 +96,14 @@ class CookieConsent extends Model
         }
 
         return ['analytics' => $consent['analytics'], 'marketing' => $consent['marketing']];
+    }
+
+    /**
+     * "Statistiche" accepted for the current policy: without a choice, or
+     * with a refusal, nothing of that category runs.
+     */
+    public static function allowsAnalytics(Request $request): bool
+    {
+        return self::current($request)['analytics'] ?? false;
     }
 }

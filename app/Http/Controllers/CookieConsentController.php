@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\CookieConsentRequest;
 use App\Models\CookieConsent;
+use App\Support\Stats;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Str;
 
 /**
@@ -36,6 +38,13 @@ class CookieConsentController extends Controller
             CookieConsent::COOKIE_MINUTES,
         );
 
-        return back()->withCookie($cookie);
+        $response = back()->withCookie($cookie);
+
+        // "Statistiche" refused or withdrawn: the statistics cookie goes away too.
+        if (! $choice['analytics']) {
+            $response->withCookie(Cookie::forget(Stats::VISITOR_COOKIE));
+        }
+
+        return $response;
     }
 }

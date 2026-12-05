@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\GymAmenity;
 use App\Enums\GymPlanPeriod;
 use App\Models\City;
+use App\Models\CookieConsent;
 use App\Models\GymProfile;
 use App\Models\GymPromotion;
 use App\Models\User;
@@ -34,7 +35,9 @@ class GymProfileTest extends TestCase
     {
         $gym = GymProfile::factory()->approved()->inCity($this->milano)->withHours()->withPlan(4500)->create(['name' => 'FitLab']);
 
-        $this->get(route('gyms.show', $gym->slug))
+        // A guest who accepted "Statistiche": the visit is counted.
+        $this->withCookie(CookieConsent::COOKIE, (string) json_encode(['id' => 'a', 'version' => CookieConsent::POLICY_VERSION, 'analytics' => true, 'marketing' => false]))
+            ->get(route('gyms.show', $gym->slug))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('public/gym')

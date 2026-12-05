@@ -149,14 +149,14 @@ export default function GoogleSignUp({
                                     error={errors.terms}
                                     checkboxClassName={darkCheckboxClassName}
                                 >
-                                    Ho almeno 18 anni e accetto i{' '}
+                                    Ho almeno 18 anni, accetto i{' '}
                                     <a
                                         href={TERMS_HREF}
                                         className="text-brand underline"
                                     >
                                         Termini
                                     </a>{' '}
-                                    e l’
+                                    e ho letto l’
                                     <a
                                         href={PRIVACY_HREF}
                                         className="text-brand underline"

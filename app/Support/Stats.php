@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\City;
+use App\Models\CookieConsent;
 use App\Models\GymProfile;
 use App\Models\TrainerProfile;
 use App\Models\User;
@@ -194,6 +195,7 @@ final class Stats
     /**
      * First-party cookie that recognizes a guest's browser, only to count
      * each person once in the profile views (listed in the cookie policy).
+     * Only with the consent to "Statistiche" of the cookie banner.
      */
     public const VISITOR_COOKIE = 'mp_visitor';
 
@@ -205,13 +207,19 @@ final class Stats
     /**
      * Who is looking, as a hash: the user if signed in, otherwise the
      * browser's `mp_visitor` cookie (created on the first profile opened).
+     * null for a guest who didn't accept the statistics: the view isn't
+     * counted and no cookie is set.
      */
-    private static function visitor(Request $request): string
+    private static function visitor(Request $request): ?string
     {
         $user = $request->user();
 
         if ($user !== null) {
             return self::visitorHash('u:'.$user->getAuthIdentifier());
+        }
+
+        if (! CookieConsent::allowsAnalytics($request)) {
+            return null;
         }
 
         $id = $request->attributes->get(self::VISITOR_KEY) ?? $request->cookie(self::VISITOR_COOKIE);
