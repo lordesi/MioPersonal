@@ -22,6 +22,7 @@ const DARK_PAGES = [
     'public/events',
     'public/news',
     'public/how-it-works',
+    'public/for-trainers',
     'public/contacts',
     'public/privacy',
     'public/cookies',

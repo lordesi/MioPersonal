@@ -20,6 +20,8 @@ class RobotsController extends Controller
         '/admin', '/area-trainer', '/area-cliente', '/impostazioni', '/preferiti', '/prenotazioni',
         '/completa-profilo', '/dashboard', '/settings', '/user/', '/email/', '/reset-password/',
         '/auth/', '/registrazione/', '/*/prenota$',
+        // Private too (and `noindex`): no time lost on them.
+        '/messaggi', '/profilo', '/notifiche', '/invito/', '/scegli-username', '/area-palestra', '/app$',
     ];
 
     /** Search and assistant crawlers: OpenAI, Anthropic, Perplexity, Google (Gemini), Apple, Microsoft. */

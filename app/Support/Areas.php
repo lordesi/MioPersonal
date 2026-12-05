@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Enums\PlaceType;
 use App\Models\City;
 use App\Models\TrainerProfile;
 use Illuminate\Database\Eloquent\Builder;
@@ -100,13 +101,15 @@ final class Areas
      * everywhere, so they don't count.
      *
      * @param  int|Builder<City>  $cities  a municipality, or the ids of a province or a region
+     * @param  PlaceType|null  $placeType  only who trains there (e.g. PlaceType::Home: "a domicilio")
      */
-    public static function hasLocalTrainers(int|Builder $cities, ?string $disciplineSlug = null): bool
+    public static function hasLocalTrainers(int|Builder $cities, ?string $disciplineSlug = null, ?PlaceType $placeType = null): bool
     {
         return TrainerProfile::query()
             ->published()
             ->basedIn($cities)
             ->when($disciplineSlug !== null, fn (Builder $query) => $query->whereHas('disciplines', fn (Builder $discipline) => $discipline->where('slug', $disciplineSlug)))
+            ->when($placeType !== null, fn (Builder $query) => $query->whereHas('places', fn (Builder $place) => $place->where('type', $placeType)))
             ->exists();
     }
 

@@ -27,6 +27,7 @@ use App\Support\Seo;
 use App\Support\ServiceBookings;
 use App\Support\SimilarTrainers;
 use App\Support\Stats;
+use App\Support\TrainerAreas;
 use App\Support\TrainerCard;
 use App\Support\TrainerSlots;
 use App\Support\TrainerSocials;
@@ -93,7 +94,9 @@ class TrainerProfileController extends Controller
                     ->orderBy('name')
                     ->get())
                 : [],
-            'seo' => $this->seo($profile),
+            'seo' => $seo = $this->seo($profile),
+            // "Esplora": the indexed searches the trainer is part of (links for people and crawlers).
+            'explore' => $seo['index'] ? TrainerAreas::profileExplore($profile) : [],
         ]);
     }
 

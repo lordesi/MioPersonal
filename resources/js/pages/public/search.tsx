@@ -107,6 +107,22 @@ export default function Search({
     const { nome, ordina, disciplina, obiettivo, modalita, ...sheetFilters } =
         filters;
 
+    // The <h1>: "5 personal trainer di Pilates a Milano", "3 personal trainer online",
+    // "2 personal trainer a domicilio a Milano" (the same words as the title of the page).
+    const disciplineLabel =
+        disciplina.length === 1
+            ? disciplines.find((option) => option.value === disciplina[0])
+                  ?.label
+            : undefined;
+    const onlyMode = modalita.length === 1 ? modalita[0] : null;
+    const how =
+        onlyMode === 'online'
+            ? 'online'
+            : onlyMode === 'domicilio'
+              ? `a domicilio ${place}`
+              : place;
+    const heading = `${total} personal trainer${disciplineLabel ? ` di ${disciplineLabel}` : ''} ${how}`;
+
     /** Reloads the page with the new filters, back to page 1. */
     const visit = (next: SearchFilters, nextCity = city?.slug ?? null) =>
         router.get(
@@ -198,11 +214,7 @@ export default function Search({
 
             <div className="mx-auto flex w-full max-w-300 flex-1 flex-col gap-4 px-4 pt-5 pb-16 md:gap-6 md:px-8 md:pt-8">
                 <ResultsHeader
-                    title={
-                        total === 1
-                            ? `1 personal trainer ${place}`
-                            : `${total} personal trainer ${place}`
-                    }
+                    title={heading}
                     sort={
                         <div className="flex items-center gap-2">
                             {filtersButton('h-11 px-4.5 max-md:hidden')}

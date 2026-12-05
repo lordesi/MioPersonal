@@ -13,6 +13,7 @@ use App\Support\Areas;
 use App\Support\CatalogOptions;
 use App\Support\Seo;
 use App\Support\Stats;
+use App\Support\TrainerAreas;
 use App\Support\TrainerCard;
 use App\Support\TrainerSlots;
 use Carbon\CarbonImmutable;
@@ -311,11 +312,28 @@ class TrainerSearchController extends Controller
     }
 
     /**
+     * "online" or "domicilio" when it is the only mode chosen: the two modes
+     * with pages of their own (TrainerAreas); null otherwise.
+     *
+     * @param  Filters  $filters
+     */
+    private function indexedMode(array $filters): ?string
+    {
+        $mode = count($filters['modalita']) === 1 ? $filters['modalita'][0] : null;
+
+        return in_array($mode, [TrainerAreas::ONLINE, TrainerAreas::HOME], true) ? $mode : null;
+    }
+
+    /**
      * Indexed: Italy or a place (municipality, province, region), with at
-     * most one discipline and no other filter, when there are trainers. Every
-     * other combination (and the empty pages) is `noindex`: endless variants
-     * of the same list, or thin pages. The later pages of a list are indexed
-     * with their own canonical. Same pages as SitemapController.
+     * most one discipline and no other filter, when there are trainers; and
+     * the two modes people look for: "Personal trainer online" (with at most
+     * one discipline, for all of Italy only: the online trainers are the same
+     * from every place) and "Personal trainer a domicilio" (Italy or a place
+     * where a trainer of its own trains at home, no discipline). Every other
+     * combination (and the empty pages) is `noindex`: endless variants of the
+     * same list, or thin pages. The later pages of a list are indexed with
+     * their own canonical. Same pages as TrainerAreas::searchUrls().
      *
      * @param  Filters  $filters
      * @param  Place|null  $place
@@ -326,45 +344,74 @@ class TrainerSearchController extends Controller
     private function seo(array $filters, ?array $place, LengthAwarePaginator $page, array $disciplines): array
     {
         $discipline = $this->discipline($filters, $disciplines);
-        $otherFilters = array_filter(Arr::except($filters, 'disciplina'), fn ($value) => $value !== null && $value !== []);
-        $indexable = $page->total() > 0 && $otherFilters === [] && count($filters['disciplina']) <= 1
+        $mode = $this->indexedMode($filters);
+        $otherFilters = array_filter(Arr::except($filters, $mode === null ? ['disciplina'] : ['disciplina', 'modalita']), fn ($value) => $value !== null && $value !== []);
+        $total = $page->total();
+        $indexable = $total > 0 && $otherFilters === [] && count($filters['disciplina']) <= 1 && match ($mode) {
+            TrainerAreas::ONLINE => $place === null,
+            TrainerAreas::HOME => $discipline === null && ($place === null || Areas::hasLocalTrainers($place['cities'], null, PlaceType::Home)),
             // The online-only trainers show up everywhere: a place page needs a trainer of its own.
-            && ($place === null || Areas::hasLocalTrainers($place['cities'], $discipline['value'] ?? null));
+            default => $place === null || Areas::hasLocalTrainers($place['cities'], $discipline['value'] ?? null),
+        };
 
         $where = $place['phrase'] ?? 'in Italia';
+        // "online", "a domicilio a Milano", "a Milano".
+        $how = match ($mode) {
+            TrainerAreas::ONLINE => 'online',
+            TrainerAreas::HOME => $place === null ? 'a domicilio' : "a domicilio {$where}",
+            default => $where,
+        };
         $title = $discipline === null
-            ? "Personal trainer {$where}"
-            : "{$discipline['label']} {$where}: personal trainer";
+            ? "Personal trainer {$how}"
+            : "{$discipline['label']} {$how}: personal trainer";
 
-        $total = $page->total();
         $count = $total === 1 ? '1 personal trainer verificato' : "{$total} personal trainer verificati";
+        $verb = $total === 1 ? 'allena' : 'allenano';
         $topic = $discipline === null ? '' : ' di '.$discipline['label'];
-        $description = $total === 0
-            ? "Cerca personal trainer{$topic} {$where} su MioPersonal: profili verificati, prezzi chiari e recensioni di clienti reali."
-            : "{$count}{$topic} {$where}. Confronta profili, prezzi e recensioni di clienti reali e prenota la prima seduta su MioPersonal.";
+        $compare = 'Confronta profili, prezzi e recensioni di clienti reali e prenota la prima seduta su MioPersonal.';
+        $description = match (true) {
+            $total === 0 => "Cerca personal trainer{$topic} {$how} su MioPersonal: profili verificati, prezzi chiari e recensioni di clienti reali.",
+            $mode === TrainerAreas::ONLINE => "{$count}{$topic} che {$verb} online, da qualsiasi città. {$compare}",
+            $mode === TrainerAreas::HOME => "{$count}{$topic} che {$verb} a domicilio {$where}. {$compare}",
+            default => "{$count}{$topic} {$where}. {$compare}",
+        };
+        // The later pages: a description of their own.
+        if ($page->currentPage() > 1) {
+            $description = "Pagina {$page->currentPage()} di {$page->lastPage()}. {$description}";
+        }
 
         $listUrl = self::placeUrl($place['path'] ?? null);
-        $query = array_filter([
+        $canonical = self::placeUrl($mode === TrainerAreas::ONLINE ? null : ($place['path'] ?? null), array_filter([
             'disciplina' => $discipline['value'] ?? null,
+            'modalita' => $mode,
             'pagina' => $page->currentPage() > 1 ? $page->currentPage() : null,
-        ]);
-        $canonical = $listUrl.($query === [] ? '' : '?'.http_build_query($query));
+        ]));
 
         // Home › Personal trainer › region › province › municipality: a place with trainers
         // of its own means its province and region have some too, so their pages exist.
         $crumbs = ['Home' => route('home'), 'Personal trainer' => route('trainers.search')];
-        $province = $place['province'] ?? null;
-        if ($province !== null) {
-            $crumbs["Personal trainer in {$province['region']}"] = self::placeUrl(Areas::REGION.'/'.$province['regionSlug']);
-        }
-        if ($province !== null && $place !== null && $place['kind'] === 'city') {
-            $crumbs["Personal trainer in provincia di {$province['name']}"] = self::placeUrl(Areas::PROVINCE.'/'.$province['slug']);
-        }
-        if ($place !== null) {
-            $crumbs["Personal trainer {$place['phrase']}"] = $listUrl;
-        }
-        if ($discipline !== null) {
-            $crumbs["{$discipline['label']} {$where}"] = $listUrl.'?disciplina='.$discipline['value'];
+        if ($mode === TrainerAreas::ONLINE) {
+            $crumbs['Personal trainer online'] = self::placeUrl(null, ['modalita' => TrainerAreas::ONLINE]);
+            if ($discipline !== null) {
+                $crumbs["{$discipline['label']} online"] = self::placeUrl(null, ['disciplina' => $discipline['value'], 'modalita' => TrainerAreas::ONLINE]);
+            }
+        } else {
+            $province = $place['province'] ?? null;
+            if ($province !== null) {
+                $crumbs["Personal trainer in {$province['region']}"] = self::placeUrl(Areas::REGION.'/'.$province['regionSlug']);
+            }
+            if ($province !== null && $place !== null && $place['kind'] === 'city') {
+                $crumbs["Personal trainer in provincia di {$province['name']}"] = self::placeUrl(Areas::PROVINCE.'/'.$province['slug']);
+            }
+            if ($place !== null) {
+                $crumbs["Personal trainer {$place['phrase']}"] = $listUrl;
+            }
+            if ($discipline !== null) {
+                $crumbs["{$discipline['label']} {$where}"] = $listUrl.'?disciplina='.$discipline['value'];
+            }
+            if ($mode === TrainerAreas::HOME) {
+                $crumbs["Personal trainer {$how}"] = self::placeUrl($place['path'] ?? null, ['modalita' => TrainerAreas::HOME]);
+            }
         }
 
         $jsonLd = [Seo::breadcrumbs($crumbs)];

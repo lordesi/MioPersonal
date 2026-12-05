@@ -13,6 +13,7 @@ use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\MarkNotificationRead;
 use App\Http\Middleware\ProtectStaging;
 use App\Http\Middleware\RedirectLegacySlug;
+use App\Http\Middleware\RedirectToCanonicalPath;
 use App\Http\Middleware\RememberAcquisition;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\ServerTiming;
@@ -88,8 +89,9 @@ return Application::configure(basePath: dirname(__DIR__))
             RememberAcquisition::class,
             ThrottleSignups::class,
         ]);
-        // First, so its headers are on every response of the group (429s included).
-        $middleware->web(prepend: [SecurityHeaders::class]);
+        // First, so its headers are on every response of the group (429s included); then
+        // one address per page ("/milano/" and "/Milano" go to "/milano"), before any page work.
+        $middleware->web(prepend: [SecurityHeaders::class, RedirectToCanonicalPath::class]);
         // Staging only: the password and "noindex", before anything else runs.
         $middleware->prepend(ProtectStaging::class);
         // Outermost: the time of every response (pages, redirects, 404, 429…) in DevTools.

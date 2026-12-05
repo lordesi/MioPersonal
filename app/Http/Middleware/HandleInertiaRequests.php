@@ -9,13 +9,18 @@ use App\Models\CookieConsent;
 use App\Models\User;
 use App\Support\Features;
 use App\Support\Stats;
+use App\Support\TrainerAreas;
 use App\Support\TrainerTabCounts;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 use Inertia\Middleware;
 use Sentry\State\Scope;
 
 class HandleInertiaRequests extends Middleware
 {
+    /** The municipalities in the footer ("Personal trainer a Milano"). */
+    private const FOOTER_PLACES = 6;
+
     /**
      * The root template that's loaded on the first page visit.
      *
@@ -122,6 +127,10 @@ class HandleInertiaRequests extends Middleware
             // The Cloudflare Web Analytics beacon (public token): loaded by lib/cookie-consent.ts
             // only after "Statistiche" is accepted; null without the token in the .env.
             'cloudflareAnalyticsToken' => config('services.cloudflare.analytics_token') ?: null,
+            // "Personal trainer a Milano…" in the footer: the municipalities with more trainers
+            // (links for people and search engines). Sent once, then kept by the browser. Without
+            // the database (an error page while it is down) none: the page must still show.
+            'footerPlaces' => Inertia::once(fn () => rescue(fn () => TrainerAreas::topCities(self::FOOTER_PLACES), [], report: false)),
             // Prefetched pages only: the views and searches to count if the page is shown (lib/prefetch.ts).
             ...($request->header('Purpose') === 'prefetch' ? ['pendingVisit' => fn () => Stats::pendingToken($request)] : []),
         ];

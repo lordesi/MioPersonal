@@ -41,6 +41,8 @@ import { courseSearchUrl } from '@/lib/course';
 import { formatRating } from '@/lib/format';
 import { gymSearchUrl } from '@/lib/gym';
 import { hoverPrefetch } from '@/lib/prefetch';
+import ExploreLinks from '@/components/seo/explore-links';
+import type { ExploreGroup } from '@/components/seo/explore-links';
 import { searchUrl } from '@/lib/search';
 import { cn } from '@/lib/utils';
 import { login } from '@/routes';
@@ -68,6 +70,8 @@ type ProfileProps = {
     /** "Prossimi eventi" the trainer organizes. */
     events: GroupSessionSummary[];
     seo: SeoData;
+    /** "Esplora": the indexed searches the trainer is part of; [] for a profile not in the search. */
+    explore: ExploreGroup[];
 };
 
 /**
@@ -86,6 +90,7 @@ export default function Profile({
     events,
     courses,
     seo,
+    explore,
 }: ProfileProps) {
     const { auth } = usePage().props;
     const firstName = trainer.name.split(' ')[0];
@@ -266,9 +271,14 @@ export default function Profile({
                     className="mt-2 hidden grid-cols-[minmax(0,5fr)_minmax(0,7fr)] items-center gap-10 md:grid"
                 >
                     <div className="flex flex-col gap-4.5">
-                        <h1 className="text-[56px] leading-15 font-bold tracking-[-0.03em] break-words">
+                        {/* The <h1> is the phones' one (in the HTML for both): one per page for search engines. */}
+                        <p
+                            role="heading"
+                            aria-level={1}
+                            className="text-[56px] leading-15 font-bold tracking-[-0.03em] break-words"
+                        >
                             {trainer.name}
-                        </h1>
+                        </p>
                         {facts('text-muted-foreground')}
                         {lists.length > 0 && (
                             <div className="mt-2 grid max-w-115 grid-cols-2 gap-4">
@@ -464,6 +474,7 @@ export default function Profile({
             </HomeShelf>
 
             <div className="mx-auto w-full max-w-300 px-4 pt-10 pb-8 md:px-8 md:pt-14 md:pb-6">
+                <ExploreLinks groups={explore} className="mb-8 md:mb-10" />
                 {!preview && (
                     <ReportDialog
                         type="trainer"

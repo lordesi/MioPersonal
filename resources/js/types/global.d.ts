@@ -27,6 +27,8 @@ declare module '@inertiajs/core' {
             clientArea: ClientAreaData | null;
             /** The dots of the trainer's tab bar on the public pages; null for the other roles. */
             trainerTabs: { pendingCount: number; unreadChats: number } | null;
+            /** "Personal trainer a Milano…": the municipalities with more trainers, for the footer (sent once). */
+            footerPlaces?: { label: string; href: string }[];
             /** Only on a prefetch: the token that counts the visit if the page is opened (lib/prefetch.ts). */
             pendingVisit?: string;
         };
