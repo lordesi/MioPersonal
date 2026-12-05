@@ -34,6 +34,7 @@ class SitemapTest extends TestCase
         $this->assertSame([
             route('home'),
             route('how-it-works'),
+            route('for-trainers'),
             route('contact.show'),
             route('trainer.register'),
             route('gym.register'),
@@ -63,6 +64,13 @@ class SitemapTest extends TestCase
         $this->assertContains(route('trainers.region', ['lazio', 'disciplina' => 'yoga']), $locations);
         $this->assertNotContains(route('trainers.province', 'lodi'), $locations);
         $this->assertNotContains(route('trainers.region', 'sicilia'), $locations);
+        // "Online" for all of Italy only (the same trainers from every place), with its disciplines.
+        $this->assertContains(route('trainers.search', ['modalita' => 'online']), $locations);
+        $this->assertContains(route('trainers.search', ['disciplina' => 'yoga', 'modalita' => 'online']), $locations);
+        $this->assertNotContains(route('trainers.search', ['milano', 'modalita' => 'online']), $locations);
+        // "A domicilio" where a trainer of the place trains at home (Giulia Rossi, Milano).
+        $this->assertContains(route('trainers.search', ['modalita' => 'domicilio']), $locations);
+        $this->assertContains(route('trainers.search', ['milano', 'modalita' => 'domicilio']), $locations);
         // Waiting for the team.
         $this->assertNotContains(route('trainers.show', 'marco-ferri'), $locations);
         $this->assertSame($locations, array_values(array_unique($locations)));

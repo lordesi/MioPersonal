@@ -53,6 +53,7 @@ class LlmsTxtController extends Controller
             ...(Features::gyms() ? ['- [Palestre]('.route('gyms.search').'): palestre con servizi, orari e abbonamenti'] : []),
             ...(Features::courses() ? ['- [Corsi]('.route('courses.search').'): i corsi delle palestre (pilates, yoga, spinning…) con gli orari della settimana'] : []),
             ...(Features::events() ? ['- [Eventi]('.route('events.search').'): allenamenti di gruppo ed eventi sportivi'] : []),
+            '- [Per i personal trainer]('.route('for-trainers').'): cosa offre MioPersonal ai trainer (profilo verificato, prenotazioni online, calendario, clienti e pacchetti)',
             '- [Diventa trainer su MioPersonal]('.route('trainer.register').'): iscrizione gratuita per personal trainer',
             '- [Contatti]('.route('contact.show').')',
         ];

@@ -9,6 +9,7 @@ import { gymSearchUrl } from '@/lib/gym';
 import { openProblemReport } from '@/lib/problem-report';
 import { searchUrl } from '@/lib/search';
 import { cn } from '@/lib/utils';
+import { forTrainers, howItWorks } from '@/routes';
 import { show as contactPage } from '@/routes/contact';
 import { search as eventsSearch } from '@/routes/events';
 import {
@@ -31,14 +32,28 @@ type FooterLink = {
 
 const exploreLinks: FooterLink[] = [
     { title: 'Personal trainer', href: searchUrl() },
+    {
+        title: 'Personal trainer online',
+        href: searchUrl({ modalita: ['online'] }),
+    },
     { title: 'Palestre', href: gymSearchUrl(), feature: 'gyms' },
     { title: 'Corsi', href: courseSearchUrl(), feature: 'courses' },
     { title: 'Eventi', href: eventsSearch.url(), feature: 'events' },
+    { title: 'Come funziona', href: howItWorks.url() },
 ];
+
+/** "Personal trainer a Milano…": the municipalities with more trainers (HandleInertiaRequests). */
+function placeLinks(places?: { label: string; href: string }[]): FooterLink[] {
+    return (places ?? []).map((place) => ({
+        title: place.label,
+        href: place.href,
+    }));
+}
 
 /** A trainer or a gym finds its own area where the sign-up of its kind was. */
 function proLinks(role?: string): FooterLink[] {
     return [
+        { title: 'Per i personal trainer', href: forTrainers.url() },
         role === 'trainer'
             ? { title: 'La tua area trainer', href: trainerToday.url() }
             : {
@@ -160,12 +175,14 @@ export default function PublicFooter({
     const currentPath = page.url.split(/[?#]/)[0];
     const role = page.props.auth?.user?.role;
     const features = useFeatures();
+    const places = placeLinks(page.props.footerPlaces);
 
     if (variant === 'dark') {
         return (
             <DarkFooter
                 currentPath={currentPath}
                 role={role}
+                places={places}
                 className={className}
             />
         );
@@ -190,6 +207,15 @@ export default function PublicFooter({
                             currentPath={currentPath}
                             variant={variant}
                         />
+                        {places.length > 0 && (
+                            <LinkList
+                                id="footer-places"
+                                title="Città"
+                                links={places}
+                                currentPath={currentPath}
+                                variant={variant}
+                            />
+                        )}
                         <LinkList
                             id="footer-pro"
                             title="Per i professionisti"
@@ -244,10 +270,12 @@ export default function PublicFooter({
 function DarkFooter({
     currentPath,
     role,
+    places,
     className,
 }: {
     currentPath: string;
     role?: string;
+    places: FooterLink[];
     className?: string;
 }) {
     const features = useFeatures();
@@ -261,7 +289,7 @@ function DarkFooter({
         heading: string,
         links: { title: string; href: string }[],
     ) => (
-        <nav aria-labelledby={id} className="flex flex-col md:w-50">
+        <nav aria-labelledby={id} className="flex flex-col md:w-44">
             <h2 id={id} className={title}>
                 {heading}
             </h2>
@@ -302,10 +330,12 @@ function DarkFooter({
                             'Professionisti',
                             withFeatures(proLinks(role), features),
                         )}
+                        {places.length > 0 &&
+                            column('footer-places', 'Città', places)}
                     </div>
                     <nav
                         aria-labelledby="footer-legal"
-                        className="flex flex-col md:w-50"
+                        className="flex flex-col md:w-44"
                     >
                         <h2 id="footer-legal" className={title}>
                             Supporto e legale

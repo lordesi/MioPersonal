@@ -22,6 +22,7 @@ import { useFeatures, withFeatures } from '@/lib/features';
 import type { FeatureName } from '@/lib/features';
 import { searchUrl } from '@/lib/search';
 import { cn } from '@/lib/utils';
+import { forTrainers } from '@/routes';
 import { register as gymRegister } from '@/routes/gym';
 import { register as trainerRegister } from '@/routes/trainer';
 
@@ -51,7 +52,7 @@ const pros: {
     {
         title: 'Sei un personal trainer?',
         text: 'Profilo, agenda, richieste e clienti in un unico posto. Gratis.',
-        href: trainerRegister.url(),
+        href: forTrainers.url(),
         icon: Dumbbell,
     },
     {

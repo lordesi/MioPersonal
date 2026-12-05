@@ -2,14 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\City;
-use App\Models\Discipline;
 use App\Models\GroupSession;
 use App\Models\GymCourse;
 use App\Models\GymProfile;
 use App\Models\TrainerProfile;
-use App\Support\Areas;
 use App\Support\Features;
+use App\Support\TrainerAreas;
 use Carbon\CarbonInterface;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
@@ -18,8 +16,9 @@ use Illuminate\Support\Facades\Cache;
  * /sitemap.xml: the pages search engines should know, the same ones the pages
  * mark as indexed (see the `seo` prop of TrainerSearchController and
  * TrainerProfileController). No page without trainers: the municipalities,
- * provinces and regions (and their "discipline in…" pages) with at least one
- * trainer based there, and the published profiles.
+ * provinces and regions (and their "discipline in…" and "a domicilio" pages)
+ * with at least one trainer based there (App\Support\TrainerAreas), "online",
+ * and the published profiles.
  *
  * Computed again at most once an hour.
  */
@@ -45,16 +44,15 @@ class SitemapController extends Controller
     {
         $profiles = TrainerProfile::query()
             ->published()
-            ->with(['otherCities:id', 'disciplines:id,slug'])
             ->orderBy('id')
-            ->get(['id', 'slug', 'city_id', 'updated_at']);
+            ->get(['id', 'slug', 'updated_at']);
 
         // Gyms, courses and events switched off (config/features.php): none of their pages.
         $gymUrls = Features::gyms() ? $this->gymUrls() : [];
         $urls = [['loc' => route('home'), 'lastmod' => null]];
 
         // The pages on MioPersonal itself: what it is, how to reach us, how to join.
-        foreach (['how-it-works', 'contact.show', 'trainer.register', ...(Features::gyms() ? ['gym.register'] : [])] as $page) {
+        foreach (['how-it-works', 'for-trainers', 'contact.show', 'trainer.register', ...(Features::gyms() ? ['gym.register'] : [])] as $page) {
             $urls[] = ['loc' => route($page), 'lastmod' => null];
         }
 
@@ -70,54 +68,10 @@ class SitemapController extends Controller
             ...(Features::events() ? $this->eventUrls() : []),
         ];
 
-        if ($profiles->isEmpty()) {
-            return $urls;
-        }
-
-        // Only the municipalities where a trainer is based, not the ~7,900 of Italy.
-        $cityIds = $profiles->flatMap(fn (TrainerProfile $profile) => array_filter([$profile->city_id, ...$profile->otherCities->pluck('id')->all()]))->unique();
-        $activeCities = City::query()->active()->whereIn('id', $cityIds->all())->get(['id', 'slug', 'province_code', 'region'])->keyBy('id');
-        $activeDisciplines = Discipline::query()->active()->pluck('slug', 'id');
-
-        // Every discipline, and every municipality, province and region with its disciplines, that has a trainer.
-        // The paths after /personal-trainer/: "roma", "provincia/roma", "regione/lazio".
-        $disciplines = [];
-        $places = [];
-        foreach ($profiles as $profile) {
-            $slugs = $profile->disciplines->pluck('slug', 'id')->intersectByKeys($activeDisciplines)->values()->all();
-            $disciplines = [...$disciplines, ...$slugs];
-
-            foreach (array_filter([$profile->city_id, ...$profile->otherCities->pluck('id')->all()]) as $cityId) {
-                $city = $activeCities->get($cityId);
-
-                if ($city === null) {
-                    continue;
-                }
-
-                $province = Areas::provinceByCode($city->province_code);
-                $paths = array_filter([
-                    $city->slug,
-                    $province === null ? null : Areas::PROVINCE.'/'.$province['slug'],
-                    Areas::REGION.'/'.City::slugFor($city->region),
-                ]);
-
-                foreach ($paths as $path) {
-                    $places[$path] = [...$places[$path] ?? [], ...$slugs];
-                }
-            }
-        }
-
-        $urls[] = ['loc' => route('trainers.search'), 'lastmod' => null];
-        foreach (array_unique($disciplines) as $discipline) {
-            $urls[] = ['loc' => route('trainers.search', ['disciplina' => $discipline]), 'lastmod' => null];
-        }
-
-        ksort($places);
-        foreach ($places as $path => $placeDisciplines) {
-            $urls[] = ['loc' => TrainerSearchController::placeUrl($path), 'lastmod' => null];
-            foreach (array_unique($placeDisciplines) as $discipline) {
-                $urls[] = ['loc' => TrainerSearchController::placeUrl($path, ['disciplina' => $discipline]), 'lastmod' => null];
-            }
+        // The searches worth indexing: Italy and every place with a trainer of its own, their
+        // disciplines, "online" and "a domicilio" (the same pages TrainerSearchController indexes).
+        foreach (TrainerAreas::searchUrls() as $url) {
+            $urls[] = ['loc' => $url, 'lastmod' => null];
         }
 
         foreach ($profiles as $profile) {

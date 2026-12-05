@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Middleware\RedirectToCanonicalPath;
 use App\Models\Booking;
 use App\Models\City;
 use App\Models\Review;
@@ -10,6 +11,7 @@ use App\Models\User;
 use Database\Seeders\CatalogSeeder;
 use Database\Seeders\DemoTrainerSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -33,16 +35,16 @@ class SeoTest extends TestCase
         $this->get(route('home'))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->where('seo.title', 'Trova il tuo personal trainer')
+                ->where('seo.title', 'Personal trainer vicino a te e online')
                 ->where('seo.index', true)
                 ->where('seo.canonical', route('home'))
                 ->where('seo.jsonLd.1.@type', 'WebSite')
             )
-            ->assertSee('<title>Trova il tuo personal trainer - '.config('app.name').'</title>', false)
-            ->assertSee('<meta name="description" content="Cerca personal trainer verificati', false)
+            ->assertSee('<title>Personal trainer vicino a te e online - '.config('app.name').'</title>', false)
+            ->assertSee('<meta name="description" content="Trova personal trainer verificati', false)
             ->assertSee('<meta name="robots" content="index, follow, max-image-preview:large">', false)
             ->assertSee('<link rel="canonical" href="'.route('home').'">', false)
-            ->assertSee('<meta property="og:title" content="Trova il tuo personal trainer - '.config('app.name').'">', false)
+            ->assertSee('<meta property="og:title" content="Personal trainer vicino a te e online - '.config('app.name').'">', false)
             ->assertSee('<script type="application/ld+json">', false);
     }
 
@@ -332,5 +334,112 @@ class SeoTest extends TestCase
             ->assertOk()
             ->assertSee('<meta name="robots" content="noindex, follow">', false)
             ->assertDontSee('name="description"', false);
+    }
+
+    public function test_online_trainers_have_one_page_for_all_of_italy()
+    {
+        $online = route('trainers.search', ['modalita' => 'online']);
+
+        $this->get($online)
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('seo.title', 'Personal trainer online')
+                ->where('seo.index', true)
+                ->where('seo.canonical', $online)
+                ->where('seo.description', fn (string $description) => str_contains($description, 'che allenano online, da qualsiasi città.'))
+            );
+
+        $this->get(route('trainers.search', ['modalita' => 'online', 'disciplina' => 'yoga']))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('seo.title', 'Yoga online: personal trainer')
+                ->where('seo.index', true)
+            );
+
+        // The same trainers from every place: not indexed, the canonical is the page of Italy.
+        $this->get(route('trainers.search', ['milano', 'modalita' => 'online']))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('seo.index', false)
+                ->where('seo.canonical', $online)
+            );
+    }
+
+    public function test_home_training_is_indexed_where_a_trainer_of_the_place_goes()
+    {
+        $this->get(route('trainers.search', ['milano', 'modalita' => 'domicilio']))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('seo.title', 'Personal trainer a domicilio a Milano')
+                ->where('seo.index', true)
+                ->where('seo.canonical', route('trainers.search', ['milano', 'modalita' => 'domicilio']))
+            );
+
+        // Not crossed with the disciplines, nor with the other modes.
+        foreach ([['milano', 'modalita' => 'domicilio', 'disciplina' => 'pilates'], ['milano', 'modalita' => 'domicilio,online']] as $query) {
+            $this->get(route('trainers.search', $query))
+                ->assertInertia(fn (Assert $page) => $page->where('seo.index', false));
+        }
+
+        // Nobody of Torino trains at home.
+        $this->get(route('trainers.search', ['torino', 'modalita' => 'domicilio']))
+            ->assertInertia(fn (Assert $page) => $page->where('seo.index', false));
+    }
+
+    public function test_search_pages_have_no_text_or_links_under_the_list()
+    {
+        foreach ([route('trainers.search'), route('trainers.search', 'milano'), route('trainers.search', ['modalita' => 'online'])] as $url) {
+            $this->get($url)->assertInertia(fn (Assert $page) => $page->missing('explore'));
+        }
+    }
+
+    public function test_one_address_per_page()
+    {
+        // The test client trims the final "/": the middleware on its own.
+        $site = config('app.url');
+        $redirect = fn (string $uri) => (new RedirectToCanonicalPath)->handle(Request::create($site.$uri), fn () => response('page'));
+        $this->assertSame(301, $redirect('/personal-trainer/milano/?disciplina=pilates')->getStatusCode());
+        $this->assertSame($site.'/personal-trainer/milano?disciplina=pilates', $redirect('/personal-trainer/milano/?disciplina=pilates')->headers->get('Location'));
+        $this->assertSame($site.'/come-funziona', $redirect('/come-funziona/')->headers->get('Location'));
+        // Tokens keep their capitals; the form posts are left alone.
+        $this->assertSame('page', $redirect('/invito/AbC')->getContent());
+        $this->assertSame('page', (new RedirectToCanonicalPath)->handle(Request::create($site.'/contatti/', 'POST'), fn () => response('page'))->getContent());
+
+        $this->get('/personal-trainer/Milano?disciplina=pilates')
+            ->assertStatus(301)
+            ->assertRedirect(route('trainers.search', ['milano', 'disciplina' => 'pilates']));
+
+        $this->get(route('home'))->assertOk();
+    }
+
+    public function test_the_page_for_trainers_answers_their_questions()
+    {
+        $this->get(route('for-trainers'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('public/for-trainers')
+                ->where('seo.title', 'App e gestionale per personal trainer')
+                ->where('seo.index', true)
+                ->where('seo.canonical', route('for-trainers'))
+                ->where('seo.jsonLd.0.@type', 'FAQPage')
+                ->has('faq', 7)
+            )
+            ->assertSee('<meta name="twitter:title" content="App e gestionale per personal trainer - '.config('app.name').'">', false);
+    }
+
+    public function test_a_profile_links_the_searches_it_is_part_of()
+    {
+        $this->get(route('trainers.show', 'giulia-rossi'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('explore.0.links', fn ($links) => collect($links)->pluck('href')->all() === [
+                    route('trainers.search', 'milano'),
+                    route('trainers.search', 'monza'),
+                    route('trainers.province', 'milano'),
+                    route('trainers.search', ['milano', 'modalita' => 'domicilio']),
+                    route('trainers.search', ['modalita' => 'online']),
+                ])
+                ->where('explore.1.links', fn ($links) => collect($links)->pluck('label')->all() === ['Functional a Milano', 'Pilates a Milano', 'Postura a Milano'])
+            );
+
+        // Waiting for the team: not in the search, no links.
+        $this->actingAs(TrainerProfile::where('slug', 'marco-ferri')->firstOrFail()->user)
+            ->get(route('trainers.show', 'marco-ferri'))
+            ->assertInertia(fn (Assert $page) => $page->where('explore', []));
     }
 }

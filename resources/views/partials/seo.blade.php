@@ -25,12 +25,15 @@
     <meta property="og:description" content="{{ $seo['description'] }}">
     <meta property="og:url" content="{{ $canonical }}">
     <meta property="og:image" content="{{ $image }}">
+    <meta property="og:image:alt" content="{{ $seo['image'] ? $seo['title'] : config('app.name').': trova e prenota il tuo personal trainer' }}">
     @if (! $seo['image'])
         <meta property="og:image:width" content="1200">
         <meta property="og:image:height" content="630">
     @endif
     {{-- A trainer's photo is square: the small card fits it better. --}}
     <meta name="twitter:card" content="{{ $seo['image'] ? 'summary' : 'summary_large_image' }}">
+    <meta name="twitter:title" content="{{ $fullTitle }}">
+    <meta name="twitter:description" content="{{ $seo['description'] }}">
     @if ($seo['jsonLd'] !== [])
         <script type="application/ld+json">{!! \App\Support\Seo::jsonLd($seo['jsonLd']) !!}</script>
     @endif

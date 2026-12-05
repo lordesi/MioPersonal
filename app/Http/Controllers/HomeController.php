@@ -68,8 +68,8 @@ class HomeController extends Controller
         $home = route('home');
 
         return Seo::page(
-            title: 'Trova il tuo personal trainer',
-            description: 'Cerca personal trainer verificati nella tua città o online: confronta discipline, prezzi e recensioni e prenota la prima seduta in pochi clic. Gratis.',
+            title: 'Personal trainer vicino a te e online',
+            description: 'Trova personal trainer verificati vicino a te o online: confronta discipline, prezzi e recensioni reali e prenota la prima seduta in pochi clic. Gratis.',
             canonical: $home,
             jsonLd: [
                 array_filter([

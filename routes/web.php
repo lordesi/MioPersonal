@@ -46,6 +46,7 @@ use App\Http\Controllers\CourseSearchController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\EventSearchController;
 use App\Http\Controllers\FavoriteController;
+use App\Http\Controllers\ForTrainersController;
 use App\Http\Controllers\GymAmenitiesController;
 use App\Http\Controllers\GymCoursePhotoController;
 use App\Http\Controllers\GymCoursesController;
@@ -120,6 +121,8 @@ Route::get('llms.txt', LlmsTxtController::class)->name('llms');
 Route::get('{indexNowKey}.txt', IndexNowKeyController::class)->where('indexNowKey', '[A-Za-z0-9-]{8,128}')->name('indexnow.key');
 // "Come funziona": what MioPersonal is, the page AI assistants and search engines can quote.
 Route::get('come-funziona', HowItWorksController::class)->name('how-it-works');
+// "Per i personal trainer": what MioPersonal does for a trainer's work, before the sign-up.
+Route::get('per-i-personal-trainer', ForTrainersController::class)->name('for-trainers');
 // /personal-trainer = all of Italy, /personal-trainer/roma = one municipality (404 if unknown),
 // /personal-trainer/provincia/milano and /personal-trainer/regione/lombardia. A place without
 // trainers of its own goes (301) to the next bigger one: see TrainerSearchController.
